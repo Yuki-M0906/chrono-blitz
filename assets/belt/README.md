@@ -1,4 +1,15 @@
-# NEON UPRISING — Stage 1〜5 ＋ Bonus / v3.30.0
+# NEON UPRISING — Stage 1〜5 ＋ Bonus / v3.31.0
+
+## v3.31.0 見た目と演出
+
+詳細は `ai_studio_code.html` 冒頭の [VIS-254]〜[VIS-262]、検査は `tools/verify-presentation-v3310.cjs`。
+
+- 説明 360F（`STREET.introFrames`）、ボス登場は 60F 後に Enter / Space で終了（`STREET.bossIntroSkip`）。
+- 無線の字幕は y 208〜236。
+- 2 波目以降の敵は画面外から入る（`actor.entering`。入っている間は AI も壁も無効）。
+- 降下キックの炎は `drawDiveFlame()`（体より先に描く）。セリーヌの固有技は `drawRoseRush()`。
+- ゲージは `hudGauges()`。主人公の目印は `drawPlayerRing()` / `drawPlayerTag()`（`render()` には足さない）。
+- 綾女の武器攻撃は 1.12 倍（`BeltArt.weaponAttackScale`）。武器用の絵が無い姿勢に武器を重ねない。
 
 ## v3.30.0 バランス調整
 

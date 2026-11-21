@@ -20,6 +20,7 @@ const BeltArt = {
   containers3280: [],
   items3280: [],
   weaponOrder: ['pipe', 'bat', 'knife', 'katana', 'crowbar'],
+  weaponAttackScale: { ayame: 1.12 },
   containerOrder3280: ['oil_drum', 'locker', 'vending', 'safe'],
   itemOrder3280: ['ramen', 'steak', 'drink', 'gold', 'overdrive', 'bat', 'knife', 'katana', 'crowbar'],
   props: [],
@@ -281,7 +282,9 @@ const BeltArt = {
     const until = atk.until ?? active;
     const col = actor.f < active ? 0 : actor.f <= until ? 1 : 2;
     const cell = FighterSprites.cell;
-    const scale = FighterSprites.scaleFor(actor.data.id);
+    // v3.31.0 AYAME's attack figures were painted about 11 % smaller than her other sheets (measured: opaque area of
+    // the body 1.0x her idle against 1.2-1.3x for the other five). Drawn larger about the foot pivot.
+    const scale = FighterSprites.scaleFor(actor.data.id) * (this.weaponAttackScale[actor.data.id] || 1);
     c.save();
     c.scale(actor.facing, 1);
     c.imageSmoothingEnabled = true;
@@ -316,7 +319,9 @@ const BeltArt = {
       nudge = this.heroNudge(id, '', 0, 'IDLE');
     } else if (actor.state === 'WALK_F') {
       const hold = this.strideHold + (id === 'titan' ? 1 : 0);
-      const step = Math.floor((actor.gait || 0) / hold) % 4;
+      // v3.31.0 The three armed walk cells (1,2,3,2) are one full stride: they take as long as the eight unarmed
+      // cells (8 x hold), i.e. 2 x hold each. At 1 x hold the legs ran twice as fast as the ground moved.
+      const step = Math.floor((actor.gait || 0) / (hold * 2)) % 4;
       const seq = [1, 2, 3, 2];
       col = seq[actor.walkBack ? (4 - step) % 4 : step];
       nudge = this.heroNudge(id, '-locomotion', (col - 1) * 2, actor.walkBack ? 'WALK_B' : 'WALK_F');

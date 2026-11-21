@@ -2,8 +2,11 @@
 // Coordinates: x = street distance, y = floor depth, z = height above that floor.
 // Fixed 60 Hz simulation. Draw methods must not change simulation or consume random values.
 const STREET = {
-  version: '3.30.0',
+  version: '3.31.0',
   risingInput: { window: 14, buffer: 6 },
+  // v3.31.0 presentation constants.
+  introFrames: 360, // story briefing before a stage (was 150: too short to read); Enter / Space skips it after 25 frames
+  bossIntroSkip: 60, // a boss entrance can be skipped with Enter / Space after this many frames
   // v3.30.0 balance constants.
   dive: { cooldown: 70, invuln: 12 }, // Blue Flame Dive Kick: frames before the next one / invulnerable frames from its start (a dive lasts 20-28)
   bossGrabImmune: 110, // frames after a throw; outlasts flight + knockdown + wake-up (about 75), so no instant re-throw
@@ -680,6 +683,57 @@ class StreetActor extends Fighter {
       fighterVoice.play(this.data.id, ev, ch, priority);
     }
   }
+  // v3.31.0 Blue Flame Dive Kick: azure glow and flame tongues trailing BEHIND the plunging hero.
+  drawDiveFlame(c) {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const dir = this.facing;
+    const g = c.createRadialGradient(-dir * 18, -92, 6, -dir * 30, -100, 104);
+    g.addColorStop(0, 'rgba(200,250,255,.6)');
+    g.addColorStop(0.3, 'rgba(56,224,255,.5)');
+    g.addColorStop(0.65, 'rgba(20,120,255,.26)');
+    g.addColorStop(1, 'rgba(10,40,180,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(-dir * 30, -100, 96, 56, dir * 0.56, 0, Math.PI * 2);
+    c.fill();
+    for (let i = 0; i < 4; i++) {
+      const len = 52 + ((i * 23 + this.animTick * 7) % 44);
+      const oy = -52 - i * 22;
+      c.fillStyle = i % 2 ? 'rgba(128,244,255,.7)' : 'rgba(28,158,255,.58)';
+      c.beginPath();
+      c.moveTo(-dir * 4, oy);
+      c.quadraticCurveTo(-dir * (len * 0.5), oy - 22, -dir * (len + 18), oy - 36 - (i % 3) * 8);
+      c.quadraticCurveTo(-dir * (len * 0.4), oy - 4, -dir * 10, oy + 10);
+      c.fill();
+    }
+    c.restore();
+  }
+  // v3.31.0 CELINE's Rose Eclair: a rose-coloured thrust line and petals instead of the orange fire of the dash attack.
+  drawRoseRush(c) {
+    const atk = this.attack, f = this.f;
+    if (f > atk.until + 5) return;
+    const alpha = f < atk.active ? 0.45 : f > atk.until ? 0.5 : 0.9, dir = this.facing;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const g = c.createLinearGradient(-dir * 70, 0, dir * 150, 0);
+    g.addColorStop(0, 'rgba(255,60,140,0)');
+    g.addColorStop(0.55, 'rgba(255,96,160,' + 0.55 * alpha + ')');
+    g.addColorStop(1, 'rgba(255,226,238,' + 0.9 * alpha + ')');
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(-dir * 70, -92); c.quadraticCurveTo(dir * 60, -112, dir * 150, -86);
+    c.quadraticCurveTo(dir * 60, -74, -dir * 70, -80); c.fill();
+    for (let i = 0; i < 7; i++) {
+      const t = ((f * 0.09 + i * 0.143) % 1), px = dir * (130 - t * 210), py = -86 + Math.sin(i * 2.4 + f * 0.3) * 30 - t * 14, r = 7 * (1 - t * 0.5);
+      c.save();
+      c.translate(px, py); c.rotate(i * 1.3 + f * 0.25);
+      c.fillStyle = i % 2 ? 'rgba(255,120,170,' + (1 - t) * alpha + ')' : 'rgba(214,48,120,' + (1 - t) * alpha + ')';
+      c.beginPath(); c.moveTo(0, -r); c.quadraticCurveTo(r, -r * 0.2, 0, r); c.quadraticCurveTo(-r, -r * 0.2, 0, -r); c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
   render(c) {
     c.save();
     c.translate(Math.round(this.x), Math.round(this.y));
@@ -737,6 +791,7 @@ class StreetActor extends Fighter {
                     ? 'ATK_H'
                     : this.state;
     const poseFrame = this.state === 'WINDUP' ? 4 : (this.team === 0 && this.state === 'ATK_C_L' && !this.weapon) ? Math.min(13, this.f + 4) : this.f;
+    if (this.team === 0 && this.diveKick) this.drawDiveFlame(c);
     const drewWeaponAtk = this.team === 0 && BeltArt.drawWeaponAttack(this, c);
     const drewWeaponHold = !drewWeaponAtk && this.team === 0 && BeltArt.drawWeaponHold(this, c);
     if (!drewWeaponAtk && !drewWeaponHold && !(this.alien && Skyhook.creature(this,c)) && !BeltArt.drawBurn(this, c) &&
@@ -747,32 +802,18 @@ class StreetActor extends Fighter {
       this.drawBody(c, 0, 0, this.facing, this.state === 'WALK_F' && this.walkBack ? 'WALK_B' : this.state === 'STREET_DASH' ? 'DASH_F' :
         this.state === 'DASH_ATTACK' ? 'ATK_H' : state, poseFrame, false);
     c.filter = 'none';
-    if (this.team === 0) BeltArt.drawFlameDash(this, c);
-    // v3.27.0 Blue Flame Dive Kick blazing azure aura & diagonal flame cone around hero
+    if (this.team === 0) { if (this.attack?.rose) this.drawRoseRush(c); else BeltArt.drawFlameDash(this, c); }
+    // v3.31.0 Dive kick: the flame itself is drawn behind the body (drawDiveFlame, before the body). In front there is
+    // only a small glow at the kicking foot, so the hero stays readable.
     if (this.team === 0 && this.diveKick) {
       c.save();
       c.globalCompositeOperation = 'lighter';
-      const dir = this.facing;
-      const g = c.createRadialGradient(dir * 26, -64, 6, dir * 10, -76, 118);
-      g.addColorStop(0, 'rgba(220,252,255,.92)');
-      g.addColorStop(0.28, 'rgba(56,224,255,.78)');
-      g.addColorStop(0.62, 'rgba(20,120,255,.42)');
-      g.addColorStop(1, 'rgba(10,40,180,0)');
+      const dir = this.facing, g = c.createRadialGradient(dir * 44, -34, 2, dir * 44, -34, 34);
+      g.addColorStop(0, 'rgba(225,252,255,.6)');
+      g.addColorStop(0.5, 'rgba(56,224,255,.3)');
+      g.addColorStop(1, 'rgba(20,120,255,0)');
       c.fillStyle = g;
-      c.beginPath();
-      c.ellipse(dir * 8, -76, 98, 62, dir * 0.56, 0, Math.PI * 2);
-      c.fill();
-      // Streaming azure flame tongues trailing behind the plunging kick
-      for (let i = 0; i < 6; i++) {
-        const len = 38 + ((i * 23 + this.animTick * 7) % 44);
-        const oy = -36 - i * 16;
-        c.fillStyle = i % 2 ? 'rgba(128,244,255,.82)' : 'rgba(28,158,255,.68)';
-        c.beginPath();
-        c.moveTo(dir * 32, oy);
-        c.quadraticCurveTo(-dir * (len * 0.4), oy - 22, -dir * len, oy - 36 - (i % 3) * 8);
-        c.quadraticCurveTo(-dir * (len * 0.3), oy - 4, dir * 24, oy + 10);
-        c.fill();
-      }
+      c.beginPath(); c.arc(dir * 44, -34, 34, 0, Math.PI * 2); c.fill();
       c.restore();
     }
     // v3.27.0 Blazing blue flames engulfing enemies scorched by Blue Flame Dive Kick
@@ -802,21 +843,8 @@ class StreetActor extends Fighter {
       c.restore();
     }
     if (this.monster) BeltArt.drawMonsterBreath(this, c);
-    // Fallback weapon overlay only for rare states outside dedicated hold/attack sprite sheets (e.g. pickup crouch).
-    if (this.weapon > 0 && !drewWeaponAtk && !drewWeaponHold) {
-      c.save();
-      const wt = this.weaponType || 'pipe';
-      const swinging = this.attack && this.f >= this.attack.active - 2 && this.f <= (this.attack.until ?? this.attack.active) + 3;
-      const swingProg = swinging ? STREET.clamp((this.f - (this.attack.active - 2)) / Math.max(1, (this.attack.until ?? this.attack.active) - this.attack.active + 5), 0, 1) : 0;
-      const angle = swinging ? -0.68 + swingProg * 2.45 : this.state === 'STREET_DASH' ? 1.15 : 0.42;
-      c.translate(this.facing * (swinging ? 38 : 26), swinging ? -78 : -74);
-      c.rotate(this.facing * angle);
-      if (!BeltArt.drawHeldWeaponSprite(c, wt)) {
-        c.fillStyle = '#bfcbd6';
-        c.fillRect(-4, -65, 8, 83);
-      }
-      c.restore();
-    }
+    // v3.31.0 No floating weapon over poses that have no weapon art (grab, throw, EX, rising, dive, stomp, pickup):
+    // the hero's own picture is shown alone. It used to put a second weapon in the hand (KAGURA with two swords).
     c.restore();
     if (this.state === 'WINDUP') STREET.text(c, '!', this.x, this.y - 223 * this.scale, 28, '#ff755c', 'center', '900', true);
   }
@@ -869,8 +897,9 @@ class NeonUprising {
     this.hitstop = 0;
     this.shake = 0;
     this.grapple = null;
-    this.intro = 150;
+    this.intro = STREET.introFrames;
     this.bossIntro = 0;
+    this.bossIntroAge = 0;
     this.finale = null;
     this.result = null;
     this.resultTick = 0;
@@ -1148,6 +1177,13 @@ class NeonUprising {
         : Math.max(this.backWall + 140, rightEdge);
       const e = this.spawnEnemy(kind, x, 470 + ((i * 67) % 150));
       e.cooldown = 80 + i * 14;
+      // v3.31.0 From the second wave on, enemies start outside the picture and walk to the place where they used
+      // to pop up. Bosses keep their entrance.
+      if (this.wave > 0 && e.kind !== 'boss' && !e.twin) {
+        e.entering = { x, dir: fromLeft ? 1 : -1 };
+        e.x = fromLeft ? this.camera - 70 - i * 22 : this.camera + W + 70 + i * 22;
+        e.facing = e.entering.dir;
+      }
     });
     if (types.includes('luka')) {
       this.startTwinIntro(); sound.playBGM(6); sound.playCue('boss');
@@ -1392,12 +1428,18 @@ class NeonUprising {
     this.tick++;
     if (this.intro > 0) {
       if(this.lift)this.lift.board(this);
-      else if (this.intro < 125 && STREET.press('Enter', 'Space')) this.intro = 1;
+      else if (this.intro < STREET.introFrames - 25 && STREET.press('Enter', 'Space')) this.intro = 1;
       this.intro--;
       return;
     }
     if (this.bossIntro > 0) {
+      // v3.31.0 Enter / Space ends the entrance (and its voice) once it has been on screen for a second.
+      if (++this.bossIntroAge > STREET.bossIntroSkip && STREET.press('Enter', 'Space')) {
+        this.bossIntro = 0; this.bossIntroAge = 0; fighterVoice.stopAll(); input.just = {};
+        return;
+      }
       this.bossIntro--;
+      if (this.bossIntro <= 0) this.bossIntroAge = 0;
       if(this.stageIndex===2 && this.bossIntro===this.twinMishaAt) { this.twinIntroSpeaker='misha'; fighterVoice.play('misha','intro',1,150); }
       return;
     }
@@ -1544,6 +1586,12 @@ class NeonUprising {
       else a.brakeTicks = 0;
     }
     if (a.dead) return;
+    if (a.entering) {
+      // Walking in: no wall, no AI. Any hit or grab ends it and the normal rules (and walls) apply again.
+      const en = a.entering;
+      if (!['IDLE', 'WALK_F'].includes(a.state) || (en.x - a.x) * en.dir <= 0) a.entering = null;
+      else { a.facing = en.dir; a.walkTo(a.x + en.dir * Math.min(a.speed * 1.35, Math.abs(en.x - a.x)), a.y, true); return; }
+    }
     if (a === this.player && this.rising) { this.updateRising(); return; }
     if (['GRABBED', 'THROWING', 'HOLD'].includes(a.state)) return;
     if (a.state === 'HIT_AIR') {
@@ -1621,8 +1669,8 @@ class NeonUprising {
       if (a.team === 0 && a.diveKick) {
         const dk = a.diveKick;
         const dmgMult = a.overdriveTicks > 0 ? 1.35 : 1;
-        // Blazing blue flame trail
-        for (let k = 0; k < 3; k++) {
+        // Blazing blue flame trail (v3.31.0: every other frame; half the sparks)
+        for (let k = 0; k < 3 && this.tick % 2 === 0; k++) {
           this.particles.push({
             x: a.x - a.facing * (10 + k * 9),
             y: a.y - a.z - 56 - k * 11,
@@ -2060,7 +2108,7 @@ class NeonUprising {
         dash: true, active: 2, until: 15, end: 25,
         damage: Math.round(88 * p.power * dmgMult),
         reach: p.reach + 62, depth: STREET.hit.playerDepth + 4,
-        rear: 36, knock: true, blade: true, weaponStyle: 'slash', hit: new Set(), props: new Set()
+        rear: 36, knock: true, blade: true, rose: true, weaponStyle: 'slash', hit: new Set(), props: new Set()
       };
       this.effects(p.x + p.facing * 30, p.y - 72, '#ff6496', 20);
       sound.playHit('slash');
@@ -2282,7 +2330,7 @@ class NeonUprising {
         Math.abs(b.z - a.z) < (atk.zRange ?? 115) &&
         !atk.hit.has(b.uid)
       ) {
-        const src = atk.dash ? 'dash' : atk.blade ? 'blade' : atk.armorBreak ? 'break' : atk.upper ? 'upper' : 'strike';
+        const src = atk.rose ? 'ex' : atk.dash ? 'dash' : atk.blade ? 'blade' : atk.armorBreak ? 'break' : atk.upper ? 'upper' : 'strike';
         if (this.hurt(b, atk.damage, a.facing, atk.knock, src)) {
           atk.hit.add(b.uid);
           struck = true;
@@ -2703,7 +2751,7 @@ class NeonUprising {
   }
   enemyAI(e) {
     const p = this.player;
-    if (p.dead || this.bossIntro > 0 || this.intro > 0) return;
+    if (p.dead || this.bossIntro > 0 || this.intro > 0 || e.entering) return;
     if(e.alien){this.lift.ai(this,e);return;}
     if(e.twin) { this.twinAI(e); return; }
     if (e.state === 'WINDUP') {
@@ -3106,6 +3154,37 @@ class NeonUprising {
     STREET.text(c, '▶', cx + 114, cy - 1, 16, aim > 0 ? '#ffe066' : '#5e7688', 'center', '900');
     c.restore();
   }
+  // v3.31.0 Where am I? A bright ring under the hero and a small 1P tag above the head. Stage 1 enemies are
+  // recolours of the heroes, so the hero was easy to lose in a crowd.
+  playerMarked() {
+    const p = this.player, e = this.metroEvent;
+    return !p.dead && !this.finale && !this.result && !(e && (e.kind === 'arrival' ? e.boarded : e.swapped && e.f < e.cut + 12));
+  }
+  drawPlayerRing(c) {
+    if (!this.playerMarked()) return;
+    const p = this.player, k = Math.max(0.25, 1 - p.z / 700), pulse = 0.5 + 0.5 * Math.sin(this.tick * 0.12);
+    c.save();
+    c.strokeStyle = p.overdriveTicks > 0 ? '#ffd858' : (p.data.color || '#6ce8ff');
+    c.globalAlpha = 0.55 + 0.25 * pulse;
+    c.lineWidth = 3.5;
+    c.beginPath(); c.ellipse(Math.round(p.x), Math.round(p.y), 44 * k, 12.5 * k, 0, 0, Math.PI * 2); c.stroke();
+    c.globalAlpha = 0.16;
+    c.fillStyle = c.strokeStyle;
+    c.beginPath(); c.ellipse(Math.round(p.x), Math.round(p.y), 44 * k, 12.5 * k, 0, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  drawPlayerTag(c) {
+    if (!this.playerMarked()) return;
+    const p = this.player, x = Math.round(p.x), y = Math.round(p.y - p.z - (p.data.id === 'titan' ? 252 : 228) - Math.sin(this.tick * 0.12) * 2);
+    const color = p.data.color || '#6ce8ff';
+    c.save();
+    c.fillStyle = 'rgba(6,14,24,.82)'; c.strokeStyle = color; c.lineWidth = 1.5;
+    c.beginPath(); c.roundRect(x - 15, y - 15, 30, 16, 4); c.fill(); c.stroke();
+    c.fillStyle = color;
+    c.beginPath(); c.moveTo(x - 5, y + 2); c.lineTo(x + 5, y + 2); c.lineTo(x, y + 9); c.closePath(); c.fill();
+    STREET.text(c, '1P', x, y - 3, 11, '#f4fbff', 'center', '900');
+    c.restore();
+  }
   drawStoryIntro(c) {
     const st = STREET.story[this.stageIndex];
     const quote = st?.quotes?.[this.player.data.id] || '';
@@ -3130,8 +3209,9 @@ class NeonUprising {
     const a = Math.min(1, b.age / 16, (b.maxAge - b.age) / 22);
     c.save();
     c.globalAlpha = STREET.clamp(a, 0, 1);
-    this.hudPanel(c, 190, 566, 900, 52, '#5be8ff');
-    STREET.text(c, b.text, W / 2, 598, 15, '#e6f6ff', 'center', '800');
+    // v3.31.0 Above the heads (was y 566-618, over the front lane where the fight is), and half as tall.
+    this.hudPanel(c, 190, 208, 900, 28, '#5be8ff');
+    STREET.text(c, b.text, W / 2, 227, 13.5, '#e6f6ff', 'center', '800');
     c.restore();
   }
 
@@ -3189,6 +3269,7 @@ class NeonUprising {
     if(this.stageIndex===2)this.drawTwinCombat(c);
     if(this.lift)this.lift.drawHazards(this,c);
     this.drawShockwaves(c);
+    this.drawPlayerRing(c);
     const sorted = [
       ...this.props.filter((p) => p.hp > 0).map((p) => ({ y: p.y, kind: 'prop', data: p })),
       ...this.items.map((p) => ({ y: p.y, kind: 'item', data: p })),
@@ -3213,6 +3294,7 @@ class NeonUprising {
       else if (o.kind === 'acid') this.lift.drawAcidBlob(c, o.data);
       else this.drawItem(c, o.data);
     }
+    this.drawPlayerTag(c);
     for (const sp of this.hitSparks) this.drawHitSpark(c, sp);
     for (const p of this.particles) {
       c.fillStyle = p.color;
@@ -3256,6 +3338,7 @@ class NeonUprising {
       STREET.text(c, 'WARNING / ' + this.stage.bossName, W/2, 245, 30, '#ff9876', 'center', '900', true);
       const voiceId=this.stageIndex===2?(this.twinIntroSpeaker || 'luka'):this.stage.boss;
       this.drawDialogue(c, this.stageIndex===2?voiceId.toUpperCase():this.stage.bossName, this.bossLine('intro', voiceId), '#ff9876');
+      if (this.bossIntroAge > STREET.bossIntroSkip) STREET.text(c, 'ENTER / SPACE でスキップ', 1030, 616, 11, '#8fa6b8', 'right', '700');
     }
     if (this.finale) {
       const f = this.finale;
@@ -3325,21 +3408,25 @@ class NeonUprising {
     STREET.text(c,'LIFE  × '+this.lives,446,47,14,'#f3d19a','right','800');
     this.drawHealth(c,p,44,62,400,22,'#83e8b9');
     STREET.text(c,'SCORE  '+String(this.score).padStart(7,'0'),42,109,13,'#cddfea');
+    // v3.31.0 Middle: the weapon in hand, else the overdrive clock, else the score of the next 1UP. Right: three
+    // gauges that fill while a move recovers (EX, burst, dive kick) and light up when it is ready.
     const next1Up = this.nextExtendScore();
     const wpSpec = p.weapon ? (STREET.weapons[p.weaponType || 'pipe'] || STREET.weapons.pipe) : null;
-    const rightInfo = p.weapon
+    const midInfo = p.weapon
       ? wpSpec.name + '  ' + p.weapon + '/' + wpSpec.uses
       : p.overdriveTicks > 0
         ? 'OVERDRIVE  ' + Math.ceil(p.overdriveTicks / 60) + 's'
-        : p.exCooldown <= 0
-          ? 'EX READY [U/V]'
-          : p.cooldown > 0
-            ? 'BURST  ' + Math.ceil(p.cooldown / 60) + 's'
-            : next1Up
-              ? '1UP  ' + next1Up.toLocaleString()
-              : 'BEST  ' + this.bestScore.toLocaleString();
-    const rightCol = p.weapon ? wpSpec.color : p.overdriveTicks > 0 ? '#ffe062' : p.exCooldown <= 0 ? '#68f0ff' : p.cooldown > 0 ? '#f0a67c' : '#8fa6b8';
-    STREET.text(c,rightInfo,446,109,12,rightCol,'right','800');
+        : next1Up
+          ? '1UP  ' + next1Up.toLocaleString()
+          : 'BEST  ' + this.bestScore.toLocaleString();
+    STREET.text(c,midInfo,296,109,11,p.weapon ? wpSpec.color : p.overdriveTicks > 0 ? '#ffe062' : '#8fa6b8','right','800');
+    this.hudGauges().forEach((g,i)=>{
+      const x=306+i*47,w=44,ready=g.left<=0,fill=ready?1:1-STREET.clamp(g.left/g.max,0,1);
+      c.fillStyle='#1b2a38';c.fillRect(x,98,w,14);
+      c.fillStyle=ready?g.color:'#5f7384';c.fillRect(x,98,Math.round(w*fill),14);
+      c.strokeStyle=ready?'#f4fbff':'#3d5265';c.lineWidth=1;c.strokeRect(x+.5,98.5,w-1,13);
+      STREET.text(c,g.label,x+w/2,109,9.5,ready?'#06121c':'#d7e4ee','center','900');
+    });
     c.fillStyle='#304454';c.fillRect(42,119,404,1);
     if(twinHUD) {
       this.twins.forEach((e,i)=>{const y=140+i*40;
@@ -3393,6 +3480,14 @@ class NeonUprising {
       'center'
     );
     STREET.text(c, 'v' + STREET.version, W - 22, 700, 11, '#6f8796', 'right', '700');
+  }
+  hudGauges() {
+    const p = this.player;
+    return [
+      { label: 'EX', left: p.exCooldown, max: 95, color: '#68f0ff' },
+      { label: 'BURST', left: p.hp > this.burstCost() ? p.cooldown : 80, max: 80, color: '#ffb27c' },
+      { label: 'DIVE', left: p.diveCooldown, max: STREET.dive.cooldown, color: '#52b8ff' }
+    ];
   }
   overlay(c, kicker, title, sub) {
     c.fillStyle = 'rgba(4,11,20,.78)';
