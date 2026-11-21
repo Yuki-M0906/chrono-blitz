@@ -20,14 +20,21 @@ const FighterSprites = {
       image.onload = () => {
         try {
           const atlas = this.prepareAtlas(image, id);
-          const ghost = document.createElement('canvas');
-          ghost.width = atlas.width; ghost.height = atlas.height;
-          const g = ghost.getContext('2d');
-          g.drawImage(atlas, 0, 0);
-          g.globalCompositeOperation = 'source-in';
-          g.fillStyle = { kagura: '#ff4466', volt: '#00efff', freya: '#a4e8ff', titan: '#ff9b32', ayame: '#d9a2ff', celine: '#70ffc5' }[characterId];
-          g.fillRect(0, 0, ghost.width, ghost.height);
-          this.sheets.set(id, { atlas, ghost });
+          // v3.33.0 The one-colour silhouette (afterimages) is made the first time it is drawn. Made up front for all
+          // 24 sheets it held 324 MB that most sessions never show.
+          const color = { kagura: '#ff4466', volt: '#00efff', freya: '#a4e8ff', titan: '#ff9b32', ayame: '#d9a2ff', celine: '#70ffc5' }[characterId];
+          let made = null;
+          this.sheets.set(id, { atlas, get ghost() {
+            if (made) return made;
+            made = document.createElement('canvas');
+            made.width = atlas.width; made.height = atlas.height;
+            const g = made.getContext('2d');
+            g.drawImage(atlas, 0, 0);
+            g.globalCompositeOperation = 'source-in';
+            g.fillStyle = color;
+            g.fillRect(0, 0, made.width, made.height);
+            return made;
+          }, get ghostMade() { return !!made; } });
         } catch (error) { this.errors.push(id + ': ' + error.message); }
         resolve();
       };
@@ -35,6 +42,39 @@ const FighterSprites = {
       image.src = src;
     })));
     return this.ready;
+  },
+
+  // v3.33.0 One recoloured cell of a hue-shifted enemy: the costume takes the hue, skin and neutral colours (hair
+  // highlights, metal) keep the original. Made the first time the cell is drawn and kept (least recently used out
+  // beyond metroCellLimit; 0.56 MB each). This replaces the 24 full-atlas masks (324 MB) and the per-frame filter.
+  metroCells: new Map(),
+  metroCellLimit: 320,
+  metroCell(sheetId, frame, hue, saturation) {
+    const key = sheetId + ':' + frame + ':' + hue + ':' + saturation;
+    let made = this.metroCells.get(key);
+    if (made) { this.metroCells.delete(key); this.metroCells.set(key, made); return made; }
+    const sheet = this.sheets.get(sheetId);
+    if (!sheet) return null;
+    const size = this.cell, sx = frame % 6 * size, sy = Math.floor(frame / 6) * size;
+    made = document.createElement('canvas'); made.width = made.height = size;
+    const c = made.getContext('2d');
+    c.filter = 'hue-rotate(' + hue + 'deg) saturate(' + saturation + ')';
+    c.drawImage(sheet.atlas, sx, sy, size, size, 0, 0, size, size);
+    c.filter = 'none';
+    if (!this.metroScratch) { this.metroScratch = document.createElement('canvas'); this.metroScratch.width = this.metroScratch.height = size; }
+    const m = this.metroScratch.getContext('2d', { willReadFrequently: true });
+    m.clearRect(0, 0, size, size);
+    m.drawImage(sheet.atlas, sx, sy, size, size, 0, 0, size, size);
+    const d = m.getImageData(0, 0, size, size), a = d.data;
+    for (let i = 0; i < a.length; i += 4) {
+      const r = a[i], v = a[i + 1], b = a[i + 2], neutral = Math.max(r, v, b) - Math.min(r, v, b) < 35, skin = r > 55 && r >= v * .96 && v > b * 1.02 && r - v < 80;
+      if (!neutral && !skin) a[i + 3] = 0;
+    }
+    m.putImageData(d, 0, 0);
+    c.drawImage(this.metroScratch, 0, 0);
+    this.metroCells.set(key, made);
+    if (this.metroCells.size > this.metroCellLimit) this.metroCells.delete(this.metroCells.keys().next().value);
+    return made;
   },
 
   prepareAtlas(image, key) {
@@ -164,7 +204,7 @@ const FighterSprites = {
     if (!sheet) return false; // The previous procedural renderer remains a decode-failure fallback.
     // Optional clothing palette supplied by the side-scrolling mode; shared source atlases stay intact.
     if (!silhouette && fighter.streetPalette) sheet = fighter.streetPalette.get(this.suffixOf(frame)) || sheet;
-    const metroMask=!silhouette&&fighter.metroHue!==undefined?this.metroMasks?.get(id+this.suffixOf(frame)):null;
+    const metroId = !silhouette && fighter.metroHue !== undefined ? id + this.suffixOf(frame) : null;
     // v3.20.1 [ANIM-211] The side-scrolling mode may ask for a per-cell correction (see BeltArt.heroNudge). Versus fighters never set it.
     const nudge = fighter.poseNudge ? fighter.poseNudge(id, this.suffixOf(frame), frame % 24, state) : null;
     frame %= 24;
@@ -183,16 +223,16 @@ const FighterSprites = {
     const blueBurn = !silhouette && fighter.blueBurnTicks > 0;
     const extraFilter = blueBurn ? 'hue-rotate(175deg) saturate(2.4) brightness(1.15)' : hitFlash ? 'brightness(1.48)' : '';
     if (blueBurn) { ctx.shadowColor = '#29d8ff'; ctx.shadowBlur = 16; }
-    if (metroMask) ctx.filter = 'hue-rotate(' + fighter.metroHue + 'deg) saturate(' + (fighter.metroSaturation || 1) + ')' + (extraFilter ? ' ' + extraFilter : '');
-    else if (extraFilter) ctx.filter = extraFilter;
+    // v3.33.0 Hue-shifted enemies of stages 4-5: the recoloured cell comes from a cache (metroCell). Until v3.32.0 every
+    // such enemy was drawn through a canvas filter on every frame (38 ms per frame on the stage 4 platform).
+    const metroCell = metroId ? this.metroCell(metroId, frame, fighter.metroHue, fighter.metroSaturation || 1) : null;
+    if (extraFilter) ctx.filter = extraFilter;
     if (nudge) ctx.translate(Math.round(nudge.x * scale), Math.round(nudge.y * scale));
-    ctx.drawImage(silhouette ? sheet.ghost : sheet.atlas,
+    if (metroCell) ctx.drawImage(metroCell, 0, 0, cell, cell,
+      -Math.round(pivotX * scale), -Math.round(pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));
+    else ctx.drawImage(silhouette ? sheet.ghost : sheet.atlas,
       (frame % 6) * cell, Math.floor(frame / 6) * cell, cell, cell,
       -Math.round(pivotX * scale), -Math.round(pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));
-    if (metroMask) {
-      ctx.filter = extraFilter || 'none';
-      ctx.drawImage(metroMask, (frame % 6) * cell, Math.floor(frame / 6) * cell, cell, cell, -Math.round(pivotX * scale), -Math.round(pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));
-    }
     ctx.restore();
     return true;
   }

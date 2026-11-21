@@ -18,7 +18,7 @@ const artManifest=JSON.parse(fs.readFileSync(path.join(root,'assets/belt/art/man
 const art = filter => Object.fromEntries(Object.entries(artManifest.assets).filter(([id]) => filter(id)).map(([id, entry]) => [id, {...entry,
   src: 'data:image/' + (entry.file.endsWith('.jpg') ? 'jpeg' : 'png') + ';base64,' + b64('assets/belt/art', entry.file)}]));
 
-// ---- Asset packs. Order matters: the game reads keys in insertion order. Each pack stays far below 50 MB.
+// ---- Asset packs. Order matters: the game reads keys in insertion order. Each pack stays below 45 MB (checked).
 const packs = [
   ...characters.map(id => ({name: 'sprites-' + id, kind: 'sprites', data: Object.fromEntries([id, id + '-motion', id + '-throw', id + '-locomotion'].filter(key =>
     // v3.21.0 [ANIM-217]: the walk / run sheet is optional; a character without one keeps the older cells.
@@ -27,22 +27,40 @@ const packs = [
   {name: 'stages', kind: 'stages', data: stageIds.map((id, i) => ({id, horizon: stageHorizons[i], src: 'data:image/png;base64,' + b64('assets/stages', id + '.png')}))},
   {name: 'voices', kind: 'voices', data: Object.fromEntries(Object.entries(voiceProfiles).flatMap(([id, profile]) => Object.keys(profile.lines).map(event =>
     [id + '-' + event, 'data:audio/wav;base64,' + b64('assets/voices', id + '-' + event + '.wav')])))},
-  {name: 'belt-backgrounds', kind: 'beltArt', data: art(id => id.startsWith('district-') || id.startsWith('factory-') || id.startsWith('skyhook-'))},
-  {name: 'belt-actors', kind: 'beltArt', data: art(id => !id.startsWith('v3280-') && !id.startsWith('v3290-') && !id.startsWith('ascent-') && !id.startsWith('skyhook-') && !id.startsWith('district-') && !id.startsWith('factory-') && !id.startsWith('dash-') && !id.startsWith('resort-') && !id.startsWith('beach-') && !id.startsWith('metro-') && id!=='subway-train' && id!=='arena-crowd')},
+  // v3.33.0 [REPO-270] Every belt pack lists what it takes (by prefix or by name). Until v3.32.0 'belt-actors' was
+  // "everything the other packs do not take" and had grown to 48.5 MB, 1.2 MB under GitHub's 50 MB warning, like
+  // 'belt-backgrounds' (48.8 MB). Both are split by stage. The checks below the list fail the build when an image
+  // of the manifest is in no pack or in two, or when a pack passes 45 MB.
+  {name: 'belt-backgrounds', kind: 'beltArt', data: art(id => id.startsWith('district-'))},
+  {name: 'factory-backgrounds', kind: 'beltArt', data: art(id => id.startsWith('factory-'))},
+  {name: 'belt-actors', kind: 'beltArt', data: art(id => ['props', 'fx-fire', 'rise-fx', 'yard-gt'].includes(id) || id.startsWith('voss-'))},
+  {name: 'factory-actors', kind: 'beltArt', data: art(id => id === 'maw' || id.startsWith('maw-'))},
   {name: 'belt-v3280', kind: 'beltArt', data: art(id => id.startsWith('v3280-'))},
   {name: 'belt-v3290', kind: 'beltArt', data: art(id => id.startsWith('v3290-'))},
-  {name: 'skyhook-art', kind:'beltArt',data:art(id=>id.startsWith('ascent-'))},
+  {name: 'skyhook-art', kind:'beltArt',data:art(id=>id.startsWith('ascent-')||id.startsWith('skyhook-'))},
+  {name: 'skyhook-actors', kind:'beltArt',data:art(id=>id.startsWith('hoist-'))},
   {name: 'resort-backgrounds',kind:'beltArt',data:art(id=>id.startsWith('resort-'))},
   {name: 'resort-actors',kind:'beltArt',data:art(id=>id.startsWith('beach-')&&!id.startsWith('beach-warlord'))},
   {name:'metro-backgrounds',kind:'beltArt',data:art(id=>id.startsWith('metro-'))},
   {name:'metro-actors',kind:'beltArt',data:art(id=>id==='subway-train'||id.startsWith('beach-warlord')||id==='arena-crowd')},
   {name: 'belt-dash', kind: 'beltArt', data: art(id => id.startsWith('dash-'))}
 ];
+{
+  const taken = new Map();
+  for (const pack of packs) if (pack.kind === 'beltArt') for (const id of Object.keys(pack.data)) {
+    if (taken.has(id)) throw new Error('Image ' + id + ' is in two packs: ' + taken.get(id) + ' and ' + pack.name);
+    taken.set(id, pack.name);
+  }
+  const missing = Object.keys(artManifest.assets).filter(id => !taken.has(id));
+  if (missing.length) throw new Error('Images of the manifest that no pack takes: ' + missing.join(', '));
+}
+const PACK_LIMIT = 45 * 1048576; // GitHub warns at 50 MB and refuses 100 MB
 fs.mkdirSync(dataDir, {recursive: true});
 let total = 0;
 for (const pack of packs) {
   const json = JSON.stringify(pack.data);
   pack.bytes = json.length; total += json.length;
+  if (pack.bytes > PACK_LIMIT) throw new Error('Pack ' + pack.name + ' is ' + (pack.bytes / 1048576).toFixed(1) + ' MB: split it (limit 45 MB)');
   // One call per file, JSON on a single line: tools/packs.cjs parses it without running it.
   const text = 'CB_ASSETS.add(' + JSON.stringify(pack.kind) + ',' + json + ',' + pack.bytes + ');\n';
   pack.hash = crypto.createHash('sha256').update(text).digest('hex').slice(0, 10);

@@ -738,37 +738,47 @@ const BeltArt = {
     // Thick vertical concrete/steel tunnel support ribs whipping right across the glass
     const pillarStep = 154;
     const pillarOff = (scroll % pillarStep + pillarStep) % pillarStep;
+    // v3.33.0 Only what the camera can see is drawn, and each kind of gradient is made once per frame and moved
+    // into place (it used to be about 45 new gradients per frame, most of them outside the picture).
+    const seeLo = s.camera - 80, seeHi = s.camera + W + 80;
+    const blurW = Math.round(16 + speedRatio * 20);
+    const pg = c.createLinearGradient(-blurW, 0, blurW, 0);
+    pg.addColorStop(0, 'rgba(6,11,18,0)');
+    pg.addColorStop(0.28, 'rgba(18,30,44,0.92)');
+    pg.addColorStop(0.5, 'rgba(54,78,100,0.96)');
+    pg.addColorStop(0.72, 'rgba(18,30,44,0.92)');
+    pg.addColorStop(1, 'rgba(6,11,18,0)');
+    c.fillStyle = pg;
     for (let px = x - pillarStep + pillarOff; px < x + 2100; px += pillarStep) {
-      const blurW = Math.round(16 + speedRatio * 20);
-      const pg = c.createLinearGradient(px - blurW, 0, px + blurW, 0);
-      pg.addColorStop(0, 'rgba(6,11,18,0)');
-      pg.addColorStop(0.28, 'rgba(18,30,44,0.92)');
-      pg.addColorStop(0.5, 'rgba(54,78,100,0.96)');
-      pg.addColorStop(0.72, 'rgba(18,30,44,0.92)');
-      pg.addColorStop(1, 'rgba(6,11,18,0)');
-      c.fillStyle = pg;
-      c.fillRect(px - blurW, 190, blurW * 2, 128);
+      if (px + blurW < seeLo || px - blurW > seeHi) continue;
+      c.save(); c.translate(px, 0); c.fillRect(-blurW, 190, blurW * 2, 128); c.restore();
     }
 
     // Glowing tunnel fluorescent & amber emergency lamps streaking past with speed blur!
     const lampStep = 260;
     const lampOff = ((scroll * 1.18) % lampStep + lampStep) % lampStep;
-    for (let lx = x - lampStep + lampOff, idx = 0; lx < x + 2200; lx += lampStep, idx++) {
-      const isAmber = idx % 3 === 0;
-      const streakW = Math.round(30 + speedRatio * 115);
-      const lg = c.createLinearGradient(lx - streakW, 0, lx + streakW * 0.5, 0);
+    const streakW = Math.round(30 + speedRatio * 115);
+    const lampArt = [true, false].map(isAmber => {
+      const lg = c.createLinearGradient(-streakW, 0, streakW * 0.5, 0);
       lg.addColorStop(0, isAmber ? 'rgba(255,180,82,0)' : 'rgba(130,225,255,0)');
       lg.addColorStop(0.55, isAmber ? 'rgba(255,196,110,0.62)' : 'rgba(165,238,255,0.52)');
       lg.addColorStop(0.85, isAmber ? 'rgba(255,242,195,0.96)' : 'rgba(235,252,255,0.92)');
       lg.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = lg;
-      c.fillRect(lx - streakW, isAmber ? 222 : 208, streakW * 1.5, isAmber ? 11 : 9);
       // Warm light wash onto tunnel wall below lamp
-      const wash = c.createRadialGradient(lx, 234, 4, lx, 250, 88);
+      const wash = c.createRadialGradient(0, 234, 4, 0, 250, 88);
       wash.addColorStop(0, isAmber ? 'rgba(255,185,90,0.34)' : 'rgba(130,225,255,0.28)');
       wash.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = wash;
-      c.fillRect(lx - 90, 195, 180, 118);
+      return { lg, wash };
+    });
+    for (let lx = x - lampStep + lampOff, idx = 0; lx < x + 2200; lx += lampStep, idx++) {
+      if (lx + Math.max(90, streakW * 0.5) < seeLo || lx - Math.max(90, streakW) > seeHi) continue;
+      const isAmber = idx % 3 === 0, art = lampArt[isAmber ? 0 : 1];
+      c.save(); c.translate(lx, 0);
+      c.fillStyle = art.lg;
+      c.fillRect(-streakW, isAmber ? 222 : 208, streakW * 1.5, isAmber ? 11 : 9);
+      c.fillStyle = art.wash;
+      c.fillRect(-90, 195, 180, 118);
+      c.restore();
     }
 
     // Emergency brake wheel sparks flashing up outside the windows
@@ -790,6 +800,7 @@ const BeltArt = {
 
     // Subtle dirty subway glass reflection & spiderweb crack lines preserved cleanly over the rushing scenery
     for (const [wx, wy, ww, wh] of sideWindows) {
+      if (x + wx + ww < seeLo || x + wx > seeHi) continue;
       const sheen = c.createLinearGradient(x + wx, wy, x + wx + ww, wy + wh);
       sheen.addColorStop(0, 'rgba(180,215,235,0.10)');
       sheen.addColorStop(0.5, 'rgba(255,255,255,0.03)');

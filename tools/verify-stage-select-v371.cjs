@@ -50,7 +50,8 @@ const root = path.resolve(__dirname, '..'), out = path.join(root, 'verification'
     for (let i = 0; i < count; i++) {
       await click(button); await click(mid(layout.options[i]));
       await key('Enter'); s = await state(); check(s.scene === 'STREET_SELECT', 'belt card opens hero select for stage ' + (i + 1), s);
-      await key('ArrowRight'); await key('Enter'); s = await state();
+      // v3.33.0: the stage starts when its pictures are made (PREPARING screen), not on the same frame.
+      await key('ArrowRight'); await key('Enter'); await page.waitForFunction(() => game.scene === 'STREET', null, { timeout: 30000, polling: 50 }); s = await state();
       check(s.scene === 'STREET' && s.stage === (layout.stages[i].id==='bonus'?-1:i) && s.lives === 3 && s.score === 0 && s.kills === 0, 'fresh run on '+layout.stages[i].title, s);
       await key('Escape'); await key('KeyQ'); s = await state(); check(s.scene === 'HUB' && !s.menu && s.start === layout.stages[i].id, 'pause, Q keeps '+layout.stages[i].title, s);
     }

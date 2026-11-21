@@ -1,4 +1,13 @@
-# NEON UPRISING — Stage 1〜5 ＋ Bonus / v3.32.0
+# NEON UPRISING — Stage 1〜5 ＋ Bonus / v3.33.0
+
+## v3.33.0 読み込みと描画の負荷
+
+詳細と実測値は `ai_studio_code.html` 冒頭の [PERF-268]〜[TEST-273]、検査は `tools/verify-loading-v3330.cjs`。
+
+- `StreetPrep`: ステージごとの絵（雑魚の色違い、ステージ 3 の色違い）を開始前に作り、使わない分を捨てる。メニューは `Game.prepareStreet()`、`startStreet()` は `ensure()` で保険。
+- `FighterSprites.metroCell()`: ステージ 4・5 の色替えした敵のコマを保存して描く（per-frame の filter を廃止）。
+- 主人公の影（`sheet.ghost`）は初めて描くときに作る。
+- パックは 21 個。`tools/build-sprites.mjs` が未割り当て・二重割り当て・45 MB 超過でビルドを止める。
 
 ## v3.32.0 音の修正
 

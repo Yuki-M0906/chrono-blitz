@@ -22,6 +22,8 @@ const root=path.resolve(__dirname,'..');let browser;
  await page.screenshot({path:path.join(root,'verification/street-select.png')});
  await page.keyboard.press('ArrowRight');await page.evaluate(()=>game.update());
  await page.keyboard.press('Enter');await page.evaluate(()=>game.update());
+ // v3.33.0: the stage starts when its pictures are made (PREPARING screen), not on the same frame.
+ await page.waitForFunction(()=>game.scene==='STREET',null,{timeout:30000,polling:50});
  assert.equal(await page.evaluate(()=>game.street.player.data.id),'volt');
  await page.evaluate(()=>{game.street.intro=0;for(let i=0;i<60;i++)game.update();game.draw();});
  await page.screenshot({path:path.join(root,'verification/street-stage1.png')});

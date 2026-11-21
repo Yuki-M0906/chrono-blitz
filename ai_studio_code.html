@@ -2,8 +2,91 @@
 <!--
 ================================================================================
   CHRONO BLITZ: ARCADE COLLECTION - 技術仕様書 兼 開発引き継ぎドキュメント
-  Version: 3.32.0 (Sound Fixes of NEON UPRISING: Overlapping KO Screams, Subway Sounds after a Pause)
+  Version: 3.33.0 (Loading and Drawing Cost: Per-Stage Pictures, Cached Metro Cells, Split Packs)
 ================================================================================
+
+【v3.33.0 更新・引き継ぎ / 2026-11-21】
+  依頼内容: v3.29.0 の監査の E 群（読み込みと性能）5 項目。まず実測し、直したあと同じ条件で測り直す。
+  復元    : backups/v3.32.0/（変更前）。変更後は backups/v3.33.0/。
+  実測    : ヘッドレス Chrome、file:// で開く。旧版（コミット 5da92b2 = v3.30.0。読み込みの仕組みは v3.32.0 と同じ）と
+            新版を同じフォルダ条件で交互に 3 回ずつ測った中央値。数値は環境とその時の負荷で大きく変わる
+            （同じ版でも日中に 9.6 秒 → 14 秒と動いた）ので、絶対値ではなく同時に測った 2 つの差を見ること。
+              項目                                        旧版         v3.33.0
+              操作できるまで（DOMContentLoaded）          13.8 秒      14.0 秒   … 変わらない
+              絵の準備がすべて終わるまで                  18.3 秒      14.2 秒
+              ステージ 1 を始められるまで                 18.3 秒      17.3 秒
+              絵のメモリ（canvas の合計、起動直後）       2167 MB      1236 MB   … 枚数と大きさからの計算値
+              同（ステージ 1 を準備したあと）             2167 MB      1722 MB   … 同上
+              描画プロセスの使用メモリ（タスク一覧の値）  3.8 GB       3.4〜4.2 GB … ばらつきが大きく、減ったとは言えない
+              ステージ 4 ホームの 1 フレーム              58.6 ms      15.9 ms
+              ステージ 4 車内の 1 フレーム                20.2 ms      17.5 ms
+            分かったこと:
+            ・起動から操作できるまでの時間は、data/*.js（画像を文字列で持つスクリプト、合計 334 MB）をブラウザが
+              読んで解釈する時間で、今回の変更では縮まらない。「展開後に元の文字列を解放する」も試したが、
+              JavaScript のヒープは 762 → 717 MB とほとんど減らなかった（ブラウザがスクリプトの原文を持ち続ける
+              ため）ので取り消した。ここを縮めるには配布形式を変える必要があるが、file:// で開ける形を保つ限り、
+              画像を別ファイルにすると画素を読めなくなる（cleanCell などが getImageData を使う）。
+              v2.6.0 でこの形式にした理由と同じ。
+            ・メモリは canvas の合計では減ったが、プロセス全体の実測では確かな減少を示せなかった。
+            ・はっきり効いたのはステージ 4・5 の描画（約 3.7 倍）と、絵の準備が終わるまでの時間（約 4 秒短縮）。
+
+  [PERF-268] ステージごとの絵は、そのステージに入るときに作る（E1）
+    症状   : 起動時に全ステージ分の絵（canvas 181 枚、2167 MB）を作っていた。
+    修正   : 次の 3 種類は起動時に作らない。
+             ・主人公の一色の影（残像用、24 枚 324 MB）: 初めて描くときに作る（sheet.ghost を getter にした）。
+             ・雑魚の色違い（StreetPalettes、1 種類 4 枚、9 種類で 486 MB）: StreetPrep がステージ開始前に作る。
+             ・ステージ 3 の敵の色違い（beachPalettes、9 枚 122 MB）: 同上。
+             ・ステージ 4・5 の敵の下地（24 枚 324 MB）: 廃止（[PERF-269] のコマ単位の保存に置き換え）。
+             StreetPrep（assets/belt/engine.js）: kinds(stage) / jobs(stage) / prepare(stage)（非同期。1 枚ごとに
+             画面へ処理を返す）/ ensure(stage)（同期。足りない分をその場で作る保険）/ evict(stage)（そのステージで
+             使わない分を捨てる。ステージ開始時にだけ呼ぶ）。
+             リザルト画面の間に次のステージの分を作り始める（NeonUprising.update の result 分岐、BreakerYard）。
+    注意   : ステージ 1 は雑魚 9 種類すべてを使うので 486 MB 必要（区画ごとに分ければ減るが、区画の切り替わりで
+             1 種類 0.3 秒ほど止まるので見送った）。BeltArt の基本の絵（海辺の敵 257 MB など）は今も起動時に作る。
+             検査の多くが BeltArt.ready のあと中身を直接見るためで、ここを遅らせるなら検査の書き換えが要る。
+    検証   : verify-loading-v3330 E1。verify-motion-v3151 / verify-resort-v370 は「ステージ 3 の準備後に色違いがある」
+             ことを見る形に直した（以前は「読み込み中に作られる」）。
+
+  [FIX-271] 絵の準備が終わる前にステージを始められた（E2）
+    修正   : メニューからの開始は Game.prepareStreet() を通す。「PREPARING…  準備中」を出したまま絵を作り、
+             そろったら startStreet() を呼ぶ。読み込みが終わっていない場合もここで待つ。準備中の入力は無視する。
+             startStreet() は StreetPrep.ensure() を必ず呼ぶので、どの経路でも絵が欠けたまま始まることは無い。
+             以前の metroPreparing（ステージ 4・5 専用）は廃止。
+    検証   : verify-loading-v3330 E2。メニューを実際のキーで操作する検査 3 本（verify-belt / verify-dash /
+             verify-stage-select-v371）は、開始を「同じフレーム」ではなく「準備が終わるまで待つ」形に直した。
+             待つときは polling を指定すること（検査は requestAnimationFrame を止めている）。
+
+  [PERF-269] ステージ 4・5 の敵の描画（E4 の主対象）
+    症状   : ステージ 4 のホームは 1 フレーム 59 ms（ほかの場面は 18〜20 ms）。色を変えた敵を描くたびに canvas の filter
+             （hue-rotate + saturate）を掛け、そのうえに下地を重ねていた。
+    修正   : FighterSprites.metroCell(sheetId, frame, hue, saturation) を新設。色を変えたコマ（384×384）を初めて
+             描くときに作って覚え、以後はそのまま描く。上限 320 コマ（約 180 MB、古いものから捨てる）。
+             ステージ 4・5 以外を始めるときに全部捨てる。全体の下地（metroMasks）と buildMetroMask は廃止。
+    検証   : verify-loading-v3330 E4（保存したコマが従来の描き方と同じ絵、同じフレームを描いても増えない、
+             上限を超えない、他ステージで捨てる）。verify-metro-v3110（3675 項目）も合格。
+    見送り : 被弾時の白い点滅（brightness）と炎上（sepia など）の filter は残した。実測で、3 体が点滅し続ける
+             極端な場合でも 1 フレーム 3 ms 程度の差で、実際の点滅は一瞬なので効果が小さい。
+             Safari は canvas の filter に対応していない版があり、その場合は点滅・炎上・ステージ 4・5 の色替えが
+             効かない可能性がある（未確認。実機での確認が必要）。
+
+  [PERF-272] 地下鉄の車窓（E3）
+    修正   : 柱・灯り・窓の反射は、カメラに映る範囲だけ描く。同じ種類のグラデーションは 1 フレームに 1 回だけ作り、
+             位置をずらして使う（以前は毎フレーム約 45 個を作り直し、大半は画面外だった）。見た目は同じ。
+    実測   : 車内の 1 フレームは 20.2 → 17.5 ms。もともと重くなかった（監査時の指摘は計測なしの推定だった）。
+    検証   : verify-loading-v3330 E3、verify-metro-v3110。
+
+  [REPO-270] 配布ファイルの分割（E5）
+    症状   : belt-backgrounds 48.8 MB、belt-actors 48.5 MB で、GitHub の警告（50 MB）まで約 1.2 MB だった。
+             belt-actors は「ほかのパックが取らないもの全部」という決め方だった。
+    修正   : ステージごとに分けた。パックは 18 → 21 個、最大は resort-actors の 31.1 MB。
+             belt-backgrounds（district-*）/ factory-backgrounds（factory-*）/ belt-actors（props・voss-*・fx-fire・
+             rise-fx・yard-gt）/ factory-actors（maw*）/ skyhook-art（ascent-*・skyhook-*）/ skyhook-actors（hoist-*）。
+             tools/build-sprites.mjs は、manifest の画像がどのパックにも入らない・2 つのパックに入る・パックが 45 MB を
+             超える、のどれかでビルドを止める。
+    注意   : 絵を足して 45 MB を超えたら、同じやり方でパックを分けること。
+
+  [TEST-273] 検査を追加
+    追加   : tools/verify-loading-v3330.cjs（35 項目、verification/loading-v3330/report.json）。検査は全 33 本。
 
 【v3.32.0 更新・引き継ぎ / 2026-11-21】
   依頼内容: v3.29.0 の監査の D 群（音）のうち D1 と D2 を直す。音声ファイルと合成音の中身は変えていない。
@@ -3890,7 +3973,7 @@ node --check: OK（メイン script を切り出して検査）。ビルドは 2
 <script data-cb-loader>
 // Asset registry filled by data/*.js. The main script reads CB_ASSETS.sprites / stages / voices / beltArt.
 const CB_ASSETS = {
-  sprites: {}, stages: [], voices: {}, beltArt: {}, total: 350154872, loaded: 0, failed: [],
+  sprites: {}, stages: [], voices: {}, beltArt: {}, total: 350154875, loaded: 0, failed: [],
   add(kind, data, bytes) {
     if (Array.isArray(this[kind])) this[kind].push(...data); else Object.assign(this[kind], data);
     this.loaded += bytes;
@@ -3915,11 +3998,14 @@ document.addEventListener('DOMContentLoaded', () => { if (!CB_ASSETS.failed.leng
 <script src="data/sprites-celine.js?v=d7dd059229" onerror="CB_ASSETS.fail('sprites-celine')"></script>
 <script src="data/stages.js?v=d036b44337" onerror="CB_ASSETS.fail('stages')"></script>
 <script src="data/voices.js?v=1592128caf" onerror="CB_ASSETS.fail('voices')"></script>
-<script src="data/belt-backgrounds.js?v=2e0ea95a14" onerror="CB_ASSETS.fail('belt-backgrounds')"></script>
-<script src="data/belt-actors.js?v=2ee670ec4e" onerror="CB_ASSETS.fail('belt-actors')"></script>
+<script src="data/belt-backgrounds.js?v=6cce6c8df0" onerror="CB_ASSETS.fail('belt-backgrounds')"></script>
+<script src="data/factory-backgrounds.js?v=4522c6d1cc" onerror="CB_ASSETS.fail('factory-backgrounds')"></script>
+<script src="data/belt-actors.js?v=b79152e3bd" onerror="CB_ASSETS.fail('belt-actors')"></script>
+<script src="data/factory-actors.js?v=beb845a38e" onerror="CB_ASSETS.fail('factory-actors')"></script>
 <script src="data/belt-v3280.js?v=09b36b03e8" onerror="CB_ASSETS.fail('belt-v3280')"></script>
 <script src="data/belt-v3290.js?v=8d4a252810" onerror="CB_ASSETS.fail('belt-v3290')"></script>
-<script src="data/skyhook-art.js?v=f088deb738" onerror="CB_ASSETS.fail('skyhook-art')"></script>
+<script src="data/skyhook-art.js?v=e45f48050e" onerror="CB_ASSETS.fail('skyhook-art')"></script>
+<script src="data/skyhook-actors.js?v=a08cf044d7" onerror="CB_ASSETS.fail('skyhook-actors')"></script>
 <script src="data/resort-backgrounds.js?v=f425ff0b4e" onerror="CB_ASSETS.fail('resort-backgrounds')"></script>
 <script src="data/resort-actors.js?v=e894802f89" onerror="CB_ASSETS.fail('resort-actors')"></script>
 <script src="data/metro-backgrounds.js?v=39340f2cdb" onerror="CB_ASSETS.fail('metro-backgrounds')"></script>
@@ -4072,14 +4158,21 @@ const FighterSprites = {
       image.onload = () => {
         try {
           const atlas = this.prepareAtlas(image, id);
-          const ghost = document.createElement('canvas');
-          ghost.width = atlas.width; ghost.height = atlas.height;
-          const g = ghost.getContext('2d');
-          g.drawImage(atlas, 0, 0);
-          g.globalCompositeOperation = 'source-in';
-          g.fillStyle = { kagura: '#ff4466', volt: '#00efff', freya: '#a4e8ff', titan: '#ff9b32', ayame: '#d9a2ff', celine: '#70ffc5' }[characterId];
-          g.fillRect(0, 0, ghost.width, ghost.height);
-          this.sheets.set(id, { atlas, ghost });
+          // v3.33.0 The one-colour silhouette (afterimages) is made the first time it is drawn. Made up front for all
+          // 24 sheets it held 324 MB that most sessions never show.
+          const color = { kagura: '#ff4466', volt: '#00efff', freya: '#a4e8ff', titan: '#ff9b32', ayame: '#d9a2ff', celine: '#70ffc5' }[characterId];
+          let made = null;
+          this.sheets.set(id, { atlas, get ghost() {
+            if (made) return made;
+            made = document.createElement('canvas');
+            made.width = atlas.width; made.height = atlas.height;
+            const g = made.getContext('2d');
+            g.drawImage(atlas, 0, 0);
+            g.globalCompositeOperation = 'source-in';
+            g.fillStyle = color;
+            g.fillRect(0, 0, made.width, made.height);
+            return made;
+          }, get ghostMade() { return !!made; } });
         } catch (error) { this.errors.push(id + ': ' + error.message); }
         resolve();
       };
@@ -4087,6 +4180,39 @@ const FighterSprites = {
       image.src = src;
     })));
     return this.ready;
+  },
+
+  // v3.33.0 One recoloured cell of a hue-shifted enemy: the costume takes the hue, skin and neutral colours (hair
+  // highlights, metal) keep the original. Made the first time the cell is drawn and kept (least recently used out
+  // beyond metroCellLimit; 0.56 MB each). This replaces the 24 full-atlas masks (324 MB) and the per-frame filter.
+  metroCells: new Map(),
+  metroCellLimit: 320,
+  metroCell(sheetId, frame, hue, saturation) {
+    const key = sheetId + ':' + frame + ':' + hue + ':' + saturation;
+    let made = this.metroCells.get(key);
+    if (made) { this.metroCells.delete(key); this.metroCells.set(key, made); return made; }
+    const sheet = this.sheets.get(sheetId);
+    if (!sheet) return null;
+    const size = this.cell, sx = frame % 6 * size, sy = Math.floor(frame / 6) * size;
+    made = document.createElement('canvas'); made.width = made.height = size;
+    const c = made.getContext('2d');
+    c.filter = 'hue-rotate(' + hue + 'deg) saturate(' + saturation + ')';
+    c.drawImage(sheet.atlas, sx, sy, size, size, 0, 0, size, size);
+    c.filter = 'none';
+    if (!this.metroScratch) { this.metroScratch = document.createElement('canvas'); this.metroScratch.width = this.metroScratch.height = size; }
+    const m = this.metroScratch.getContext('2d', { willReadFrequently: true });
+    m.clearRect(0, 0, size, size);
+    m.drawImage(sheet.atlas, sx, sy, size, size, 0, 0, size, size);
+    const d = m.getImageData(0, 0, size, size), a = d.data;
+    for (let i = 0; i < a.length; i += 4) {
+      const r = a[i], v = a[i + 1], b = a[i + 2], neutral = Math.max(r, v, b) - Math.min(r, v, b) < 35, skin = r > 55 && r >= v * .96 && v > b * 1.02 && r - v < 80;
+      if (!neutral && !skin) a[i + 3] = 0;
+    }
+    m.putImageData(d, 0, 0);
+    c.drawImage(this.metroScratch, 0, 0);
+    this.metroCells.set(key, made);
+    if (this.metroCells.size > this.metroCellLimit) this.metroCells.delete(this.metroCells.keys().next().value);
+    return made;
   },
 
   prepareAtlas(image, key) {
@@ -4216,7 +4342,7 @@ const FighterSprites = {
     if (!sheet) return false; // The previous procedural renderer remains a decode-failure fallback.
     // Optional clothing palette supplied by the side-scrolling mode; shared source atlases stay intact.
     if (!silhouette && fighter.streetPalette) sheet = fighter.streetPalette.get(this.suffixOf(frame)) || sheet;
-    const metroMask=!silhouette&&fighter.metroHue!==undefined?this.metroMasks?.get(id+this.suffixOf(frame)):null;
+    const metroId = !silhouette && fighter.metroHue !== undefined ? id + this.suffixOf(frame) : null;
     // v3.20.1 [ANIM-211] The side-scrolling mode may ask for a per-cell correction (see BeltArt.heroNudge). Versus fighters never set it.
     const nudge = fighter.poseNudge ? fighter.poseNudge(id, this.suffixOf(frame), frame % 24, state) : null;
     frame %= 24;
@@ -4235,16 +4361,16 @@ const FighterSprites = {
     const blueBurn = !silhouette && fighter.blueBurnTicks > 0;
     const extraFilter = blueBurn ? 'hue-rotate(175deg) saturate(2.4) brightness(1.15)' : hitFlash ? 'brightness(1.48)' : '';
     if (blueBurn) { ctx.shadowColor = '#29d8ff'; ctx.shadowBlur = 16; }
-    if (metroMask) ctx.filter = 'hue-rotate(' + fighter.metroHue + 'deg) saturate(' + (fighter.metroSaturation || 1) + ')' + (extraFilter ? ' ' + extraFilter : '');
-    else if (extraFilter) ctx.filter = extraFilter;
+    // v3.33.0 Hue-shifted enemies of stages 4-5: the recoloured cell comes from a cache (metroCell). Until v3.32.0 every
+    // such enemy was drawn through a canvas filter on every frame (38 ms per frame on the stage 4 platform).
+    const metroCell = metroId ? this.metroCell(metroId, frame, fighter.metroHue, fighter.metroSaturation || 1) : null;
+    if (extraFilter) ctx.filter = extraFilter;
     if (nudge) ctx.translate(Math.round(nudge.x * scale), Math.round(nudge.y * scale));
-    ctx.drawImage(silhouette ? sheet.ghost : sheet.atlas,
+    if (metroCell) ctx.drawImage(metroCell, 0, 0, cell, cell,
+      -Math.round(pivotX * scale), -Math.round(pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));
+    else ctx.drawImage(silhouette ? sheet.ghost : sheet.atlas,
       (frame % 6) * cell, Math.floor(frame / 6) * cell, cell, cell,
       -Math.round(pivotX * scale), -Math.round(pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));
-    if (metroMask) {
-      ctx.filter = extraFilter || 'none';
-      ctx.drawImage(metroMask, (frame % 6) * cell, Math.floor(frame / 6) * cell, cell, cell, -Math.round(pivotX * scale), -Math.round(pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));
-    }
     ctx.restore();
     return true;
   }
@@ -9532,37 +9658,47 @@ const BeltArt = {
     // Thick vertical concrete/steel tunnel support ribs whipping right across the glass
     const pillarStep = 154;
     const pillarOff = (scroll % pillarStep + pillarStep) % pillarStep;
+    // v3.33.0 Only what the camera can see is drawn, and each kind of gradient is made once per frame and moved
+    // into place (it used to be about 45 new gradients per frame, most of them outside the picture).
+    const seeLo = s.camera - 80, seeHi = s.camera + W + 80;
+    const blurW = Math.round(16 + speedRatio * 20);
+    const pg = c.createLinearGradient(-blurW, 0, blurW, 0);
+    pg.addColorStop(0, 'rgba(6,11,18,0)');
+    pg.addColorStop(0.28, 'rgba(18,30,44,0.92)');
+    pg.addColorStop(0.5, 'rgba(54,78,100,0.96)');
+    pg.addColorStop(0.72, 'rgba(18,30,44,0.92)');
+    pg.addColorStop(1, 'rgba(6,11,18,0)');
+    c.fillStyle = pg;
     for (let px = x - pillarStep + pillarOff; px < x + 2100; px += pillarStep) {
-      const blurW = Math.round(16 + speedRatio * 20);
-      const pg = c.createLinearGradient(px - blurW, 0, px + blurW, 0);
-      pg.addColorStop(0, 'rgba(6,11,18,0)');
-      pg.addColorStop(0.28, 'rgba(18,30,44,0.92)');
-      pg.addColorStop(0.5, 'rgba(54,78,100,0.96)');
-      pg.addColorStop(0.72, 'rgba(18,30,44,0.92)');
-      pg.addColorStop(1, 'rgba(6,11,18,0)');
-      c.fillStyle = pg;
-      c.fillRect(px - blurW, 190, blurW * 2, 128);
+      if (px + blurW < seeLo || px - blurW > seeHi) continue;
+      c.save(); c.translate(px, 0); c.fillRect(-blurW, 190, blurW * 2, 128); c.restore();
     }
 
     // Glowing tunnel fluorescent & amber emergency lamps streaking past with speed blur!
     const lampStep = 260;
     const lampOff = ((scroll * 1.18) % lampStep + lampStep) % lampStep;
-    for (let lx = x - lampStep + lampOff, idx = 0; lx < x + 2200; lx += lampStep, idx++) {
-      const isAmber = idx % 3 === 0;
-      const streakW = Math.round(30 + speedRatio * 115);
-      const lg = c.createLinearGradient(lx - streakW, 0, lx + streakW * 0.5, 0);
+    const streakW = Math.round(30 + speedRatio * 115);
+    const lampArt = [true, false].map(isAmber => {
+      const lg = c.createLinearGradient(-streakW, 0, streakW * 0.5, 0);
       lg.addColorStop(0, isAmber ? 'rgba(255,180,82,0)' : 'rgba(130,225,255,0)');
       lg.addColorStop(0.55, isAmber ? 'rgba(255,196,110,0.62)' : 'rgba(165,238,255,0.52)');
       lg.addColorStop(0.85, isAmber ? 'rgba(255,242,195,0.96)' : 'rgba(235,252,255,0.92)');
       lg.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = lg;
-      c.fillRect(lx - streakW, isAmber ? 222 : 208, streakW * 1.5, isAmber ? 11 : 9);
       // Warm light wash onto tunnel wall below lamp
-      const wash = c.createRadialGradient(lx, 234, 4, lx, 250, 88);
+      const wash = c.createRadialGradient(0, 234, 4, 0, 250, 88);
       wash.addColorStop(0, isAmber ? 'rgba(255,185,90,0.34)' : 'rgba(130,225,255,0.28)');
       wash.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = wash;
-      c.fillRect(lx - 90, 195, 180, 118);
+      return { lg, wash };
+    });
+    for (let lx = x - lampStep + lampOff, idx = 0; lx < x + 2200; lx += lampStep, idx++) {
+      if (lx + Math.max(90, streakW * 0.5) < seeLo || lx - Math.max(90, streakW) > seeHi) continue;
+      const isAmber = idx % 3 === 0, art = lampArt[isAmber ? 0 : 1];
+      c.save(); c.translate(lx, 0);
+      c.fillStyle = art.lg;
+      c.fillRect(-streakW, isAmber ? 222 : 208, streakW * 1.5, isAmber ? 11 : 9);
+      c.fillStyle = art.wash;
+      c.fillRect(-90, 195, 180, 118);
+      c.restore();
     }
 
     // Emergency brake wheel sparks flashing up outside the windows
@@ -9584,6 +9720,7 @@ const BeltArt = {
 
     // Subtle dirty subway glass reflection & spiderweb crack lines preserved cleanly over the rushing scenery
     for (const [wx, wy, ww, wh] of sideWindows) {
+      if (x + wx + ww < seeLo || x + wx > seeHi) continue;
       const sheen = c.createLinearGradient(x + wx, wy, x + wx + ww, wy + wh);
       sheen.addColorStop(0, 'rgba(180,215,235,0.10)');
       sheen.addColorStop(0.5, 'rgba(255,255,255,0.03)');
@@ -9982,7 +10119,7 @@ class BreakerYard {
         const x=this.finish===7?531:746;
         this.scatter(x,493,26,'#ffc47b');this.blasts.push({x,y:487,age:0,size:119});street.shake=9;
       }
-      if(this.finish===22){street.result='perfect';hero.pose('VICTORY');hero.z=0;hero.vz=0;hero.speak('win',100);sound.playBGM(7);sound.playCue('clear');}
+      if(this.finish===22){StreetPrep.prepare(4);street.result='perfect';hero.pose('VICTORY');hero.z=0;hero.vz=0;hero.speak('win',100);sound.playBGM(7);sound.playCue('clear');}
       if(this.finish>82&&STREET.press('Enter','Space','KeyJ','KeyZ'))street.owner.startStreet(street.character,4,street);
       return;
     }
@@ -10810,7 +10947,7 @@ class Skyhook {
 // Coordinates: x = street distance, y = floor depth, z = height above that floor.
 // Fixed 60 Hz simulation. Draw methods must not change simulation or consume random values.
 const STREET = {
-  version: '3.32.0',
+  version: '3.33.0',
   risingInput: { window: 14, buffer: 6 },
   // v3.31.0 presentation constants.
   introFrames: 360, // story briefing before a stage (was 150: too short to read); Enter / Space skips it after 25 frames
@@ -11183,16 +11320,9 @@ const RESORT_ENEMIES = {
  luka:{char:2,name:'LUKA',resort:'luka',role:'knife',hp:1450,speed:3.0,damage:42,hue:0,score:7000,twin:true},
  misha:{char:5,name:'MISHA',resort:'misha',role:'knife',hp:1350,speed:2.8,damage:38,hue:0,score:7000,twin:true}
 };
-// v3.7.2 [PERF-150] Build the recoloured atlases (SUNSET / LAGOON / ORCHID) while loading. They used to be made by the
-// first draw that needed them, which froze the game for about 0.1 s per variant in the middle of stage 3.
-BeltArt.ready = BeltArt.ready.then(() => {
-  for (const spec of Object.values(RESORT_ENEMIES)) if (spec.hue)
-    try {
-      BeltArt.beachPalette(spec.resort, spec.hue);
-      BeltArt.beachPalette(spec.resort+'-life', spec.hue);
-      BeltArt.beachPalette(spec.resort+'-walk', spec.hue);
-    } catch (error) { BeltArt.errors.push('palette ' + spec.name + ': ' + error.message); }
-});
+// v3.7.2 [PERF-150] The recoloured atlases (SUNSET / LAGOON / ORCHID) must exist before the first draw that needs
+// them: made on the spot they froze the game for about 0.1 s per variant in the middle of stage 3.
+// v3.33.0 They are made when stage 3 is prepared (StreetPrep), no longer while the page loads.
 const RESORT_AREAS = [
  ['01 / SUNLIT PROMENADE','陽光の遊歩道',[['coral','azure','coral','pearl'],['sunset','coral','azure','lagoon'],['pearl','sunset','azure','coral']]],
  ['02 / SAPPHIRE MARINA','サファイア・マリーナ',[['azure','lagoon','coral','sunset'],['pearl','azure','orchid','coral'],['lagoon','sunset','azure','pearl']]],
@@ -11260,7 +11390,7 @@ const StreetPalettes = {
           for(let k=0;k<3;k++) b[i+k] = Math.round(a[i+k]*.65 + spec.tint[k]*.35);
       }
       c.putImageData(changed, 0, 0);
-      result.set(suffix, { atlas, ghost: source.ghost });
+      result.set(suffix, { atlas, get ghost() { return source.ghost; } });
     }
     if(kind.startsWith('metro')){const old=[...this.cache.keys()].filter(k=>k.startsWith('metro'));if(old.length>=8)this.cache.delete(old[0]);}
     this.cache.set(kind, result);
@@ -11268,25 +11398,52 @@ const StreetPalettes = {
   }
 };
 
-// Preload skin/neutral masks once per original sheet; spawning never allocates or scans pixels.
-BeltArt.ready=Promise.all([BeltArt.ready,FighterSprites.ready]).then(async()=>{
-  FighterSprites.metroMasks=new Map();
-  for(const [id,sheet] of FighterSprites.sheets){
-    const c=document.createElement('canvas');c.width=sheet.atlas.width;c.height=sheet.atlas.height;
-    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(sheet.atlas,0,0);
-    const d=g.getImageData(0,0,c.width,c.height),a=d.data;
-    for(let i=0;i<a.length;i+=4){const r=a[i],v=a[i+1],b=a[i+2],neutral=Math.max(r,v,b)-Math.min(r,v,b)<35,skin=r>55&&r>=v*.96&&v>b*1.02&&r-v<80;
-      if(!neutral&&!skin)a[i+3]=0;
-    }g.putImageData(d,0,0);FighterSprites.metroMasks.set(id,c);
-    await new Promise(resolve=>setTimeout(resolve,0));
+// v3.33.0 The hue-shifted enemies of stages 4-5 no longer use full-atlas masks: FighterSprites.metroCell() recolours
+// one cell the first time it is drawn (assets/sprites/renderer.js).
+BeltArt.ready=Promise.all([BeltArt.ready,FighterSprites.ready]).then(()=>{});
+// v3.33.0 [PERF-268] Pictures that only one stage needs are made when that stage is about to start, and dropped when
+// another stage starts. Until v3.32.0 all of them were made while the page loaded (about 1.2 GB of canvases).
+//   palettes  : recoloured hero atlases of the street enemies of stages 1-2 (4 atlases per enemy kind)
+//   (the hue-shifted enemies of stages 4-5 need nothing here: their cells are cached as they are drawn)
+//   resort    : hue variants of the stage 3 enemies
+// prepare() is the normal path: asynchronous, one picture per task, behind the PREPARING screen (stage select) or
+// during the result screen (next stage). ensure() is the safety net inside startStreet(): whatever is still missing
+// is made at once, so a stage never starts with missing pictures (it blocks for as long as that takes).
+const StreetPrep={
+  token:0,
+  index(stage){return stage==='bonus'?-1:Number.isInteger(stage)&&STREET_STAGES[stage]?stage:0;},
+  kinds(stage){
+    const i=this.index(stage),out=new Set();
+    if(i===0||i===1)for(const area of STREET_STAGES[i].areas)for(const wave of area.waves)for(const kind of wave)if(kind!=='boss'&&STREET.enemies[kind])out.add(kind);
+    if(i===0||i===1){out.add('punk');out.add('knife');} // the two helpers an enraged boss calls
+    return out;
+  },
+  jobs(stage){
+    const i=this.index(stage),jobs=[];
+    for(const kind of this.kinds(stage))if(!StreetPalettes.cache.has(kind))jobs.push(()=>StreetPalettes.get(kind));
+    if(i===2)for(const spec of Object.values(RESORT_ENEMIES))if(spec.hue)for(const suffix of ['','-life','-walk'])
+      if(!BeltArt.beachPalettes.has(spec.resort+suffix+':'+spec.hue))jobs.push(()=>{try{BeltArt.beachPalette(spec.resort+suffix,spec.hue);}catch(error){BeltArt.errors.push('palette '+spec.name+': '+error.message);}});
+    return jobs;
+  },
+  // What the stage does not use is dropped. Only called when a stage starts: nothing on screen still needs it.
+  evict(stage){
+    const i=this.index(stage),keep=this.kinds(stage),metro=i===3||i===4;
+    for(const kind of [...StreetPalettes.cache.keys()])if(kind.startsWith('metro')?!metro:!keep.has(kind))StreetPalettes.cache.delete(kind);
+    if(!metro)FighterSprites.metroCells.clear();
+    if(i!==2)BeltArt.beachPalettes.clear();
+  },
+  pending(stage){return this.jobs(stage).length;},
+  ensure(stage){this.token++;this.evict(stage);for(const job of this.jobs(stage))job();},
+  async prepare(stage){
+    const token=++this.token;
+    await Promise.all([FighterSprites.ready,BeltArt.ready]);
+    for(const job of this.jobs(stage)){
+      if(token!==this.token)return false;
+      job();await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    return token===this.token;
   }
-  FighterSprites.metroMasksReady=true;
-  for (const kind of Object.keys(STREET.enemies)) {
-    if (kind === 'boss') continue;
-    StreetPalettes.get(kind);
-    await new Promise(resolve => setTimeout(resolve, 0));
-  }
-});
+};
 const MetroCrowd={buffer:null,node:null,
   stop(){
     if(this.node){
@@ -12226,9 +12383,12 @@ class NeonUprising {
     MetroAmbience.update(this);
     if (this.result) {
       this.resultTick++;
+      // v3.33.0 The pictures of the next stage are made while this screen is up (one per task, see StreetPrep).
+      const next = this.result === 'clear' ? (this.stageIndex===3?'bonus':this.stageIndex+1) : this.stageIndex;
+      if (this.resultTick === 2 && !(this.result==='clear' && this.lift)) StreetPrep.prepare(next);
       if (this.resultTick > 45 && STREET.press('Enter', 'KeyJ', 'KeyZ', 'Space')){
         if(this.result==='clear' && this.lift)this.owner.openHub();
-        else this.owner.startStreet(this.character, this.result === 'clear' ? (this.stageIndex===3?'bonus':this.stageIndex+1) : this.stageIndex, this.result === 'clear' ? this : null);
+        else this.owner.startStreet(this.character, next, this.result === 'clear' ? this : null);
       }
       return;
     }
@@ -14741,9 +14901,20 @@ Game.prototype.drawStreetStageMenu = function () {
     const option=STREET_STARTS[i];STREET.text(ctx,(option.id===selected?'✓ ':'')+(option.id==='bonus'?'BONUS':i+1)+'  '+option.title,q.x+12,q.y+23,12,active?'#e0eaf0':'#9db2c2');
   }
 };
+// v3.33.0 The way the menus start a stage: the pictures of that stage are made first, behind a PREPARING screen that
+// keeps repainting, and the stage starts when they are all there. Also waits for the art that is still loading.
+Game.prototype.prepareStreet = function (index, stage = 0, carry = null) {
+  if (this.streetPreparing) return;
+  this.streetPreparing = { stage, done: 0, total: StreetPrep.pending(stage) };
+  StreetPrep.prepare(stage).then((finished) => {
+    const mine = this.streetPreparing && this.streetPreparing.stage === stage;
+    if (mine) this.streetPreparing = null;
+    if (finished && mine && (this.scene === 'STREET_SELECT' || (this.scene === 'STREET' && this.street && this.street.result))) this.startStreet(index, stage, carry);
+  });
+};
 Game.prototype.startStreet = function (index, stage = 0, carry = null) {
   this.street?.lift?.motor(false);
-  if((stage===3||stage===4)&&!FighterSprites.metroMasksReady){this.scene='STREET_SELECT';this.metroPreparing=true;BeltArt.ready.then(()=>{this.metroPreparing=false;if(this.scene==='STREET_SELECT')this.startStreet(index,stage,carry);});return;}
+  StreetPrep.ensure(stage); // normally nothing is left to do: the caller went through prepareStreet()
   MetroCrowd.stop();
   MetroAmbience.stop();
   MetroSound.stopAll();
@@ -14817,7 +14988,7 @@ Game.prototype.update = function () {
       this.scene = this.hubChoice ? 'STREET_SELECT' : 'TITLE';
     }
   } else {
-    if (this.metroPreparing) { input.clear(); return; }
+    if (this.streetPreparing) { input.clear(); return; }
     if (STREET.press('ArrowLeft', 'KeyA')) { this.p1Char = (this.p1Char + CHARACTERS.length - 1) % CHARACTERS.length; sound.playUI('cursor'); }
     if (STREET.press('ArrowRight', 'KeyD')) { this.p1Char = (this.p1Char + 1) % CHARACTERS.length; sound.playUI('cursor'); }
     let enter = STREET.press('Enter', 'Space', 'KeyJ', 'KeyZ');
@@ -14827,7 +14998,7 @@ Game.prototype.update = function () {
           this.p1Char = i;
           enter = true;
         }
-    if (enter) { sound.playUI('confirm'); this.startStreet(this.p1Char,this.streetStartStage||0); }
+    if (enter) { sound.playUI('confirm'); this.prepareStreet(this.p1Char,this.streetStartStage||0); }
   }
   input.clear();
 };
@@ -14921,7 +15092,7 @@ Game.prototype.draw = function () {
   } else {
     STREET.text(ctx, 'NEON UPRISING', 44, 65, 18, '#efb980', 'left', '900');
     STREET.text(ctx, 'VERSION ' + STREET.version, W - 44, 65, 13, '#7c93a3', 'right', '800');
-    STREET.text(ctx, this.metroPreparing?'PREPARING COLORS…':'CHOOSE YOUR REBEL', 44, 120, 44, '#efeee8', 'left', '900');
+    STREET.text(ctx, this.streetPreparing?'PREPARING…  準備中':'CHOOSE YOUR REBEL', 44, 120, 44, '#efeee8', 'left', '900');
     const start=STREET_STARTS.find(option=>option.id===(this.streetStartStage??0));
     STREET.text(ctx, 'START '+start.label+' / '+start.title, 44, 163, 17, '#9bb7c7');
     for (let i = 0; i < CHARACTERS.length; i++) {

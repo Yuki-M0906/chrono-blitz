@@ -40,6 +40,7 @@ const {pathToFileURL}=require('node:url');
         input.keys={ArrowLeft:true};street.playerInput();check(hero.state==='WALK_F'&&hero.gait===0,'first step '+stage);
         street.playerInput();check(Math.abs(hero.gait-1)<.001,'one stride '+stage);input.keys={};
       }
+      StreetPrep.ensure(2); // v3.33.0: made when stage 3 is prepared, not while the page loads
       for(const spec of Object.values(RESORT_ENEMIES).filter(spec=>spec.hue))check(BeltArt.beachPalettes.has(spec.resort+'-life:'+spec.hue),'prewarmed '+spec.name);
       game.startStreet(0,2);const street=game.street,enemy=street.spawnEnemy('azure',500,550);enemy.facing=1;
       for(let step=0;step<9;step++)enemy.walkTo(enemy.x-enemy.speed,enemy.y);
@@ -55,6 +56,7 @@ const {pathToFileURL}=require('node:url');
         const cells=new Set();for(let g=0;g<BeltArt.enemyWalkHold[name][0]*8;g++)cells.add(BeltArt.enemyWalkCell(name,g,false));check(cells.size===8&&Math.max(...cells)===7,'eight walk cells '+name);
         const jogs=new Set();for(let g=0;g<BeltArt.enemyWalkHold[name][1]*8;g++)jogs.add(BeltArt.enemyWalkCell(name,g,false,true));check(jogs.size===8&&Math.min(...jogs)===12&&Math.max(...jogs)===19,'eight jog cells '+name);
       }
+      StreetPrep.ensure(2);
       for(const spec of Object.values(RESORT_ENEMIES).filter(spec=>spec.hue))check(BeltArt.beachPalettes.has(spec.resort+'-walk:'+spec.hue),'walk sheet prewarmed '+spec.name);
       {const st=game.street,fwd=st.spawnEnemy('coral',700,550);fwd.facing=1;for(let i=0;i<3;i++)fwd.walkTo(fwd.x+fwd.speed,fwd.y,true);
         const pose=BeltArt.resortPose(fwd);check(pose[0]==='coral-walk'&&pose[1]===12,'far approach uses the jog cells');
@@ -117,7 +119,7 @@ const {pathToFileURL}=require('node:url');
       check(FighterSprites.suffixOf(71)==='-throw'&&FighterSprites.suffixOf(72)==='-locomotion'&&FighterSprites.suffixOf(23)==='','cell ranges map to their sheets');
       { // Recoloured enemies that reuse a hero with a walk / run sheet get a recoloured copy of it as well.
         const palette=StreetPalettes.get('punk');check(palette&&palette.get('-locomotion')&&palette.get('-locomotion').atlas!==BeltArt.locomotion('volt').atlas,'enemy palette covers the walk / run sheet');
-        check(FighterSprites.metroMasks.has('volt-locomotion'),'metro mask covers the walk / run sheet');
+        check(FighterSprites.metroCell('volt-locomotion',0,40,1) instanceof HTMLCanvasElement,'metro recolouring covers the walk / run sheet'); // v3.33.0: cached cells replace the masks
       }
       check(!('walkCell' in Fighter.prototype),'versus fighters keep the shared walk cycle');
       return checks;

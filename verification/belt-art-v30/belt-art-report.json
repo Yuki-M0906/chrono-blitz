@@ -1,5 +1,5 @@
 {
-  "version": "3.30.0",
+  "version": "3.33.0",
   "loaded": {
     "images": 91,
     "districts": 5,
@@ -30,6 +30,14 @@
         "ratio": 0.7613913218180338
       },
       {
+        "id": "rise-fx",
+        "ratio": 0.8739897410074869
+      },
+      {
+        "id": "voss-walk",
+        "ratio": 0.9087886810302734
+      },
+      {
         "id": "maw",
         "ratio": 0.5494505564371744
       },
@@ -46,16 +54,8 @@
         "ratio": 0.557135264078776
       },
       {
-        "id": "rise-fx",
-        "ratio": 0.8739897410074869
-      },
-      {
         "id": "maw-flame",
         "ratio": 0.707525889078776
-      },
-      {
-        "id": "voss-walk",
-        "ratio": 0.9087886810302734
       },
       {
         "id": "maw-walk",
@@ -230,7 +230,7 @@
     "randomCalls": 0,
     "fallback": true,
     "bossStates": true,
-    "meanRenderMs": 0.5566666662693024
+    "meanRenderMs": 0.6641666670640309
   },
   "browserErrors": []
 }

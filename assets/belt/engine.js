@@ -2,7 +2,7 @@
 // Coordinates: x = street distance, y = floor depth, z = height above that floor.
 // Fixed 60 Hz simulation. Draw methods must not change simulation or consume random values.
 const STREET = {
-  version: '3.32.0',
+  version: '3.33.0',
   risingInput: { window: 14, buffer: 6 },
   // v3.31.0 presentation constants.
   introFrames: 360, // story briefing before a stage (was 150: too short to read); Enter / Space skips it after 25 frames
@@ -375,16 +375,9 @@ const RESORT_ENEMIES = {
  luka:{char:2,name:'LUKA',resort:'luka',role:'knife',hp:1450,speed:3.0,damage:42,hue:0,score:7000,twin:true},
  misha:{char:5,name:'MISHA',resort:'misha',role:'knife',hp:1350,speed:2.8,damage:38,hue:0,score:7000,twin:true}
 };
-// v3.7.2 [PERF-150] Build the recoloured atlases (SUNSET / LAGOON / ORCHID) while loading. They used to be made by the
-// first draw that needed them, which froze the game for about 0.1 s per variant in the middle of stage 3.
-BeltArt.ready = BeltArt.ready.then(() => {
-  for (const spec of Object.values(RESORT_ENEMIES)) if (spec.hue)
-    try {
-      BeltArt.beachPalette(spec.resort, spec.hue);
-      BeltArt.beachPalette(spec.resort+'-life', spec.hue);
-      BeltArt.beachPalette(spec.resort+'-walk', spec.hue);
-    } catch (error) { BeltArt.errors.push('palette ' + spec.name + ': ' + error.message); }
-});
+// v3.7.2 [PERF-150] The recoloured atlases (SUNSET / LAGOON / ORCHID) must exist before the first draw that needs
+// them: made on the spot they froze the game for about 0.1 s per variant in the middle of stage 3.
+// v3.33.0 They are made when stage 3 is prepared (StreetPrep), no longer while the page loads.
 const RESORT_AREAS = [
  ['01 / SUNLIT PROMENADE','陽光の遊歩道',[['coral','azure','coral','pearl'],['sunset','coral','azure','lagoon'],['pearl','sunset','azure','coral']]],
  ['02 / SAPPHIRE MARINA','サファイア・マリーナ',[['azure','lagoon','coral','sunset'],['pearl','azure','orchid','coral'],['lagoon','sunset','azure','pearl']]],
@@ -452,7 +445,7 @@ const StreetPalettes = {
           for(let k=0;k<3;k++) b[i+k] = Math.round(a[i+k]*.65 + spec.tint[k]*.35);
       }
       c.putImageData(changed, 0, 0);
-      result.set(suffix, { atlas, ghost: source.ghost });
+      result.set(suffix, { atlas, get ghost() { return source.ghost; } });
     }
     if(kind.startsWith('metro')){const old=[...this.cache.keys()].filter(k=>k.startsWith('metro'));if(old.length>=8)this.cache.delete(old[0]);}
     this.cache.set(kind, result);
@@ -460,25 +453,52 @@ const StreetPalettes = {
   }
 };
 
-// Preload skin/neutral masks once per original sheet; spawning never allocates or scans pixels.
-BeltArt.ready=Promise.all([BeltArt.ready,FighterSprites.ready]).then(async()=>{
-  FighterSprites.metroMasks=new Map();
-  for(const [id,sheet] of FighterSprites.sheets){
-    const c=document.createElement('canvas');c.width=sheet.atlas.width;c.height=sheet.atlas.height;
-    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(sheet.atlas,0,0);
-    const d=g.getImageData(0,0,c.width,c.height),a=d.data;
-    for(let i=0;i<a.length;i+=4){const r=a[i],v=a[i+1],b=a[i+2],neutral=Math.max(r,v,b)-Math.min(r,v,b)<35,skin=r>55&&r>=v*.96&&v>b*1.02&&r-v<80;
-      if(!neutral&&!skin)a[i+3]=0;
-    }g.putImageData(d,0,0);FighterSprites.metroMasks.set(id,c);
-    await new Promise(resolve=>setTimeout(resolve,0));
+// v3.33.0 The hue-shifted enemies of stages 4-5 no longer use full-atlas masks: FighterSprites.metroCell() recolours
+// one cell the first time it is drawn (assets/sprites/renderer.js).
+BeltArt.ready=Promise.all([BeltArt.ready,FighterSprites.ready]).then(()=>{});
+// v3.33.0 [PERF-268] Pictures that only one stage needs are made when that stage is about to start, and dropped when
+// another stage starts. Until v3.32.0 all of them were made while the page loaded (about 1.2 GB of canvases).
+//   palettes  : recoloured hero atlases of the street enemies of stages 1-2 (4 atlases per enemy kind)
+//   (the hue-shifted enemies of stages 4-5 need nothing here: their cells are cached as they are drawn)
+//   resort    : hue variants of the stage 3 enemies
+// prepare() is the normal path: asynchronous, one picture per task, behind the PREPARING screen (stage select) or
+// during the result screen (next stage). ensure() is the safety net inside startStreet(): whatever is still missing
+// is made at once, so a stage never starts with missing pictures (it blocks for as long as that takes).
+const StreetPrep={
+  token:0,
+  index(stage){return stage==='bonus'?-1:Number.isInteger(stage)&&STREET_STAGES[stage]?stage:0;},
+  kinds(stage){
+    const i=this.index(stage),out=new Set();
+    if(i===0||i===1)for(const area of STREET_STAGES[i].areas)for(const wave of area.waves)for(const kind of wave)if(kind!=='boss'&&STREET.enemies[kind])out.add(kind);
+    if(i===0||i===1){out.add('punk');out.add('knife');} // the two helpers an enraged boss calls
+    return out;
+  },
+  jobs(stage){
+    const i=this.index(stage),jobs=[];
+    for(const kind of this.kinds(stage))if(!StreetPalettes.cache.has(kind))jobs.push(()=>StreetPalettes.get(kind));
+    if(i===2)for(const spec of Object.values(RESORT_ENEMIES))if(spec.hue)for(const suffix of ['','-life','-walk'])
+      if(!BeltArt.beachPalettes.has(spec.resort+suffix+':'+spec.hue))jobs.push(()=>{try{BeltArt.beachPalette(spec.resort+suffix,spec.hue);}catch(error){BeltArt.errors.push('palette '+spec.name+': '+error.message);}});
+    return jobs;
+  },
+  // What the stage does not use is dropped. Only called when a stage starts: nothing on screen still needs it.
+  evict(stage){
+    const i=this.index(stage),keep=this.kinds(stage),metro=i===3||i===4;
+    for(const kind of [...StreetPalettes.cache.keys()])if(kind.startsWith('metro')?!metro:!keep.has(kind))StreetPalettes.cache.delete(kind);
+    if(!metro)FighterSprites.metroCells.clear();
+    if(i!==2)BeltArt.beachPalettes.clear();
+  },
+  pending(stage){return this.jobs(stage).length;},
+  ensure(stage){this.token++;this.evict(stage);for(const job of this.jobs(stage))job();},
+  async prepare(stage){
+    const token=++this.token;
+    await Promise.all([FighterSprites.ready,BeltArt.ready]);
+    for(const job of this.jobs(stage)){
+      if(token!==this.token)return false;
+      job();await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    return token===this.token;
   }
-  FighterSprites.metroMasksReady=true;
-  for (const kind of Object.keys(STREET.enemies)) {
-    if (kind === 'boss') continue;
-    StreetPalettes.get(kind);
-    await new Promise(resolve => setTimeout(resolve, 0));
-  }
-});
+};
 const MetroCrowd={buffer:null,node:null,
   stop(){
     if(this.node){
@@ -1418,9 +1438,12 @@ class NeonUprising {
     MetroAmbience.update(this);
     if (this.result) {
       this.resultTick++;
+      // v3.33.0 The pictures of the next stage are made while this screen is up (one per task, see StreetPrep).
+      const next = this.result === 'clear' ? (this.stageIndex===3?'bonus':this.stageIndex+1) : this.stageIndex;
+      if (this.resultTick === 2 && !(this.result==='clear' && this.lift)) StreetPrep.prepare(next);
       if (this.resultTick > 45 && STREET.press('Enter', 'KeyJ', 'KeyZ', 'Space')){
         if(this.result==='clear' && this.lift)this.owner.openHub();
-        else this.owner.startStreet(this.character, this.result === 'clear' ? (this.stageIndex===3?'bonus':this.stageIndex+1) : this.stageIndex, this.result === 'clear' ? this : null);
+        else this.owner.startStreet(this.character, next, this.result === 'clear' ? this : null);
       }
       return;
     }
@@ -3933,9 +3956,20 @@ Game.prototype.drawStreetStageMenu = function () {
     const option=STREET_STARTS[i];STREET.text(ctx,(option.id===selected?'✓ ':'')+(option.id==='bonus'?'BONUS':i+1)+'  '+option.title,q.x+12,q.y+23,12,active?'#e0eaf0':'#9db2c2');
   }
 };
+// v3.33.0 The way the menus start a stage: the pictures of that stage are made first, behind a PREPARING screen that
+// keeps repainting, and the stage starts when they are all there. Also waits for the art that is still loading.
+Game.prototype.prepareStreet = function (index, stage = 0, carry = null) {
+  if (this.streetPreparing) return;
+  this.streetPreparing = { stage, done: 0, total: StreetPrep.pending(stage) };
+  StreetPrep.prepare(stage).then((finished) => {
+    const mine = this.streetPreparing && this.streetPreparing.stage === stage;
+    if (mine) this.streetPreparing = null;
+    if (finished && mine && (this.scene === 'STREET_SELECT' || (this.scene === 'STREET' && this.street && this.street.result))) this.startStreet(index, stage, carry);
+  });
+};
 Game.prototype.startStreet = function (index, stage = 0, carry = null) {
   this.street?.lift?.motor(false);
-  if((stage===3||stage===4)&&!FighterSprites.metroMasksReady){this.scene='STREET_SELECT';this.metroPreparing=true;BeltArt.ready.then(()=>{this.metroPreparing=false;if(this.scene==='STREET_SELECT')this.startStreet(index,stage,carry);});return;}
+  StreetPrep.ensure(stage); // normally nothing is left to do: the caller went through prepareStreet()
   MetroCrowd.stop();
   MetroAmbience.stop();
   MetroSound.stopAll();
@@ -4009,7 +4043,7 @@ Game.prototype.update = function () {
       this.scene = this.hubChoice ? 'STREET_SELECT' : 'TITLE';
     }
   } else {
-    if (this.metroPreparing) { input.clear(); return; }
+    if (this.streetPreparing) { input.clear(); return; }
     if (STREET.press('ArrowLeft', 'KeyA')) { this.p1Char = (this.p1Char + CHARACTERS.length - 1) % CHARACTERS.length; sound.playUI('cursor'); }
     if (STREET.press('ArrowRight', 'KeyD')) { this.p1Char = (this.p1Char + 1) % CHARACTERS.length; sound.playUI('cursor'); }
     let enter = STREET.press('Enter', 'Space', 'KeyJ', 'KeyZ');
@@ -4019,7 +4053,7 @@ Game.prototype.update = function () {
           this.p1Char = i;
           enter = true;
         }
-    if (enter) { sound.playUI('confirm'); this.startStreet(this.p1Char,this.streetStartStage||0); }
+    if (enter) { sound.playUI('confirm'); this.prepareStreet(this.p1Char,this.streetStartStage||0); }
   }
   input.clear();
 };
@@ -4113,7 +4147,7 @@ Game.prototype.draw = function () {
   } else {
     STREET.text(ctx, 'NEON UPRISING', 44, 65, 18, '#efb980', 'left', '900');
     STREET.text(ctx, 'VERSION ' + STREET.version, W - 44, 65, 13, '#7c93a3', 'right', '800');
-    STREET.text(ctx, this.metroPreparing?'PREPARING COLORS…':'CHOOSE YOUR REBEL', 44, 120, 44, '#efeee8', 'left', '900');
+    STREET.text(ctx, this.streetPreparing?'PREPARING…  準備中':'CHOOSE YOUR REBEL', 44, 120, 44, '#efeee8', 'left', '900');
     const start=STREET_STARTS.find(option=>option.id===(this.streetStartStage??0));
     STREET.text(ctx, 'START '+start.label+' / '+start.title, 44, 163, 17, '#9bb7c7');
     for (let i = 0; i < CHARACTERS.length; i++) {

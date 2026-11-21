@@ -1,7 +1,7 @@
 {
-  "version": "3.30.0",
+  "version": "3.33.0",
   "distribution": {
-    "htmlBytes": 943631,
+    "htmlBytes": 983651,
     "packs": [
       {
         "name": "sprites-kagura",
@@ -46,12 +46,22 @@
       {
         "name": "belt-backgrounds",
         "kind": "beltArt",
-        "size": 51156087
+        "size": 23315215
+      },
+      {
+        "name": "factory-backgrounds",
+        "kind": "beltArt",
+        "size": 20552678
       },
       {
         "name": "belt-actors",
         "kind": "beltArt",
-        "size": 50807688
+        "size": 23273544
+      },
+      {
+        "name": "factory-actors",
+        "kind": "beltArt",
+        "size": 18540748
       },
       {
         "name": "belt-v3280",
@@ -66,7 +76,12 @@
       {
         "name": "skyhook-art",
         "kind": "beltArt",
-        "size": 20454846
+        "size": 27743077
+      },
+      {
+        "name": "skyhook-actors",
+        "kind": "beltArt",
+        "size": 8993469
       },
       {
         "name": "resort-backgrounds",
@@ -97,13 +112,13 @@
   },
   "boot": {
     "overlayGone": true,
-    "loaded": 350154872,
-    "total": 350154872,
+    "loaded": 350154875,
+    "total": 350154875,
     "failed": [],
     "sprites": null,
     "belt": 91,
     "beltErrors": [],
-    "inline": 518217
+    "inline": 534263
   },
   "checks": {
     "Punch connects near the edge of the wider lane": true,

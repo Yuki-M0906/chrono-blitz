@@ -1,7 +1,7 @@
 {
   "checks": [
     "all art decoded",
-    "recoloured atlases are built while loading",
+    "recoloured atlases are built before stage 3 starts",
     "all voices decoded",
     "5 backgrounds and 7 resort character atlases",
     "factory clear carries hero score lives kills to resort",

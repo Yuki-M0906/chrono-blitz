@@ -4,7 +4,9 @@ Browser-only arcade collection (one small HTML file plus a `data/` folder of ass
 
 **▶ Play the demo / デモをプレイ:** https://yuki-m0906.github.io/chrono-blitz/
 
-Current version: **v3.32.0** / 現在のバージョン: **v3.32.0**
+Current version: **v3.33.0** / 現在のバージョン: **v3.33.0**
+
+> v3.33.0: 読み込みと描画の負荷を見直し。ステージごとの絵はそのステージに入るときに作る（起動直後の canvas 合計 2167 MB → 1236 MB。計算値）／メニューからの開始は絵がそろうまで「準備中」を表示／ステージ 4・5 の色替えした敵はコマ単位で保存して描く（ステージ 4 ホームの 1 フレームが約 3.7 倍速い）／配布パックを 18 → 21 個に分割（最大 31 MB、ビルド時に 45 MB 上限を検査）。起動から操作できるまでの約 10 秒は配布形式に由来し、今回は変わらない。検査 `tools/verify-loading-v3330.cjs` を追加。
 
 > v3.32.0: NEON UPRISING の音の修正。雑魚の悲鳴が同時に 3 声まで重なり、途中で切れなくなった／地下鉄イベント中にポーズしても、再開後に走行音・ブレーキ音・モーター音が戻る。検査 `tools/verify-sound-v3320.cjs` を追加。
 

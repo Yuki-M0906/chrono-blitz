@@ -153,10 +153,10 @@
   "peak": 0.8065561652183533,
   "rms": 0.21803939804328437,
   "voiceDurations": {
-    "volt-finish": 2.1817460317460315,
     "kagura-finish": 2.367687074829932,
-    "freya-finish": 2.0812471655328797,
+    "volt-finish": 2.1817460317460315,
     "titan-finish": 3.273106575963719,
+    "freya-finish": 2.0812471655328797,
     "ayame-finish": 2.470748299319728,
     "celine-finish": 2.5543990929705216,
     "voss-defeat": 3.681315192743764,
