@@ -6,9 +6,9 @@
   "stageErrors": [],
   "voice": {
     "decoded": {
-      "count": 148,
+      "count": 155,
       "errors": [],
-      "nonSilent": 148
+      "nonSilent": 155
     },
     "mixing": {
       "channels": 2,

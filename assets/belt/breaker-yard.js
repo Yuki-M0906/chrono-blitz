@@ -1,6 +1,6 @@
 class BreakerYard {
   static salvage={hood:[516,1173,273,169,110],door:[782,1167,216,207,87],wheel:[534,1350,165,173,58],glass:[703,1374,304,134,89]};
-  static stage={title:'BREAKER YARD',music:3,areas:[{left:0,right:1280,name:'BREAKER YARD'}]};
+  static stage={title:'BREAKER YARD',music:2,areas:[{left:0,right:1280,name:'BREAKER YARD'}]};
   static labels=[
     ['','SPLITTER BUCKLED','HEADLAMP SHATTERED','GRILLE TORN OUT','ENGINE EXPOSED','HOOD CRUSHED','TOTAL WRECK'],
     ['','FENDER BUCKLED','GLASS SHATTERED','DOOR TORN OFF','FRAME EXPOSED','ROOF COLLAPSED','TOTAL WRECK']
@@ -32,7 +32,7 @@ class BreakerYard {
     this.impactY=STREET.clamp(actor.y-83-actor.z,383,506);
     this.direction=inward;this.flash=broke?12:7;
     street.hitstop=broke?7:3;street.shake=broke?11:4;
-    street.score+=damage*5+(stage-old)*250;
+    street.addScore(damage*5+(stage-old)*250);
     sound.playWreck(side,stage,broke,!this.hp);
     this.scatter(this.impactX,this.impactY,broke?32:11,stage===2?'#baf3ff':'#ffd563');
     if(broke){
@@ -46,7 +46,7 @@ class BreakerYard {
     }
     if(!this.hp){
       this.award=10000+Math.max(0,45-Math.ceil(this.elapsed/60))*200;
-      street.score+=this.award;this.finish=1;street.hitstop=10;
+      street.addScore(this.award);this.finish=1;street.hitstop=10;
       this.scatter(640,470,55,'#fff2bb');
       this.blasts.push({x:640,y:490,age:0,size:190});street.shake=18;
     }
@@ -76,26 +76,38 @@ class BreakerYard {
     this.blasts=this.blasts.filter(blast=>blast.age<28);
     if(this.finish){
       this.finish++;
+      const hero=street.player;
+      if(this.finish<22&&hero.z>0){hero.z=Math.max(0,hero.z+hero.vz);hero.vz-=.72;if(hero.z===0)hero.vz=0;}
       if(this.finish===7||this.finish===15){
         const x=this.finish===7?531:746;
         this.scatter(x,493,26,'#ffc47b');this.blasts.push({x,y:487,age:0,size:119});street.shake=9;
       }
-      if(this.finish===22){street.result='perfect';street.player.pose('VICTORY');street.player.z=0;street.player.speak('win',100);sound.playBGM(7);sound.playCue('clear');}
+      if(this.finish===22){street.result='perfect';hero.pose('VICTORY');hero.z=0;hero.vz=0;hero.speak('win',100);sound.playBGM(7);sound.playCue('clear');}
       if(this.finish>82&&STREET.press('Enter','Space','KeyJ','KeyZ'))street.owner.startStreet(street.character,4,street);
       return;
     }
     this.elapsed++;
     const hero=street.player,lastX=hero.x,lastY=hero.y;
     street.updateActor(hero);if(!this.finish)street.playerInput();
-    if(hero.x>392&&hero.x<888&&hero.y>511&&hero.y<571){
+    // The hero's EX projectiles and the effects of the moves live in the street engine: advance them here too,
+    // or the projectiles never reach the car and the effect lists only grow.
+    if(street.heroProjectiles.length)street.updateHeroProjectiles();
+    street.ageImpactEffects();street.ageParticles();
+    if(hero.z<95&&hero.x>392&&hero.x<888&&hero.y>511&&hero.y<571){
       if(lastX<=392)hero.x=392;else if(lastX>=888)hero.x=888;
-      else hero.y=lastY<=511?511:571;
+      else if(lastY<=511)hero.y=511;else if(lastY>=571)hero.y=571;
+      else hero.y=hero.y<541?511:571;
     }
   }
   draw(street,ctx){
     const text=(label,x,y,size,color='#fff',align='center')=>STREET.text(ctx,label,x,y,size,color,align,'900');
     ctx.save();ctx.fillStyle='#101822';ctx.fillRect(0,0,W,H);
-    ctx.save();ctx.translate(Math.sin(street.tick*2)*street.shake,Math.cos(street.tick*2.7)*street.shake*.45);
+    ctx.save();
+    if(street.shake>.2){
+      const sx=Math.sin(street.tick*2)*street.shake,sy=Math.cos(street.tick*2.7)*street.shake*.45;
+      const z=1+Math.min(.04,street.shake*.0028);
+      ctx.translate(W/2+sx,320+sy);ctx.scale(z,z);ctx.translate(-W/2,-320);
+    }
     const yard=BeltArt.factoryBoards.get(0);
     if(yard)ctx.drawImage(yard,0,0,1280,641,0,0,1280,641);
     ctx.fillStyle='rgba(7,19,31,.36)';ctx.fillRect(0,0,W,641);
@@ -107,6 +119,9 @@ class BreakerYard {
     if(street.player.y<547)street.player.render(ctx);
     this.drawCar(ctx,street.tick);
     if(street.player.y>=547)street.player.render(ctx);
+    street.drawShockwaves(ctx);
+    for(const shot of street.heroProjectiles)street.drawHeroProj(ctx,shot);
+    for(const spark of street.hitSparks)street.drawHitSpark(ctx,spark);
     for(const piece of this.pieces){
       ctx.save();ctx.translate(piece.x,piece.y);ctx.rotate(piece.angle);ctx.globalAlpha=Math.min(1,piece.life/12);
       const atlas=BeltArt.images.get('yard-gt'),clip=BreakerYard.salvage[piece.part];
@@ -147,10 +162,14 @@ class BreakerYard {
       }
     }
     text(this.hits+'  HITS',978,62,23,'#e7f2f4');
-    text((this.elapsed/60).toFixed(1)+' s',1226,63,24,'#ffda95','right');
+    const sec=this.elapsed/60,bonusLeft=STREET.clamp(1-sec/45,0,1);
+    text(sec.toFixed(1)+' s',1226,56,23,'#ffda95','right');
+    ctx.fillStyle='#2a333c';ctx.fillRect(1086,65,140,8);
+    ctx.fillStyle=bonusLeft>.25?'#ffd066':'#ff7354';ctx.fillRect(1086,65,Math.round(140*bonusLeft),8);
+    text(bonusLeft>0?'TIME BONUS':'TIME UP',1226,86,10,bonusLeft>0?'#dfcfa6':'#8d9aa4','right');
     if(this.message&&!this.finish)text(this.notice,640,150,26,'#ffe5a4');
     ctx.fillStyle='#101923';ctx.fillRect(0,641,W,H-641);
-    text('J / Z  攻撃　　矢印 / WASD  移動　　車の手前・奥を通って左右を破壊　　45秒以内はタイム加点',640,682,17,'#e0cfad');
+    text('J / Z  攻撃　　矢印 / WASD  移動　　車の手前・奥を回って左右を破壊　　45秒以内はタイム加点',640,659,15,'#e0cfad');
     if(street.intro)street.overlay(ctx,'BONUS STAGE','BREAKER YARD','左右から J / Z で攻撃！　両側の完全破壊で PERFECT');
     if(this.finish>=22){
       STREET.panel(ctx,292,139,696,133,'rgba(13,20,27,.94)','#d1a763');

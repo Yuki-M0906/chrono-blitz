@@ -226,6 +226,25 @@
         "combo": "Right behind you! Crush them now!",
         "defeat": "No! Luka... forgive me!"
       }
+    },
+    "mook_m": {
+      "voice": "VOICEVOX:Male Mook Screams",
+      "credit": "VOICEVOX:Japanese Mook Screams",
+      "lines": {
+        "ko0": "ぎゃああああっ！",
+        "ko1": "ぐわあああっ！",
+        "ko2": "うっ！",
+        "ko3": "ぐっ！"
+      }
+    },
+    "mook_f": {
+      "voice": "VOICEVOX:Female Mook Screams",
+      "credit": "VOICEVOX:Japanese Mook Screams",
+      "lines": {
+        "ko0": "きゃああああっ！",
+        "ko1": "きゃあっ！",
+        "ko2": "あっ！"
+      }
     }
   }
 }

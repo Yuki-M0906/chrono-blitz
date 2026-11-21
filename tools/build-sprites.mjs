@@ -28,7 +28,9 @@ const packs = [
   {name: 'voices', kind: 'voices', data: Object.fromEntries(Object.entries(voiceProfiles).flatMap(([id, profile]) => Object.keys(profile.lines).map(event =>
     [id + '-' + event, 'data:audio/wav;base64,' + b64('assets/voices', id + '-' + event + '.wav')])))},
   {name: 'belt-backgrounds', kind: 'beltArt', data: art(id => id.startsWith('district-') || id.startsWith('factory-') || id.startsWith('skyhook-'))},
-  {name: 'belt-actors', kind: 'beltArt', data: art(id => !id.startsWith('ascent-') && !id.startsWith('skyhook-') && !id.startsWith('district-') && !id.startsWith('factory-') && !id.startsWith('dash-') && !id.startsWith('resort-') && !id.startsWith('beach-') && !id.startsWith('metro-') && id!=='subway-train' && id!=='arena-crowd')},
+  {name: 'belt-actors', kind: 'beltArt', data: art(id => !id.startsWith('v3280-') && !id.startsWith('v3290-') && !id.startsWith('ascent-') && !id.startsWith('skyhook-') && !id.startsWith('district-') && !id.startsWith('factory-') && !id.startsWith('dash-') && !id.startsWith('resort-') && !id.startsWith('beach-') && !id.startsWith('metro-') && id!=='subway-train' && id!=='arena-crowd')},
+  {name: 'belt-v3280', kind: 'beltArt', data: art(id => id.startsWith('v3280-'))},
+  {name: 'belt-v3290', kind: 'beltArt', data: art(id => id.startsWith('v3290-'))},
   {name: 'skyhook-art', kind:'beltArt',data:art(id=>id.startsWith('ascent-'))},
   {name: 'resort-backgrounds',kind:'beltArt',data:art(id=>id.startsWith('resort-'))},
   {name: 'resort-actors',kind:'beltArt',data:art(id=>id.startsWith('beach-')&&!id.startsWith('beach-warlord'))},

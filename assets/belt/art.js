@@ -15,6 +15,13 @@ const BeltArt = {
   bossSheets: new Map(),
   dashSheets: new Map(),
   actionSheets: new Map(),
+  weaponSheets: new Map(),
+  weaponHoldSheets: new Map(),
+  containers3280: [],
+  items3280: [],
+  weaponOrder: ['pipe', 'bat', 'knife', 'katana', 'crowbar'],
+  containerOrder3280: ['oil_drum', 'locker', 'vending', 'safe'],
+  itemOrder3280: ['ramen', 'steak', 'drink', 'gold', 'overdrive', 'bat', 'knife', 'katana', 'crowbar'],
   props: [],
   errors: [],
   ready: null,
@@ -66,6 +73,10 @@ const BeltArt = {
             c.putImageData(data,0,0);
           }
           else if (id === 'props') this.prepareProps(img);
+          else if (id === 'v3280-containers') this.prepareGridBounds(img, 4, 2, this.containers3280);
+          else if (id === 'v3280-items') this.prepareGridBounds(img, 3, 3, this.items3280);
+          else if (id.startsWith('v3280-wp-')) this.weaponSheets.set(id.slice(9), img);
+          else if (id.startsWith('v3290-hold-')) this.weaponHoldSheets.set(id.slice(11), img);
           else if (id.startsWith('voss-')) this.prepareBoss(id, img);
           else if (id.startsWith('dash-')) this.prepareDash(id.slice(5), img);
           else if (id.startsWith('rise-') || id === 'fx-fire') this.actionSheets.set(id, FighterSprites.prepareAtlas(img, id));
@@ -102,6 +113,7 @@ const BeltArt = {
     if (run) { f = this.runCell(actor.f); image = run.atlas; nudge = this.heroNudge(actor.data.id, '-locomotion', f, 'DASH_F'); }
     c.save(); c.scale(actor.facing, 1); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     if (actor.invuln > 0 && Math.floor(actor.animTick / 3) % 2) c.globalAlpha *= .72;
+    if (actor.flashTimer > 0 && actor.flashTimer % 4 < 2) c.filter = 'brightness(1.48)';
     if (nudge) c.translate(Math.round(nudge.x * scale), Math.round(nudge.y * scale));
     const draw = offset => c.drawImage(image, f % 6 * cell, Math.floor(f / 6) * cell, cell, cell,
       -Math.round(FighterSprites.pivotX * scale) + offset, -Math.round(FighterSprites.pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));
@@ -181,12 +193,17 @@ const BeltArt = {
     return ok;
   },
   drawBurn(actor, c) {
-    if (!(actor.burnTicks > 0) || !['HIT_AIR','KNOCKDOWN','DEAD'].includes(actor.state)) return false;
+    if (!(actor.burnTicks > 0 || actor.blueBurnTicks > 0) || !['HIT_AIR','KNOCKDOWN','DEAD'].includes(actor.state)) return false;
     if (actor.monster) return this.drawMonster(actor, c);
     if (actor.resort) return this.drawResortActor(actor,c);
+    if (actor.kind === 'boss' && !actor.alien) return this.drawBoss(actor, c, actor.state, actor.f);
     const frame = actor.state === 'HIT_AIR' ? Math.min(11, Math.floor(actor.f / 2)) : 12 + Math.min(5, Math.floor(actor.f / 5));
     // Fire atlas tumbles to the RIGHT: orient by the captured launch vector, not the victim facing the attacker.
-    return this.drawAction('fx-fire', frame, actor, c, 0, 0, 1, actor.burnDirection || Math.sign(actor.knockX) || -actor.facing);
+    const blue = actor.blueBurnTicks > 0;
+    if (blue) { c.save(); c.filter = 'hue-rotate(192deg) saturate(2.5) brightness(1.18)'; c.shadowColor = '#28d8ff'; c.shadowBlur = 18; }
+    const ok = this.drawAction('fx-fire', frame, actor, c, 0, 0, 1, actor.burnDirection || Math.sign(actor.knockX) || -actor.facing);
+    if (blue) c.restore();
+    return ok;
   },
   drawFlameDash(actor, c) {
     if (actor.state !== 'DASH_ATTACK' || actor.f > STREET.dash.until + 5) return;
@@ -205,7 +222,7 @@ const BeltArt = {
     const board = document.createElement('canvas');
     board.width = this.boardWidth; board.height = this.floorBottom;
     const c = board.getContext('2d'), split = Math.round(image.height * horizon);
-    c.imageSmoothingEnabled = false;
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     // Pin the painted curb to the existing depth plane. Buildings never change the playable bounds.
     c.drawImage(image, 0, 0, image.width, split, 0, 0, board.width, this.curbY);
     c.drawImage(image, 0, split, image.width, image.height - split, 0, this.curbY, board.width, board.height - this.curbY);
@@ -238,6 +255,137 @@ const BeltArt = {
       const y0 = Math.round(Math.floor(i / 4) * image.height / 2), y1 = Math.round((Math.floor(i / 4) + 1) * image.height / 2);
       this.props[i] = this.bounds(c, x0, y0, x1 - x0, y1 - y0);
     }
+  },
+  prepareGridBounds(image, cols, rows, target) {
+    const board = document.createElement('canvas'); board.width = image.width; board.height = image.height;
+    const c = board.getContext('2d', { willReadFrequently: true }); c.drawImage(image, 0, 0);
+    target.length = 0;
+    for (let i = 0; i < cols * rows; i++) {
+      const x0 = Math.round((i % cols) * image.width / cols), x1 = Math.round((i % cols + 1) * image.width / cols);
+      const y0 = Math.round(Math.floor(i / cols) * image.height / rows), y1 = Math.round((Math.floor(i / cols) + 1) * image.height / rows);
+      target[i] = this.bounds(c, x0, y0, x1 - x0, y1 - y0);
+    }
+  },
+  // v3.28.0 Dedicated weapon-attack renderer: draws the newly painted 3x5 hero weapon-attack sprite sheet
+  // showing each hero genuinely gripping and swinging/stabbing the picked-up weapon with their own hands!
+  drawWeaponAttack(actor, c) {
+    if (actor.team !== 0 || actor.weapon <= 0 || !actor.attack) return false;
+    if (!['ATK_H', 'ATK_J_H', 'DASH_ATTACK'].includes(actor.state)) return false;
+    const sheet = this.weaponSheets.get(actor.data.id);
+    if (!sheet) return false;
+    const wt = actor.weaponType || 'pipe';
+    const row = this.weaponOrder.indexOf(wt);
+    if (row < 0) return false;
+    const atk = actor.attack;
+    const active = atk.active ?? 5;
+    const until = atk.until ?? active;
+    const col = actor.f < active ? 0 : actor.f <= until ? 1 : 2;
+    const cell = FighterSprites.cell;
+    const scale = FighterSprites.scaleFor(actor.data.id);
+    c.save();
+    c.scale(actor.facing, 1);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    if (actor.invuln > 0 && Math.floor(actor.animTick / 3) % 2) c.globalAlpha *= 0.72;
+    if (actor.flashTimer > 0 && actor.flashTimer % 4 < 2) c.filter = 'brightness(1.48)';
+    c.drawImage(
+      sheet,
+      col * cell, row * cell, cell, cell,
+      -Math.round(FighterSprites.pivotX * scale),
+      -Math.round(FighterSprites.pivotY * scale),
+      Math.round(cell * scale),
+      Math.round(cell * scale)
+    );
+    c.restore();
+    return true;
+  },
+  // v3.29.0 Dedicated weapon-carrying renderer: draws the 6x5 hold-<hero>.png sprite sheet
+  // (IDLE / WALK0-2 / DASH / JUMP x 5 pickup weapons) with personal default weapons removed so each hero
+  // clearly grips the equipped pickup weapon across all non-attack stances and movement states!
+  drawWeaponHold(actor, c) {
+    if (actor.team !== 0 || actor.weapon <= 0 || actor.attack || actor.diveKick || actor.airStomp) return false;
+    if (!['IDLE', 'WALK_F', 'STREET_DASH', 'JUMP'].includes(actor.state)) return false;
+    const id = actor.data.id;
+    const sheet = this.weaponHoldSheets.get(id);
+    if (!sheet) return false;
+    const row = this.weaponOrder.indexOf(actor.weaponType || 'pipe');
+    if (row < 0) return false;
+    let col = 0, nudge = null;
+    if (actor.state === 'IDLE') {
+      col = 0;
+      nudge = this.heroNudge(id, '', 0, 'IDLE');
+    } else if (actor.state === 'WALK_F') {
+      const hold = this.strideHold + (id === 'titan' ? 1 : 0);
+      const step = Math.floor((actor.gait || 0) / hold) % 4;
+      const seq = [1, 2, 3, 2];
+      col = seq[actor.walkBack ? (4 - step) % 4 : step];
+      nudge = this.heroNudge(id, '-locomotion', (col - 1) * 2, actor.walkBack ? 'WALK_B' : 'WALK_F');
+    } else if (actor.state === 'STREET_DASH') {
+      col = 4;
+      nudge = this.heroNudge(id, '-locomotion', 12, 'DASH_F');
+    } else {
+      col = 5;
+    }
+    const cell = 320, pivotX = 160, pivotY = 276;
+    const scale = FighterSprites.scaleFor(id);
+    c.save();
+    c.scale(actor.facing, 1);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    if (actor.invuln > 0 && Math.floor(actor.animTick / 3) % 2) c.globalAlpha *= 0.72;
+    if (actor.flashTimer > 0 && actor.flashTimer % 4 < 2) c.filter = 'brightness(1.48)';
+    if (nudge) c.translate(Math.round(nudge.x * scale), Math.round(nudge.y * scale));
+    const draw = offset => c.drawImage(
+      sheet,
+      col * cell, row * cell, cell, cell,
+      -Math.round(pivotX * scale) + offset,
+      -Math.round(pivotY * scale),
+      Math.round(cell * scale),
+      Math.round(cell * scale)
+    );
+    if (actor.state === 'STREET_DASH') {
+      const alpha = c.globalAlpha;
+      c.globalAlpha = alpha * 0.12; draw(-32);
+      c.globalAlpha = alpha * 0.22; draw(-16);
+      c.globalAlpha = alpha;
+    }
+    draw(0);
+    c.restore();
+    return true;
+  },
+  drawHeldWeaponSprite(c, wt) {
+    if (wt === 'pipe') return this.drawPipe(c);
+    const idx = this.itemOrder3280.indexOf(wt);
+    const img = this.images.get('v3280-items'), box = this.items3280[idx];
+    if (idx < 0 || !img || !box) return false;
+    const maxLen = wt === 'katana' ? 96 : wt === 'knife' ? 54 : 82;
+    const sc = maxLen / Math.max(box.w, box.h);
+    const dw = Math.round(box.w * sc), dh = Math.round(box.h * sc);
+    c.save();
+    // Rotate horizontal painted weapon sprite -90° so grip sits at bottom (hand) and tip points upward!
+    c.rotate(-Math.PI / 2);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(img, box.x, box.y, box.w, box.h, -Math.round(dw * 0.22), -Math.round(dh / 2), dw, dh);
+    c.restore();
+    return true;
+  },
+  drawFlyingWeaponSprite(c, wt) {
+    if (wt === 'pipe') {
+      const img = this.images.get('props'), box = this.props[6];
+      if (!img || !box) return false;
+      const sc = 78 / Math.max(box.w, box.h), dw = Math.round(box.w * sc), dh = Math.round(box.h * sc);
+      c.drawImage(img, box.x, box.y, box.w, box.h, -dw / 2, -dh / 2, dw, dh);
+      return true;
+    }
+    const idx = this.itemOrder3280.indexOf(wt);
+    const img = this.images.get('v3280-items'), box = this.items3280[idx];
+    if (idx < 0 || !img || !box) return false;
+    const sc = (wt === 'katana' ? 92 : wt === 'knife' ? 54 : 78) / Math.max(box.w, box.h);
+    const dw = Math.round(box.w * sc), dh = Math.round(box.h * sc);
+    c.imageSmoothingEnabled = true;
+    c.drawImage(img, box.x, box.y, box.w, box.h, -dw / 2, -dh / 2, dw, dh);
+    return true;
   },
 
   prepareBoss(id, image) {
@@ -328,17 +476,16 @@ const BeltArt = {
       return base+3;
     }
     if(pattern===2){
-      if(f<22) return base+2;
-      if(f<30) return base+4;
-      if(f<42) return base+5;
-      if(f<50) return base+3;
+      if(f<10) return base+2;
+      if(f<24) return base+3;
+      if(f<40) return base+4;
       return base+5;
     }
     return base+(f<10?2:f<26?3:f<42?4:5);
   },
   resortPose(a) {
     if(a.twin&&['TWIN_WINDUP','TWIN_ATTACK'].includes(a.state)) return [a.resort+'-motion',this.twinMotionFrame(a)];
-    if(a.armored&&['CHARGE','SLAM'].includes(a.state))return ['warlord',a.state==='CHARGE'?9+Math.floor(a.f/5)%3:a.f<16?12:a.f<28?15:11];
+    if(a.armored&&['CHARGE','SLAM'].includes(a.state))return ['warlord',a.state==='CHARGE'?9+Math.floor(a.f/5)%3:a.f<20?12:a.f<32?15:11];
     // Every life-sheet cell belongs to a state the actor actually enters.
     // Walk phase is a.gait, which restarts when a step begins. Strikes rotate
     // across attacks. Hit timing and damage stay on the caller.
@@ -351,6 +498,7 @@ const BeltArt = {
       if(a.state==='WAKEUP') return af<4?[life,23]:af<7?[life,21]:af<11?[a.resort,21]:[life,0];
       if(a.state==='GRABBED'){
         if((a.throwFrame|0)>=62||a.z>24) return [life,22];
+        if((a.throwFrame|0)===61) return [life,18];
         if(af<6) return [life,18];
         if(af<12) return [life,19];
         return [a.resort,18];
@@ -394,7 +542,7 @@ const BeltArt = {
     let f=0;
     if(a.dead||a.state==='KNOCKDOWN')f=20;
     else if(a.state==='WAKEUP')f=a.f<9?21:1;
-    else if(a.state==='GRABBED')f=a.throwFrame>=62?19:18;
+    else if(a.state==='GRABBED')f=a.throwFrame>=62?19:a.throwFrame===61?16:18;
     else if(a.state==='HIT_AIR')f=a.throwFlight?19:17;
     else if(a.state==='HIT_STAND')f=16;
     else if(a.state==='WINDUP')f=8;
@@ -511,21 +659,192 @@ const BeltArt = {
       const bob=f===11?-2:(passing?1:0);
       if(bob) c.translate(0, bob);
     }
-    if(a.burnTicks>0){c.filter='sepia(.8) saturate(3)';c.shadowColor='#ff671c';c.shadowBlur=16;}
+    if(a.invuln>0&&Math.floor(a.animTick/3)%2)c.globalAlpha*=.72;
+    if(a.blueBurnTicks>0){c.filter='hue-rotate(175deg) saturate(2.6) brightness(1.15)';c.shadowColor='#29d8ff';c.shadowBlur=18;}
+    else if(a.burnTicks>0){c.filter='sepia(.8) saturate(3)';c.shadowColor='#ff671c';c.shadowBlur=16;}
+    else if(a.flashTimer>0&&a.flashTimer%4<2){c.filter='brightness(1.48)';}
     c.drawImage(image,f%6*cell,Math.floor(f/6)*cell,cell,cell,Math.round((this.resortNudge(id,f)-(FighterSprites.pivotX+32))*k),-FighterSprites.pivotY*k,cell*k,cell*k);c.restore();return true;
   },
+  drawMetroWindowScenery(s, c, x, i) {
+    // High-speed underground subway tunnel scenery scrolling through every carriage window pane,
+    // plus a 3D-perspective rushing front tunnel in the driver cab windshield!
+    const travel = s.metroTravel(), brake = s.metroBrakeSpeed();
+    const speedRatio = s.metroEvent?.kind === 'stop' ? brake : 1;
+    const scroll = travel * 22;
+    const sideWindows = i === 1
+      ? [[0, 206, 92, 96], [168, 214, 44, 90], [250, 214, 44, 90], [398, 205, 220, 99], [688, 214, 42, 90], [772, 214, 42, 90], [916, 205, 216, 99], [1202, 214, 42, 90], [1286, 214, 42, 90], [1430, 205, 174, 99]]
+      : [[54, 194, 366, 118], [585, 208, 60, 106], [689, 208, 60, 106], [882, 194, 298, 118], [1794, 204, 68, 100]];
+    const frontWindow = i === 1 ? [1788, 212, 104, 80] : [1426, 192, 206, 90];
+
+    c.save();
+    // Clip to all side window panes in one compound path
+    c.beginPath();
+    for (const [wx, wy, ww, wh] of sideWindows) c.rect(x + wx, wy, ww, wh);
+    c.clip();
+
+    // Deep concrete underground tunnel backdrop
+    const bg = c.createLinearGradient(0, 190, 0, 315);
+    bg.addColorStop(0, '#070e18');
+    bg.addColorStop(0.45, '#132234');
+    bg.addColorStop(1, '#08101c');
+    c.fillStyle = bg;
+    c.fillRect(x, 190, 1920, 128);
+
+    // Repeating tiled concrete masonry blocks rushing past so speed is unmistakable on every single frame
+    const brickStep = 64;
+    const brickOff = ((scroll * 0.72) % brickStep + brickStep) % brickStep;
+    c.fillStyle = 'rgba(34, 58, 82, 0.42)';
+    for (let bx = x - brickStep + brickOff; bx < x + 2040; bx += brickStep) {
+      c.fillRect(bx, 198, 52, 22);
+      c.fillRect(bx - 26, 224, 52, 22);
+      c.fillRect(bx, 250, 52, 22);
+      c.fillRect(bx - 26, 276, 52, 22);
+    }
+
+    // High-voltage catenary power cables undulating swiftly across the tunnel wall
+    const cableStep = 240;
+    const cableOff = ((scroll * 0.92) % cableStep + cableStep) % cableStep;
+    c.strokeStyle = 'rgba(92, 136, 168, 0.55)';
+    c.lineWidth = 2;
+    for (const baseY of [214, 278]) {
+      c.beginPath();
+      for (let cx = x - cableStep + cableOff; cx < x + 2200; cx += cableStep) {
+        c.moveTo(cx, baseY - 6);
+        c.quadraticCurveTo(cx + cableStep * 0.5, baseY + 12, cx + cableStep, baseY - 6);
+      }
+      c.stroke();
+    }
+
+    // Passing underground station tile bays every 1360px (gives exhilarating sense of speed & journey!)
+    const tilePeriod = 1360;
+    const tileOff = ((scroll * 0.88) % tilePeriod + tilePeriod) % tilePeriod;
+    for (let tx = x - tilePeriod + tileOff; tx < x + 2200; tx += tilePeriod) {
+      c.fillStyle = '#1b3146';
+      c.fillRect(tx, 200, 440, 112);
+      c.fillStyle = '#295b7a';
+      c.fillRect(tx, 240, 440, 18);
+      c.fillStyle = '#ebac4d';
+      c.fillRect(tx, 258, 440, 5);
+      // Blurred station name plaque
+      c.fillStyle = 'rgba(246, 240, 224, 0.72)';
+      c.fillRect(tx + 120, 220, 170, 13);
+    }
+
+    // Thick vertical concrete/steel tunnel support ribs whipping right across the glass
+    const pillarStep = 154;
+    const pillarOff = (scroll % pillarStep + pillarStep) % pillarStep;
+    for (let px = x - pillarStep + pillarOff; px < x + 2100; px += pillarStep) {
+      const blurW = Math.round(16 + speedRatio * 20);
+      const pg = c.createLinearGradient(px - blurW, 0, px + blurW, 0);
+      pg.addColorStop(0, 'rgba(6,11,18,0)');
+      pg.addColorStop(0.28, 'rgba(18,30,44,0.92)');
+      pg.addColorStop(0.5, 'rgba(54,78,100,0.96)');
+      pg.addColorStop(0.72, 'rgba(18,30,44,0.92)');
+      pg.addColorStop(1, 'rgba(6,11,18,0)');
+      c.fillStyle = pg;
+      c.fillRect(px - blurW, 190, blurW * 2, 128);
+    }
+
+    // Glowing tunnel fluorescent & amber emergency lamps streaking past with speed blur!
+    const lampStep = 260;
+    const lampOff = ((scroll * 1.18) % lampStep + lampStep) % lampStep;
+    for (let lx = x - lampStep + lampOff, idx = 0; lx < x + 2200; lx += lampStep, idx++) {
+      const isAmber = idx % 3 === 0;
+      const streakW = Math.round(30 + speedRatio * 115);
+      const lg = c.createLinearGradient(lx - streakW, 0, lx + streakW * 0.5, 0);
+      lg.addColorStop(0, isAmber ? 'rgba(255,180,82,0)' : 'rgba(130,225,255,0)');
+      lg.addColorStop(0.55, isAmber ? 'rgba(255,196,110,0.62)' : 'rgba(165,238,255,0.52)');
+      lg.addColorStop(0.85, isAmber ? 'rgba(255,242,195,0.96)' : 'rgba(235,252,255,0.92)');
+      lg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = lg;
+      c.fillRect(lx - streakW, isAmber ? 222 : 208, streakW * 1.5, isAmber ? 11 : 9);
+      // Warm light wash onto tunnel wall below lamp
+      const wash = c.createRadialGradient(lx, 234, 4, lx, 250, 88);
+      wash.addColorStop(0, isAmber ? 'rgba(255,185,90,0.34)' : 'rgba(130,225,255,0.28)');
+      wash.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = wash;
+      c.fillRect(lx - 90, 195, 180, 118);
+    }
+
+    // Emergency brake wheel sparks flashing up outside the windows
+    const ev = s.metroEvent;
+    if (ev?.kind === 'stop' && !ev.swapped && ev.f >= ev.brakeAt && ev.f < ev.stopAt) {
+      const v = s.metroBrakeSpeed();
+      for (let n = 0; n < 7; n++) {
+        const h = Math.sin((ev.f * 7 + n) * 12.9898) * 43758.5453, r = h - Math.floor(h);
+        if (r < 0.55 * v + 0.12) {
+          const sx = x + 30 + ((n * 397 + ev.f * 53) % 1650);
+          const g = c.createLinearGradient(0, 314, 0, 200);
+          g.addColorStop(0, 'rgba(255,178,76,' + (0.65 * v + 0.14) + ')');
+          g.addColorStop(1, 'rgba(255,140,40,0)');
+          c.fillStyle = g;
+          c.fillRect(sx, 200, 48 + r * 120, 114);
+        }
+      }
+    }
+
+    // Subtle dirty subway glass reflection & spiderweb crack lines preserved cleanly over the rushing scenery
+    for (const [wx, wy, ww, wh] of sideWindows) {
+      const sheen = c.createLinearGradient(x + wx, wy, x + wx + ww, wy + wh);
+      sheen.addColorStop(0, 'rgba(180,215,235,0.10)');
+      sheen.addColorStop(0.5, 'rgba(255,255,255,0.03)');
+      sheen.addColorStop(1, 'rgba(10,18,28,0.18)');
+      c.fillStyle = sheen;
+      c.fillRect(x + wx, wy, ww, wh);
+      c.strokeStyle = 'rgba(215,235,245,0.22)';
+      c.lineWidth = 1;
+      c.strokeRect(x + wx + 1, wy + 1, ww - 2, wh - 2);
+    }
+    c.restore();
+
+    // Front Driver Cab Windshield: 3D-perspective rushing tunnel arches & tracks!
+    const [fx, fy, fw, fh] = frontWindow;
+    c.save();
+    c.beginPath();
+    c.rect(x + fx, fy, fw, fh);
+    c.clip();
+    c.fillStyle = '#040810';
+    c.fillRect(x + fx, fy, fw, fh);
+    const vpx = x + fx + fw * 0.54, vpy = fy + fh * 0.56;
+    // Perspective tracks converging to vanishing point
+    c.strokeStyle = 'rgba(120,160,188,0.45)';
+    c.lineWidth = 2;
+    for (const dx of [-fw * 0.28, fw * 0.28]) {
+      c.beginPath(); c.moveTo(vpx, vpy); c.lineTo(vpx + dx, fy + fh + 10); c.stroke();
+    }
+    // Concentric rushing tunnel ribs + overhead lamps expanding outward from vanishing point
+    for (let ring = 0; ring < 7; ring++) {
+      const phase = ((travel * 0.055 + ring / 7) % 1);
+      const z = phase * phase;
+      const rw = 10 + z * fw * 0.95;
+      const rh = 8 + z * fh * 0.95;
+      c.strokeStyle = 'rgba(44,72,96,' + (0.2 + z * 0.65) + ')';
+      c.lineWidth = 1.5 + z * 4;
+      c.beginPath();
+      c.ellipse(vpx, vpy, rw, rh, 0, Math.PI, Math.PI * 2);
+      c.stroke();
+      // Overhead rushing tunnel light
+      const ly = vpy - rh * 0.88;
+      c.fillStyle = ring % 2 ? 'rgba(170,235,255,' + (0.25 + z * 0.65) + ')' : 'rgba(255,190,95,' + (0.25 + z * 0.65) + ')';
+      c.fillRect(vpx - (2 + z * 10), ly, 4 + z * 20, 2 + z * 4);
+    }
+    // Distant crimson signal beacon inside tunnel
+    const pulse = 0.65 + 0.35 * Math.sin(s.tick * 0.14);
+    const sig = c.createRadialGradient(vpx + fw * 0.22, vpy - fh * 0.14, 1, vpx + fw * 0.22, vpy - fh * 0.14, 16);
+    sig.addColorStop(0, 'rgba(255,90,70,' + pulse + ')');
+    sig.addColorStop(1, 'rgba(255,40,30,0)');
+    c.fillStyle = sig;
+    c.fillRect(vpx + fw * 0.22 - 16, vpy - fh * 0.14 - 16, 32, 32);
+    c.restore();
+  },
   drawMetroStreet(s,c) {
-    c.save();c.fillStyle='#080d14';c.fillRect(0,0,W,H);c.translate(-Math.round(s.camera),0);
-    for(const i of [s.area]){const x=s.areaData().left;
-      c.save();c.beginPath();c.rect(s.camera,0,W,641);c.clip();c.drawImage(this.metroBoards.get(i),x,0);
-      // Structural joins hide the hard boundary between deliberately different environments.
-      
-      if(i===1||i===2){const travel=s.metroTravel();c.save();c.beginPath();c.rect(x+30,205,i===2?1000:1500,95);c.clip();c.fillStyle='rgba(255,193,99,.12)';
-        for(let n=0;n<6;n++){const xx=x+(travel*14+n*270)%1920;c.fillRect(xx,205,7,95);}
-        // v3.22.0 [EVENT-220] Emergency brake: sparks from the wheels light the windows from below, fewer as the train slows.
-        const ev=s.metroEvent;if(ev?.kind==='stop'&&!ev.swapped&&ev.f>=ev.brakeAt&&ev.f<ev.stopAt){const v=s.metroBrakeSpeed();
-          for(let n=0;n<5;n++){const h=Math.sin((ev.f*7+n)*12.9898)*43758.5453,r=h-Math.floor(h);if(r<.5*v+.1){const g=c.createLinearGradient(0,300,0,205);g.addColorStop(0,'rgba(255,170,70,'+(.5*v+.12)+')');g.addColorStop(1,'rgba(255,170,70,0)');c.fillStyle=g;c.fillRect(x+30+(n*397+ev.f*53)%1500,205,40+r*120,95);}}}
-        c.restore();}
+    if(!this.metroBoards.size)return false;
+    c.save();c.fillStyle='#080d14';c.fillRect(0,0,W,H);
+    const swayY=(s.area===1||s.area===2)&&(!s.metroEvent||s.metroBrakeSpeed()>0.05)?Math.sin(s.metroTravel()*0.26)*1.1*s.metroBrakeSpeed():0;
+    c.translate(-Math.round(s.camera),Math.round(swayY));
+    for(const i of [s.area]){const x=s.areaData().left,board=this.metroBoards.get(i);if(!board)continue;
+      c.save();c.beginPath();c.rect(s.camera,0,W,641);c.clip();c.drawImage(board,x,0);
+      if(i===1||i===2) this.drawMetroWindowScenery(s, c, x, i);
       if(i===4){const image=this.images.get('arena-crowd');if(image)for(let tier=0;tier<3;tier++){
         const width=[150,180,220][tier],height=328*width/768,base=[170,270,355][tier];
         for(let j=0;j<Math.ceil(1920/width)+1;j++){const frame=Math.floor(s.tick/12+j+tier)%4;
@@ -540,7 +859,7 @@ const BeltArt = {
     if(street.stageIndex===2)return this.drawResortStreet(street,c);
     const boards = street.stageIndex === 1 ? this.factoryBoards : this.boards;
     if (boards.size !== 5) return false;
-    c.save(); c.imageSmoothingEnabled = false;
+    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.fillStyle = '#101924'; c.fillRect(0, 0, W, H);
     c.translate(-Math.round(street.camera), 0);
     for (let i = 0; i < 5; i++) {
@@ -567,10 +886,21 @@ const BeltArt = {
       }
     }
     c.restore();
-    c.save(); c.strokeStyle = street.stageIndex === 1 ? 'rgba(255,147,65,.32)' : 'rgba(176,207,223,.17)'; c.lineWidth = 1;
-    for (let i = 0; i < 62; i++) {
-      const x = (i * 173 + t * (street.stageIndex === 1 ? .3 : 2)) % W, y = (i * 91 + t * (street.stageIndex === 1 ? .7 : 8)) % 641;
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x - (street.stageIndex === 1 ? 1 : 5), y + (street.stageIndex === 1 ? 2 : 14)); c.stroke();
+    c.save();
+    if (street.stageIndex === 1) {
+      for (let i = 0; i < 48; i++) {
+        const x = (i * 173 + Math.sin(t * .03 + i) * 28 + t * .25) % W;
+        const y = 641 - ((i * 97 + t * (1.1 + (i % 3) * .35)) % 641);
+        const r = 1.1 + (i % 3) * .55;
+        c.fillStyle = i % 3 === 0 ? 'rgba(255,214,112,.52)' : 'rgba(255,126,52,.38)';
+        c.beginPath(); c.arc((x + W) % W, y, r, 0, Math.PI * 2); c.fill();
+      }
+    } else {
+      c.strokeStyle = 'rgba(176,207,223,.17)'; c.lineWidth = 1;
+      for (let i = 0; i < 62; i++) {
+        const x = (i * 173 + t * 2) % W, y = (i * 91 + t * 8) % 641;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x - 5, y + 14); c.stroke();
+      }
     }
     c.restore(); return true;
   },
@@ -585,28 +915,87 @@ const BeltArt = {
   },
 
   drawProp(c, p) {
+    const dmg = p.hp < (p.maxHp || 48) * 0.55;
+    // v3.28.0 Hand-painted high-detail containers matching props.png: oil_drum, locker, vending, safe!
+    const cIdx = this.containerOrder3280.indexOf(p.type);
+    if (cIdx >= 0) {
+      const img = this.images.get('v3280-containers');
+      const box = this.containers3280[cIdx + (dmg ? 4 : 0)];
+      if (img && box) {
+        const dims = [
+          [94, 118], // oil_drum
+          [92, 128], // locker
+          [102, 134], // vending
+          [106, 110] // safe
+        ][cIdx];
+        const sc = Math.min(dims[0] / box.w, dims[1] / box.h);
+        const dw = Math.round(box.w * sc), dh = Math.round(box.h * sc);
+        c.save();
+        c.fillStyle = 'rgba(0,0,0,.48)';
+        c.beginPath(); c.ellipse(Math.round(p.x), Math.round(p.y), Math.round(dw * 0.52), 12, 0, 0, Math.PI * 2); c.fill();
+        c.imageSmoothingEnabled = true;
+        c.imageSmoothingQuality = 'high';
+        c.drawImage(img, box.x, box.y, box.w, box.h, Math.round(p.x - dw / 2), Math.round(p.y - dh + 3), dw, dh);
+        c.restore();
+        return true;
+      }
+    }
     if(p.resort&&this.beachDecor.length){
-      c.save();c.fillStyle='rgba(13,56,67,.2)';c.beginPath();c.ellipse(p.x,p.y,40,10,0,0,Math.PI*2);c.fill();
-      this.drawBeachDecor(c,p.type==='crate'?6:7,p.x-40,p.y-65,80,65);
-      if(p.hp<24){c.strokeStyle='#35606a';c.lineWidth=2;c.beginPath();c.moveTo(p.x-15,p.y-60);c.lineTo(p.x+5,p.y-37);c.lineTo(p.x-8,p.y-10);c.stroke();}c.restore();return true;
+      c.save();c.fillStyle='rgba(13,56,67,.28)';c.beginPath();c.ellipse(p.x,p.y,52,13,0,0,Math.PI*2);c.fill();
+      this.drawBeachDecor(c,p.type==='crate'?6:7,p.x-53,p.y-88,106,88);
+      if(dmg){c.strokeStyle='#35606a';c.lineWidth=2.5;c.beginPath();c.moveTo(p.x-20,p.y-78);c.lineTo(p.x+8,p.y-48);c.lineTo(p.x-10,p.y-14);c.stroke();}c.restore();return true;
     }
     if (this.props.length !== 8) return false;
-    c.save(); c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(p.x, p.y, 34, 9, 0, 0, Math.PI * 2); c.fill();
-    const frame = (p.type === 'barrel' ? 2 : 0) + (p.hp < 24 ? 1 : 0);
-    this.object(c, frame, p.x, p.y, p.type === 'barrel' ? 57 : 76, p.type === 'barrel' ? 79 : 69);
+    c.save(); c.fillStyle = 'rgba(0,0,0,.48)'; c.beginPath(); c.ellipse(p.x, p.y, 46, 12, 0, 0, Math.PI * 2); c.fill();
+    const frame = (p.type === 'barrel' ? 2 : 0) + (dmg ? 1 : 0);
+    // Larger, punchier arcade boxes & barrels (~1.35x)
+    this.object(c, frame, p.x, p.y, p.type === 'barrel' ? 78 : 102, p.type === 'barrel' ? 106 : 92);
     c.restore(); return true;
   },
 
   drawItem(street, c, item) {
-    if (this.props.length !== 8) return false;
-    c.save();
-    const frame = item.type === 'food' ? 4 : item.type === 'cash' ? 5 : 6;
-    const y = item.y - 4 - Math.sin((item.age + street.tick) / 12) * 3;
-    c.shadowBlur = 7; c.shadowColor = item.type === 'food' ? '#8ed8a2' : '#f0c77f';
-    this.object(c, frame, item.x, y, frame === 6 ? 86 : frame === 4 ? 58 : 47, frame === 6 ? 19 : 35);
-    c.shadowBlur = 0;
-    if (frame !== 5) STREET.text(c, frame === 4 ? 'FOOD' : 'PIPE', item.x, item.y + 17, 10, frame === 4 ? '#b4e4bc' : '#cbdce5', 'center');
-    c.restore(); return true;
+    const y = item.y - 6 - Math.sin((item.age + street.tick) / 11) * 4;
+    const isClassic = ['food', 'cash', 'pipe'].includes(item.type) && this.props.length === 8;
+    if (isClassic) {
+      c.save();
+      const frame = item.type === 'food' ? 4 : item.type === 'cash' ? 5 : 6;
+      c.fillStyle = item.type === 'food' ? 'rgba(110,235,165,.22)' : item.type === 'pipe' ? 'rgba(130,210,245,.24)' : 'rgba(255,215,110,.22)';
+      c.beginPath(); c.ellipse(item.x, item.y, 34, 9, 0, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 10; c.shadowColor = item.type === 'food' ? '#8ed8a2' : item.type === 'pipe' ? '#95d9f5' : '#f0c77f';
+      this.object(c, frame, item.x, y, frame === 6 ? 98 : frame === 4 ? 68 : 54, frame === 6 ? 24 : 42);
+      c.shadowBlur = 0;
+      STREET.text(c, frame === 4 ? 'CHICKEN' : frame === 5 ? '$1200' : 'PIPE', item.x, item.y + 19, 11, frame === 4 ? '#b4f4cc' : frame === 5 ? '#ffe394' : '#cdeeff', 'center', '800', true);
+      c.restore(); return true;
+    }
+    // v3.28.0 Hand-painted high-detail items & weapons from v3280-items.png!
+    const idx = this.itemOrder3280.indexOf(item.type);
+    const img = this.images.get('v3280-items'), box = this.items3280[idx];
+    const glow = {
+      ramen: '#ffad5c', steak: '#ff7066', drink: '#4cf4ff', gold: '#ffe45c', overdrive: '#ffde4d',
+      bat: '#f2b872', knife: '#ff6478', katana: '#52f0ff', crowbar: '#ff7852'
+    }[item.type] || '#e8edf6';
+    const label = {
+      ramen: 'RAMEN', steak: 'FULL STEAK', drink: 'ENERGY', gold: 'GOLD +3500', overdrive: 'OVERDRIVE!',
+      bat: 'SPIKED BAT', knife: 'KNIFE (BLADE)', katana: 'NEON KATANA', crowbar: 'CROWBAR'
+    }[item.type] || item.type.toUpperCase();
+    if (idx >= 0 && img && box) {
+      const dims = {
+        ramen: [66, 56], steak: [70, 50], drink: [34, 52], gold: [64, 48], overdrive: [56, 56],
+        bat: [104, 34], knife: [84, 30], katana: [112, 26], crowbar: [102, 30]
+      }[item.type] || [64, 48];
+      const sc = Math.min(dims[0] / box.w, dims[1] / box.h);
+      const dw = Math.round(box.w * sc), dh = Math.round(box.h * sc);
+      c.save();
+      c.fillStyle = 'rgba(0,0,0,.40)';
+      c.beginPath(); c.ellipse(Math.round(item.x), Math.round(item.y), Math.max(28, Math.round(dw * 0.44)), 9, 0, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 12; c.shadowColor = glow;
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(img, box.x, box.y, box.w, box.h, Math.round(item.x - dw / 2), Math.round(y - dh + 4), dw, dh);
+      c.shadowBlur = 0;
+      STREET.text(c, label, item.x, item.y + 19, 11, glow, 'center', '900', true);
+      c.restore(); return true;
+    }
+    return false;
   },
 
   drawPipe(c) {
@@ -660,8 +1049,11 @@ const BeltArt = {
     const cell=FighterSprites.cell,scale=FighterSprites.scaleFor('titan');
     // Align the actual contact point to the floor, without changing body scale.
     const foot=this.monsterFoot(actor);
-    c.save(); c.scale(actor.burnTicks>0 ? (actor.burnDirection || actor.facing) : actor.facing,1);
-    if(actor.burnTicks>0){c.filter='sepia(.7) saturate(3)';c.shadowColor='#ff6a14';c.shadowBlur=16;}
+    c.save(); c.scale(actor.facing,1);
+    if(actor.invuln>0&&Math.floor(actor.animTick/3)%2)c.globalAlpha*=.72;
+    if(actor.blueBurnTicks>0){c.filter='hue-rotate(175deg) saturate(2.8) brightness(1.15)';c.shadowColor='#29d8ff';c.shadowBlur=18;}
+    else if(actor.burnTicks>0){c.filter='sepia(.7) saturate(3)';c.shadowColor='#ff6a14';c.shadowBlur=16;}
+    else if(actor.flashTimer>0&&actor.flashTimer%4<2){c.filter='brightness(1.45)';}
     c.imageSmoothingEnabled=true;
     // v3.21.0 [ANIM-219] The walk sheet is centred on the hips; the standing pose sits a few px to the left of the pivot.
     // Shift the walk by the difference of the two silhouettes' centres so the body does not jump when a step starts.
@@ -690,9 +1082,18 @@ const BeltArt = {
     const id = pose >= 48 ? 'voss-throw' : pose >= 24 ? 'voss-motion' : 'voss-base';
     const frame = pose % 24, image = walk ? this.bossWalk.atlas : this.bossSheets.get(id), box = walk ? null : this.bossCells.get(id)[frame];
     const scale = FighterSprites.scaleFor('titan'), cell = FighterSprites.cell, foot = actor.z > 0 ? FighterSprites.pivotY : walk ? this.bossWalk.foot : box.bottom + 1;
+    let shift = 0;
+    if (walk && this.bossSheets.has('voss-base')) {
+      const stand = this.cellAnchors('voss-base', this.bossSheets.get('voss-base'), FighterSprites.pivotX)[0];
+      const wCell = this.cellAnchors('voss-walk', image, FighterSprites.pivotX)[0];
+      if (stand && wCell) shift = Math.max(-20, Math.min(20, stand.centre - wCell.centre));
+    }
     c.save(); c.scale(actor.facing, 1); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     if (actor.invuln > 0 && Math.floor(actor.animTick / 3) % 2) c.globalAlpha *= .72;
-    c.drawImage(image, frame % 6 * cell, Math.floor(frame / 6) * cell, cell, cell, -FighterSprites.pivotX * scale, -foot * scale, cell * scale, cell * scale);
+    if (actor.blueBurnTicks > 0) { c.filter = 'hue-rotate(175deg) saturate(2.8) brightness(1.15)'; c.shadowColor = '#29d8ff'; c.shadowBlur = 18; }
+    else if (actor.burnTicks > 0) { c.filter = 'sepia(.75) saturate(3)'; c.shadowColor = '#ff6a14'; c.shadowBlur = 16; }
+    else if (actor.flashTimer > 0 && actor.flashTimer % 4 < 2) { c.filter = 'brightness(1.45)'; }
+    c.drawImage(image, frame % 6 * cell, Math.floor(frame / 6) * cell, cell, cell, (shift - FighterSprites.pivotX) * scale, -foot * scale, cell * scale, cell * scale);
     c.restore(); return true;
   }
 };

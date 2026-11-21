@@ -298,6 +298,76 @@
       "file": "locomotion-v3210/maw.png",
       "columns": 6,
       "rows": 4
+    },
+    "v3280-containers": {
+      "file": "v3280/containers.png",
+      "columns": 4,
+      "rows": 2
+    },
+    "v3280-items": {
+      "file": "v3280/items.png",
+      "columns": 3,
+      "rows": 3
+    },
+    "v3280-wp-kagura": {
+      "file": "v3280/wp-kagura.png",
+      "columns": 3,
+      "rows": 5
+    },
+    "v3280-wp-volt": {
+      "file": "v3280/wp-volt.png",
+      "columns": 3,
+      "rows": 5
+    },
+    "v3280-wp-freya": {
+      "file": "v3280/wp-freya.png",
+      "columns": 3,
+      "rows": 5
+    },
+    "v3280-wp-titan": {
+      "file": "v3280/wp-titan.png",
+      "columns": 3,
+      "rows": 5
+    },
+    "v3280-wp-ayame": {
+      "file": "v3280/wp-ayame.png",
+      "columns": 3,
+      "rows": 5
+    },
+    "v3280-wp-celine": {
+      "file": "v3280/wp-celine.png",
+      "columns": 3,
+      "rows": 5
+    },
+    "v3290-hold-kagura": {
+      "file": "v3290/hold-kagura.png",
+      "columns": 6,
+      "rows": 5
+    },
+    "v3290-hold-volt": {
+      "file": "v3290/hold-volt.png",
+      "columns": 6,
+      "rows": 5
+    },
+    "v3290-hold-freya": {
+      "file": "v3290/hold-freya.png",
+      "columns": 6,
+      "rows": 5
+    },
+    "v3290-hold-titan": {
+      "file": "v3290/hold-titan.png",
+      "columns": 6,
+      "rows": 5
+    },
+    "v3290-hold-ayame": {
+      "file": "v3290/hold-ayame.png",
+      "columns": 6,
+      "rows": 5
+    },
+    "v3290-hold-celine": {
+      "file": "v3290/hold-celine.png",
+      "columns": 6,
+      "rows": 5
     }
   }
 }

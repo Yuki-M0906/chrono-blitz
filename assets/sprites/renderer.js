@@ -178,13 +178,21 @@ const FighterSprites = {
     ctx.scale(facing, 1);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    if (!silhouette && fighter.invuln > 0 && Math.floor(tick / 3) % 2) ctx.globalAlpha *= 0.72;
-    if(metroMask)ctx.filter='hue-rotate('+fighter.metroHue+'deg) saturate('+(fighter.metroSaturation||1)+')';
+    if (!silhouette && fighter.invuln > 0 && state !== 'DROP' && Math.floor(tick / 3) % 2) ctx.globalAlpha *= 0.72;
+    const hitFlash = !silhouette && fighter.flashTimer > 0 && fighter.flashTimer % 4 < 2;
+    const blueBurn = !silhouette && fighter.blueBurnTicks > 0;
+    const extraFilter = blueBurn ? 'hue-rotate(175deg) saturate(2.4) brightness(1.15)' : hitFlash ? 'brightness(1.48)' : '';
+    if (blueBurn) { ctx.shadowColor = '#29d8ff'; ctx.shadowBlur = 16; }
+    if (metroMask) ctx.filter = 'hue-rotate(' + fighter.metroHue + 'deg) saturate(' + (fighter.metroSaturation || 1) + ')' + (extraFilter ? ' ' + extraFilter : '');
+    else if (extraFilter) ctx.filter = extraFilter;
     if (nudge) ctx.translate(Math.round(nudge.x * scale), Math.round(nudge.y * scale));
     ctx.drawImage(silhouette ? sheet.ghost : sheet.atlas,
       (frame % 6) * cell, Math.floor(frame / 6) * cell, cell, cell,
       -Math.round(pivotX * scale), -Math.round(pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));
-    if(metroMask){ctx.filter='none';ctx.drawImage(metroMask,(frame%6)*cell,Math.floor(frame/6)*cell,cell,cell,-Math.round(pivotX*scale),-Math.round(pivotY*scale),Math.round(cell*scale),Math.round(cell*scale));}
+    if (metroMask) {
+      ctx.filter = extraFilter || 'none';
+      ctx.drawImage(metroMask, (frame % 6) * cell, Math.floor(frame / 6) * cell, cell, cell, -Math.round(pivotX * scale), -Math.round(pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));
+    }
     ctx.restore();
     return true;
   }

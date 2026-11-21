@@ -464,7 +464,24 @@ class SoundEngine {
     this.master.connect(context.destination);
     this.bgmGain = context.createGain();
     this.seGain = context.createGain();
-    this.seGain.connect(this.comp);
+    // v3.26.0 Heavy SE Bus Shaping: deep sub/chest warmth + tamed brittle highs (BGM bus untouched)
+    this.seBodyEQ = context.createBiquadFilter();
+    this.seBodyEQ.type = 'lowshelf';
+    this.seBodyEQ.frequency.value = 108;
+    this.seBodyEQ.gain.value = 3.2;
+    this.seWarmEQ = context.createBiquadFilter();
+    this.seWarmEQ.type = 'peaking';
+    this.seWarmEQ.frequency.value = 210;
+    this.seWarmEQ.Q.value = 0.85;
+    this.seWarmEQ.gain.value = 1.8;
+    this.seAirEQ = context.createBiquadFilter();
+    this.seAirEQ.type = 'highshelf';
+    this.seAirEQ.frequency.value = 5000;
+    this.seAirEQ.gain.value = -2.8;
+    this.seGain.connect(this.seBodyEQ);
+    this.seBodyEQ.connect(this.seWarmEQ);
+    this.seWarmEQ.connect(this.seAirEQ);
+    this.seAirEQ.connect(this.comp);
     this.musicEQ = context.createBiquadFilter();
     this.musicEQ.type = 'peaking';
     this.musicEQ.frequency.value = 2400;
@@ -488,7 +505,7 @@ class SoundEngine {
     this.adoptBank(context);
     this.musicBus = this.newMusicBus();
     this.bgmGain.gain.value = this.muted ? 0 : this.bgmVol * this.musicLevel;
-    this.seGain.gain.value = this.muted ? 0 : this.seVol * 0.82;
+    this.seGain.gain.value = this.muted ? 0 : this.seVol * 0.86;
     if (bindVoices && typeof fighterVoice !== 'undefined') {
       fighterVoice.bind(this);
       if (fighterVoice.ready && !this.offline) {
@@ -1296,74 +1313,75 @@ class SoundEngine {
   }
   synthImpact(context, rate, kind, variant = 0) {
     const dt = 1 / rate;
-    const vScale = 1 + variant * 0.07;
+    const vScale = 1 + variant * 0.055;
     if (kind === 'punch') {
-      let pWhip = 0,
+      // Heavyweight leather-glove / meaty chest slam (78-115 Hz fundamental, cleanly above 41 Hz sub layer)
+      let pCrack = 0,
         pKnuckle = 0,
         pBody = 0,
         lp = 0,
         hp = 0;
-      return this.makeBuffer(context, rate, 0.24, (t, i) => {
-        // Stage 1: Ultra-fast transient whip-crack (6800 -> 420 Hz)
-        const fWhip = (6800 * Math.exp(-t * 310) + 420) * vScale;
-        pWhip += Math.PI * 2 * fWhip * dt;
-        const whip = Math.sin(pWhip + Math.sin(pWhip * 2.2) * 1.2) * Math.exp(-t * 140) * 0.72;
+      return this.makeBuffer(context, rate, 0.34, (t, i) => {
+        // Stage 1: Dark punchy impact transient (2100 -> 195 Hz, zero plastic fizz)
+        const fCrack = (1900 * Math.exp(-t * 210) + 195) * vScale;
+        pCrack += Math.PI * 2 * fCrack * dt;
+        const crack = Math.sin(pCrack + Math.sin(pCrack * 1.9) * 0.9) * Math.exp(-t * 88) * 0.62;
 
-        // Stage 2: Knuckle bone smack (980 -> 210 Hz with tube saturation)
-        const fKnuckle = (210 + 770 * Math.exp(-t * 85)) * vScale;
+        // Stage 2: Thick knuckle & muscle thump (640 -> 148 Hz with warm saturation)
+        const fKnuckle = (148 + 490 * Math.exp(-t * 62)) * vScale;
         pKnuckle += Math.PI * 2 * fKnuckle * dt;
-        const smack = Math.sin(pKnuckle + Math.sin(pKnuckle * 1.8) * 0.8) * Math.exp(-t * 38) * 0.78;
+        const smack = Math.sin(pKnuckle + Math.sin(pKnuckle * 1.5) * 0.65) * Math.exp(-t * 21) * 0.92;
 
-        // Stage 3: Low-end chest thump (180 -> 52 Hz)
-        const fBody = (52 + 160 * Math.exp(-t * 44)) * vScale;
+        // Stage 3: Deep chest-cavity thud (215 -> 78 Hz, sustained meaty decay)
+        const fBody = (78 + 137 * Math.exp(-t * 32)) * vScale;
         pBody += Math.PI * 2 * fBody * dt;
-        const chest = Math.sin(pBody + 0.3 * Math.sin(pBody * 2)) * Math.exp(-t * 18) * 0.92;
+        const chest = (Math.sin(pBody) + 0.36 * Math.sin(pBody * 2.01)) * Math.exp(-t * 10.5) * 1.24;
 
-        // Stage 4: High-frequency air snap & impact grit
+        // Stage 4: Warm band-limited impact grit (no piercing 4kHz hiss)
         const raw = this.noise(i, 41 + variant * 9);
-        lp += (raw - lp) * 0.68;
-        hp += (lp - hp) * 0.12;
-        const snapEnv = Math.exp(-t * 110) * 1.1 + (t > 0.005 ? Math.exp(-(t - 0.005) * 45) * 0.5 : 0);
-        const snap = (lp - hp) * snapEnv;
+        lp += (raw - lp) * 0.34;
+        hp += (lp - hp) * 0.06;
+        const snapEnv = Math.exp(-t * 68) * 0.95 + (t > 0.008 ? Math.exp(-(t - 0.008) * 28) * 0.48 : 0);
+        const grit = (lp - hp) * snapEnv;
 
-        const spark = Math.sin(Math.PI * 2 * 3850 * vScale * t + raw * 1.5) * Math.exp(-t * 115) * 0.42;
-        return Math.tanh((whip * 1.1 + smack * 1.0 + chest * 0.95 + snap * 0.85 + spark * 0.6) * 1.95) * 0.94;
+        return Math.tanh((chest * 1.32 + smack * 1.05 + crack * 0.72 + grit * 0.85) * 1.88) * 0.94;
       });
     }
     if (kind === 'heavy') {
+      // Bone-crushing arcade heavy blow (62 Hz gut punch + dark double-stage crunch, cleanly above 32 Hz quake layer)
       let pSub = 0,
         pCrunch = 0,
         pCrack = 0,
         pBite = 0,
         ic1 = 0,
         ic2 = 0;
-      return this.makeBuffer(context, rate, 0.48, (t, i) => {
-        // Stage 1: Blinding lightning transient crack (8200 -> 360 Hz)
-        const fCrack = (8200 * Math.exp(-t * 260) + 360) * vScale;
+      return this.makeBuffer(context, rate, 0.60, (t, i) => {
+        // Stage 1: Heavy thunderous attack crack (2800 -> 190 Hz, dual hit-stop slam)
+        const fCrack = (2600 * Math.exp(-t * 185) + 190) * vScale;
         pCrack += Math.PI * 2 * fCrack * dt;
         const crack =
-          Math.sin(pCrack + Math.sin(pCrack * 2.0) * 1.35) *
-          (Math.exp(-t * 120) * 0.82 + (t > 0.010 ? Math.exp(-(t - 0.010) * 90) * 0.65 : 0));
+          Math.sin(pCrack + Math.sin(pCrack * 1.8) * 1.1) *
+          (Math.exp(-t * 78) * 0.76 + (t > 0.012 ? Math.exp(-(t - 0.012) * 58) * 0.58 : 0));
 
-        // Stage 2: Dual-stage hit-stop bone crunch (520 -> 110 Hz with heavy FM growl)
-        const fCrunch = (110 + 520 * Math.exp(-t * 42)) * vScale;
-        const fBite = (340 + 1100 * Math.exp(-t * 68)) * vScale;
+        // Stage 2: Deep bone-crunch & jaw-rattling low-mid growl (420 -> 96 Hz)
+        const fCrunch = (96 + 324 * Math.exp(-t * 34)) * vScale;
+        const fBite = (210 + 620 * Math.exp(-t * 52)) * vScale;
         pCrunch += Math.PI * 2 * fCrunch * dt;
         pBite += Math.PI * 2 * fBite * dt;
         const crunch =
-          Math.sin(pCrunch + Math.sin(pBite * 1.9) * 2.1) * Math.exp(-t * 14) * 0.88 +
-          Math.sin(pBite + Math.sin(pCrunch * 2.5) * 1.6) * Math.exp(-t * 28) * 0.62;
+          Math.sin(pCrunch + Math.sin(pBite * 1.6) * 1.55) * Math.exp(-t * 9.5) * 1.04 +
+          Math.sin(pBite + Math.sin(pCrunch * 2.1) * 1.15) * Math.exp(-t * 20) * 0.58;
 
-        // Stage 3: Earth-shattering sub-bass boom (260 -> 36 Hz)
-        const fSub = (36 + 224 * Math.exp(-t * 30)) * vScale;
+        // Stage 3: Massive gut-slam bass (245 -> 74 Hz, cleanly above 32 Hz quake layer)
+        const fSub = (74 + 175 * Math.exp(-t * 26)) * vScale;
         pSub += Math.PI * 2 * fSub * dt;
-        const sub = Math.sin(pSub + Math.sin(pSub * 2) * 0.42 * Math.exp(-t * 16)) * Math.exp(-t * 7.8) * 1.05;
+        const sub = (Math.sin(pSub) + 0.42 * Math.sin(pSub * 2.02) * Math.exp(-t * 12)) * Math.exp(-t * 6.8) * 1.32;
 
-        // Stage 4: SVF Shockwave burst + secondary delayed explosion
+        // Stage 4: Dark explosive shockwave noise (2600 -> 300 Hz SVF)
         const raw = this.noise(i, 59 + variant * 13);
-        const cutoff = Math.max(520, Math.min(rate * 0.43, 5600 * Math.exp(-t * 22) + 750));
+        const cutoff = Math.max(300, Math.min(rate * 0.42, 2600 * Math.exp(-t * 18) + 320));
         const g = Math.tan((Math.PI * cutoff) / rate);
-        const k = 0.52;
+        const k = 0.54;
         const a1 = 1 / (1 + g * (g + k));
         const a2 = g * a1;
         const a3 = g * a2;
@@ -1373,80 +1391,30 @@ class SoundEngine {
         ic1 = 2 * v1 - ic1;
         ic2 = 2 * v2 - ic2;
 
-        const shockEnv = Math.exp(-t * 46) * 1.1 + (t > 0.014 ? Math.exp(-(t - 0.014) * 24) * 0.85 : 0);
-        const shock = (v1 * 1.05 + (raw - v2) * 0.45) * shockEnv;
+        const shockEnv = Math.exp(-t * 30) * 1.05 + (t > 0.015 ? Math.exp(-(t - 0.015) * 15) * 0.85 : 0);
+        const shock = (v1 * 0.95 + v2 * 0.72) * shockEnv;
 
-        // Stage 5: Sizzling arcade hit-sparks (3.6kHz, 5.4kHz, 7.6kHz)
-        const spark =
-          (Math.sin(Math.PI * 2 * 3650 * vScale * t + raw * 1.8) * 0.38 +
-            Math.sin(Math.PI * 2 * 5420 * vScale * t + raw * 1.4) * 0.28 +
-            Math.sin(Math.PI * 2 * 7680 * vScale * t + raw * 1.1) * 0.20) *
-          (Math.exp(-t * 68) + (t > 0.014 ? Math.exp(-(t - 0.014) * 44) * 0.72 : 0));
-
-        return Math.tanh((crack * 1.15 + crunch * 1.1 + sub * 1.0 + shock * 0.95 + spark * 0.75) * 2.15) * 0.95;
+        return Math.tanh((sub * 1.38 + crunch * 1.12 + shock * 0.92 + crack * 0.76) * 2.05) * 0.95;
       });
     }
     if (kind === 'slash') {
+      // Heavy blade cleave: deep air-splitting body + dark forged steel ring
       let pBody = 0,
         pEdge = 0,
         ic1 = 0,
         ic2 = 0;
-      const bladeModes = [2450, 3680, 5240, 6980, 8620, 10200].map((f) => f * vScale);
-      return this.makeBuffer(context, rate, 0.36, (t, i) => {
-        const fEdge = (7800 * Math.exp(-t * 96) + 1650) * vScale;
+      const bladeModes = [1180, 1740, 2480, 3420, 4560, 5680].map((f) => f * vScale);
+      return this.makeBuffer(context, rate, 0.44, (t, i) => {
+        const fEdge = (3800 * Math.exp(-t * 78) + 880) * vScale;
         pEdge += Math.PI * 2 * fEdge * dt;
-        const schwing = Math.sin(pEdge + Math.sin(pEdge * 1.7) * 1.05) * Math.exp(-t * 52) * 0.68;
+        const schwing = Math.sin(pEdge + Math.sin(pEdge * 1.6) * 0.85) * Math.exp(-t * 36) * 0.56;
 
-        const fBody = (48 + 220 * Math.exp(-t * 36)) * vScale;
+        const fBody = (58 + 210 * Math.exp(-t * 28)) * vScale;
         pBody += Math.PI * 2 * fBody * dt;
-        const cleave = Math.sin(pBody + Math.sin(pBody * 2.4) * 0.95 * Math.exp(-t * 24)) * Math.exp(-t * 15) * 0.84;
+        const cleave = (Math.sin(pBody + Math.sin(pBody * 2.1) * 0.75 * Math.exp(-t * 18)) + 0.35 * Math.sin(pBody * 0.5)) * Math.exp(-t * 9.8) * 1.18;
 
         const raw = this.noise(i, 77 + variant * 17);
-        const cutoff = Math.max(680, Math.min(rate * 0.44, 7200 * Math.exp(-t * 18) + 820));
-        const g = Math.tan((Math.PI * cutoff) / rate);
-        const k = 0.45;
-        const a1 = 1 / (1 + g * (g + k));
-        const a2 = g * a1;
-        const a3 = g * a2;
-        const v3 = raw - ic2;
-        const v1 = a1 * ic1 + a2 * v3;
-        const v2 = ic2 + a2 * ic1 + a3 * v3;
-        ic1 = 2 * v1 - ic1;
-        ic2 = 2 * v2 - ic2;
-        const swish =
-          (v1 * 1.2 + (raw - v2) * 0.38) *
-          (Math.exp(-t * 16) * 1.15 + (t > 0.007 ? Math.exp(-(t - 0.007) * 32) * 0.6 : 0));
-
-        let steel = 0;
-        const glide = 1 + 0.075 * Math.exp(-t * 32);
-        for (let m = 0; m < bladeModes.length; m++) {
-          const mf = bladeModes[m] * glide;
-          steel +=
-            Math.sin(Math.PI * 2 * mf * t + this.noise(i, m + 13) * 0.48 * Math.exp(-t * 40)) *
-            Math.exp(-t * (18 + m * 4.8)) *
-            (0.32 / (1 + m * 0.18));
-        }
-
-        return Math.tanh((schwing * 1.1 + cleave * 1.05 + swish * 0.95 + steel * 1.25) * 2.05) * 0.95;
-      });
-    }
-    if (kind === 'metal') {
-      let pKnock = 0,
-        pPing = 0,
-        ic1 = 0,
-        ic2 = 0;
-      const modes = [1240, 1680, 2260, 2980, 3840, 4850, 6100, 7520].map((f) => f * vScale);
-      const weights = [0.26, 0.24, 0.21, 0.18, 0.16, 0.13, 0.11, 0.09];
-      return this.makeBuffer(context, rate, 0.34, (t, i) => {
-        const fPing = (6400 * Math.exp(-t * 220) + 1480) * vScale;
-        const fKnock = (85 + 210 * Math.exp(-t * 52)) * vScale;
-        pPing += Math.PI * 2 * fPing * dt;
-        pKnock += Math.PI * 2 * fKnock * dt;
-        const ping = Math.sin(pPing + Math.sin(pPing * 1.6) * 0.6) * Math.exp(-t * 80) * 0.58;
-        const knock = Math.sin(pKnock) * Math.exp(-t * 26) * 0.64;
-
-        const raw = this.noise(i, 91 + variant * 17);
-        const cutoff = Math.max(1100, Math.min(rate * 0.44, 5800 * Math.exp(-t * 26) + 1650));
+        const cutoff = Math.max(420, Math.min(rate * 0.42, 4200 * Math.exp(-t * 16) + 460));
         const g = Math.tan((Math.PI * cutoff) / rate);
         const k = 0.48;
         const a1 = 1 / (1 + g * (g + k));
@@ -1457,38 +1425,87 @@ class SoundEngine {
         const v2 = ic2 + a2 * ic1 + a3 * v3;
         ic1 = 2 * v1 - ic1;
         ic2 = 2 * v2 - ic2;
+        const swish =
+          (v1 * 1.05 + v2 * 0.55) *
+          (Math.exp(-t * 13) * 1.12 + (t > 0.008 ? Math.exp(-(t - 0.008) * 24) * 0.62 : 0));
+
+        let steel = 0;
+        const glide = 1 + 0.06 * Math.exp(-t * 26);
+        for (let m = 0; m < bladeModes.length; m++) {
+          const mf = bladeModes[m] * glide;
+          steel +=
+            Math.sin(Math.PI * 2 * mf * t + this.noise(i, m + 13) * 0.36 * Math.exp(-t * 34)) *
+            Math.exp(-t * (14 + m * 4.2)) *
+            (0.28 / (1 + m * 0.22));
+        }
+
+        return Math.tanh((cleave * 1.32 + swish * 0.96 + steel * 1.05 + schwing * 0.78) * 2.02) * 0.95;
+      });
+    }
+    if (kind === 'metal') {
+      // Heavy iron pipe & steel girder impact: deep metallic body modes (220-3480 Hz) + anvil knock
+      let pKnock = 0,
+        pSub = 0,
+        pPing = 0,
+        ic1 = 0,
+        ic2 = 0;
+      const modes = [225, 352, 520, 775, 1150, 1680, 2410, 3420].map((f) => f * vScale);
+      const weights = [0.38, 0.34, 0.29, 0.24, 0.19, 0.14, 0.10, 0.07];
+      return this.makeBuffer(context, rate, 0.48, (t, i) => {
+        const fPing = (3200 * Math.exp(-t * 170) + 740) * vScale;
+        const fKnock = (72 + 215 * Math.exp(-t * 38)) * vScale;
+        const fSub = (48 + 95 * Math.exp(-t * 24)) * vScale;
+        pPing += Math.PI * 2 * fPing * dt;
+        pKnock += Math.PI * 2 * fKnock * dt;
+        pSub += Math.PI * 2 * fSub * dt;
+        const ping = Math.sin(pPing + Math.sin(pPing * 1.5) * 0.5) * Math.exp(-t * 55) * 0.48;
+        const knock = (Math.sin(pKnock) * 0.95 + Math.sin(pSub) * 0.78) * Math.exp(-t * 11.5);
+
+        const raw = this.noise(i, 91 + variant * 17);
+        const cutoff = Math.max(580, Math.min(rate * 0.42, 3400 * Math.exp(-t * 22) + 760));
+        const g = Math.tan((Math.PI * cutoff) / rate);
+        const k = 0.5;
+        const a1 = 1 / (1 + g * (g + k));
+        const a2 = g * a1;
+        const a3 = g * a2;
+        const v3 = raw - ic2;
+        const v1 = a1 * ic1 + a2 * v3;
+        const v2 = ic2 + a2 * ic1 + a3 * v3;
+        ic1 = 2 * v1 - ic1;
+        ic2 = 2 * v2 - ic2;
 
         const strikeBurst =
-          v1 * (Math.exp(-t * 62) * 1.15 + (t > 0.006 ? Math.exp(-(t - 0.006) * 44) * 0.72 : 0));
+          (v1 * 0.9 + v2 * 0.55) * (Math.exp(-t * 46) * 1.05 + (t > 0.008 ? Math.exp(-(t - 0.008) * 32) * 0.65 : 0));
         const fmChaos =
-          (Math.sin(Math.PI * 2 * 2150 * vScale * t) * 2.2 + raw * 0.95) * Math.exp(-t * 36);
+          (Math.sin(Math.PI * 2 * 980 * vScale * t) * 1.65 + raw * 0.7) * Math.exp(-t * 28);
 
         let clang = 0;
         for (let m = 0; m < modes.length; m++) {
-          const damp = 17.0 + m * 4.2;
+          const damp = 9.5 + m * 3.4;
           clang +=
-            Math.sin(Math.PI * 2 * modes[m] * t + fmChaos * (0.6 + m * 0.15)) *
+            Math.sin(Math.PI * 2 * modes[m] * t + fmChaos * (0.45 + m * 0.1)) *
             Math.exp(-t * damp) *
             weights[m];
         }
-        return Math.tanh((ping * 1.1 + knock * 1.05 + strikeBurst * 1.0 + clang * 1.45) * 1.92) * 0.94;
+        return Math.tanh((knock * 1.32 + clang * 1.28 + strikeBurst * 0.92 + ping * 0.72) * 1.95) * 0.94;
       });
     }
+    // Heavy cargo crate / thick timber smash
     let pBox1 = 0,
       pBox2 = 0,
       ic1 = 0,
       ic2 = 0;
-    return this.makeBuffer(context, rate, 0.30, (t, i) => {
-      const f1 = (84 + 185 * Math.exp(-t * 54)) * vScale;
-      const f2 = (175 + 290 * Math.exp(-t * 62)) * vScale;
+    return this.makeBuffer(context, rate, 0.44, (t, i) => {
+      const f1 = (58 + 165 * Math.exp(-t * 36)) * vScale;
+      const f2 = (128 + 240 * Math.exp(-t * 42)) * vScale;
       pBox1 += Math.PI * 2 * f1 * dt;
       pBox2 += Math.PI * 2 * f2 * dt;
-      const boxThud = (Math.sin(pBox1) * 0.82 + Math.sin(pBox2) * 0.52) * Math.exp(-t * 32) * 0.85;
+      const boxThud = (Math.sin(pBox1) * 1.15 + Math.sin(pBox2) * 0.68) * Math.exp(-t * 13.5);
 
       const raw = this.noise(i, 113 + variant * 19);
-      const cutoff = (2200 + 2100 * Math.exp(-t * 28)) * vScale;
-      const g = Math.tan((Math.PI * Math.min(rate * 0.44, cutoff)) / rate);
-      const k = 0.54;
+      const cutoff = (1350 + 1450 * Math.exp(-t * 22)) * vScale;
+      const g = Math.tan((Math.PI * Math.min(rate * 0.42, cutoff)) / rate);
+      const k = 0.56;
       const a1 = 1 / (1 + g * (g + k));
       const a2 = g * a1;
       const a3 = g * a2;
@@ -1499,21 +1516,22 @@ class SoundEngine {
       ic2 = 2 * v2 - ic2;
 
       const cracks =
-        Math.exp(-t * 88) * 1.15 +
-        (t > 0.007 ? Math.exp(-(t - 0.007) * 105) * 0.95 : 0) +
-        (t > 0.018 ? Math.exp(-(t - 0.018) * 115) * 0.78 : 0) +
-        (t > 0.032 ? Math.exp(-(t - 0.032) * 125) * 0.58 : 0) +
-        (t > 0.048 ? Math.exp(-(t - 0.048) * 140) * 0.42 : 0);
+        Math.exp(-t * 64) * 1.12 +
+        (t > 0.010 ? Math.exp(-(t - 0.010) * 72) * 0.96 : 0) +
+        (t > 0.024 ? Math.exp(-(t - 0.024) * 78) * 0.80 : 0) +
+        (t > 0.042 ? Math.exp(-(t - 0.042) * 86) * 0.62 : 0) +
+        (t > 0.064 ? Math.exp(-(t - 0.064) * 95) * 0.44 : 0);
 
       const grain =
-        (Math.sin(Math.PI * 2 * 750 * vScale * t + raw * 1.4) * 0.44 +
-          Math.sin(Math.PI * 2 * 1580 * vScale * t + raw * 1.0) * 0.32) *
-        Math.exp(-t * 46);
+        (Math.sin(Math.PI * 2 * 440 * vScale * t + raw * 1.15) * 0.46 +
+          Math.sin(Math.PI * 2 * 890 * vScale * t + raw * 0.85) * 0.30) *
+        Math.exp(-t * 30);
 
-      return Math.tanh((boxThud + v1 * cracks * 1.55 + grain) * 1.95) * 0.93;
+      return Math.tanh((boxThud * 1.28 + (v1 * 0.9 + v2 * 0.6) * cracks * 1.38 + grain) * 1.95) * 0.94;
     });
   }
   synthWhoosh(context, rate, seconds, startFreq, endFreq, seed) {
+    // Muscular low-mid wind-cutting swing (deep air pressure wave, not thin stick swish)
     let ic1 = 0,
       ic2 = 0,
       pSub = 0,
@@ -1521,12 +1539,12 @@ class SoundEngine {
     const dt = 1 / rate;
     return this.makeBuffer(context, rate, seconds, (t, i) => {
       const p = t / seconds;
-      const env = Math.sin(Math.PI * Math.pow(p, 0.68)) * Math.exp(-p * 0.95);
-      const arch = Math.sin(Math.PI * Math.pow(p, 0.6));
-      const cutoff = Math.max(140, Math.min(rate * 0.43, endFreq + (startFreq - endFreq) * arch));
+      const env = Math.sin(Math.PI * Math.pow(p, 0.62)) * Math.exp(-p * 0.85);
+      const arch = Math.sin(Math.PI * Math.pow(p, 0.56));
+      const cutoff = Math.max(105, Math.min(rate * 0.40, endFreq + (startFreq - endFreq) * arch));
       const raw = this.noise(i, seed);
       const g = Math.tan((Math.PI * cutoff) / rate);
-      const k = 0.56;
+      const k = 0.58;
       const a1 = 1 / (1 + g * (g + k));
       const a2 = g * a1;
       const a3 = g * a2;
@@ -1535,79 +1553,84 @@ class SoundEngine {
       const v2 = ic2 + a2 * ic1 + a3 * v3;
       ic1 = 2 * v1 - ic1;
       ic2 = 2 * v2 - ic2;
-      const subFreq = endFreq * 0.48 + (startFreq * 0.18 - endFreq * 0.48) * p;
-      const whipFreq = cutoff * 1.35;
+      const subFreq = Math.max(58, endFreq * 0.52 + (startFreq * 0.14 - endFreq * 0.52) * p);
+      const whipFreq = cutoff * 0.88;
       pSub += Math.PI * 2 * subFreq * dt;
       pWhip += Math.PI * 2 * whipFreq * dt;
-      const airBody = Math.sin(pSub) * 0.28 + Math.sin(pWhip + raw * 1.4) * 0.18 * arch;
-      return Math.tanh((v1 * 1.48 + v2 * 0.34 + airBody) * env * 1.65) * 0.9;
+      const airBody = Math.sin(pSub) * 0.62 + Math.sin(pWhip + raw * 1.1) * 0.22 * arch;
+      return Math.tanh((v1 * 1.22 + v2 * 0.86 + airBody) * env * 1.82) * 0.92;
     });
   }
   synthCatch(context, rate) {
+    // Solid collar-lock grapple grab: deep chest bump + dense leather grip
     let p1 = 0,
       pSnap = 0,
       lp = 0,
       hp = 0;
     const dt = 1 / rate;
-    return this.makeBuffer(context, rate, 0.24, (t, i) => {
-      const f = 64 + 210 * Math.exp(-t * 42);
-      const fSnap = 480 + 2600 * Math.exp(-t * 160);
+    return this.makeBuffer(context, rate, 0.32, (t, i) => {
+      const f = 52 + 175 * Math.exp(-t * 32);
+      const fSnap = 210 + 1080 * Math.exp(-t * 115);
       p1 += Math.PI * 2 * f * dt;
       pSnap += Math.PI * 2 * fSnap * dt;
-      const thud = Math.sin(p1) * Math.exp(-t * 16) * 0.84;
-      const gripSnap = Math.sin(pSnap) * Math.exp(-t * 75) * 0.55;
+      const thud = (Math.sin(p1) + 0.34 * Math.sin(p1 * 2)) * Math.exp(-t * 10.5) * 1.18;
+      const gripSnap = Math.sin(pSnap) * Math.exp(-t * 54) * 0.58;
       const raw = this.noise(i, 79);
-      lp += (raw - lp) * 0.58;
-      hp += (lp - hp) * 0.08;
+      lp += (raw - lp) * 0.32;
+      hp += (lp - hp) * 0.04;
       const cloth =
-        (lp - hp) * (Math.exp(-t * 52) * 1.05 + (t > 0.016 ? Math.exp(-(t - 0.016) * 38) * 0.8 : 0));
+        (lp - hp) * (Math.exp(-t * 36) * 0.96 + (t > 0.018 ? Math.exp(-(t - 0.018) * 26) * 0.78 : 0));
       const slap =
-        t > 0.012 ? Math.sin(Math.PI * 2 * 480 * (t - 0.012)) * Math.exp(-(t - 0.012) * 48) * 0.48 : 0;
-      return Math.tanh((thud + gripSnap + cloth + slap) * 1.88) * 0.93;
+        t > 0.014 ? Math.sin(Math.PI * 2 * 265 * (t - 0.014)) * Math.exp(-(t - 0.014) * 32) * 0.54 : 0;
+      return Math.tanh((thud * 1.24 + gripSnap + cloth + slap) * 1.88) * 0.94;
     });
   }
   synthLanding(context, rate) {
+    // Seismic floor slam / concrete quake: deep sub drop + heavy slab crack + rubble rumble
     let p1 = 0,
       p2 = 0,
       pCrack = 0,
-      lp = 0;
+      lp = 0,
+      lp2 = 0;
     const dt = 1 / rate;
-    return this.makeBuffer(context, rate, 0.56, (t, i) => {
-      const f1 = 44 + 155 * Math.exp(-t * 30);
-      const fCrack = 290 + 2200 * Math.exp(-t * 120);
+    return this.makeBuffer(context, rate, 0.74, (t, i) => {
+      const f1 = 34 + 145 * Math.exp(-t * 24);
+      const fCrack = 155 + 1150 * Math.exp(-t * 95);
       p1 += Math.PI * 2 * f1 * dt;
       pCrack += Math.PI * 2 * fCrack * dt;
-      const heel = Math.sin(p1 + 0.35 * Math.sin(p1 * 2)) * Math.exp(-t * 8.0) * 0.94;
-      const slamCrack = Math.sin(pCrack) * Math.exp(-t * 62) * 0.56;
+      const heel = (Math.sin(p1) + 0.44 * Math.sin(p1 * 2.02)) * Math.exp(-t * 4.8) * 1.32;
+      const slamCrack = Math.sin(pCrack) * Math.exp(-t * 48) * 0.62;
       let sole = 0;
-      if (t >= 0.016) {
-        const ts = t - 0.016;
-        const f2 = 62 + 160 * Math.exp(-ts * 34);
+      if (t >= 0.018) {
+        const ts = t - 0.018;
+        const f2 = 46 + 130 * Math.exp(-ts * 26);
         p2 += Math.PI * 2 * f2 * dt;
-        sole = Math.sin(p2) * Math.exp(-ts * 10.0) * 0.72;
+        sole = (Math.sin(p2) + 0.28 * Math.sin(p2 * 2)) * Math.exp(-ts * 6.4) * 0.92;
       }
       const raw = this.noise(i, 95);
-      lp += (raw - lp) * 0.46;
+      lp += (raw - lp) * 0.22;
+      lp2 += (lp - lp2) * 0.14;
       const grit =
-        (lp * 0.78 + raw * 0.22) *
-        (Math.exp(-t * 28) * 0.72 + (t >= 0.016 ? Math.exp(-(t - 0.016) * 18) * 0.6 : 0));
-      return Math.tanh((heel + slamCrack + sole + grit) * 1.82) * 0.93;
+        (lp2 * 1.35 + lp * 0.45) *
+        (Math.exp(-t * 16) * 0.92 + (t >= 0.018 ? Math.exp(-(t - 0.018) * 9.5) * 0.75 : 0));
+      return Math.tanh((heel * 1.25 + sole + slamCrack + grit) * 1.88) * 0.94;
     });
   }
   synthEnergy(context, rate) {
+    // Heavy bass-drop shockwave burst (replaces high sparkly bells with deep concussive power)
     let pSub = 0,
       ic1 = 0,
       ic2 = 0;
     const dt = 1 / rate;
-    const crystalFreqs = [880, 1320, 1760, 2640, 3520];
-    return this.makeBuffer(context, rate, 0.44, (t, i) => {
-      const fSub = 44 + 155 * Math.exp(-t * 24);
+    const powerFreqs = [146.83, 220.0, 293.66, 440.0, 587.33];
+    return this.makeBuffer(context, rate, 0.56, (t, i) => {
+      const fSub = 36 + 158 * Math.exp(-t * 19);
       pSub += Math.PI * 2 * fSub * dt;
-      const sub = Math.sin(pSub) * Math.exp(-t * 9.0) * 0.64;
+      const sub = (Math.sin(pSub) + 0.38 * Math.sin(pSub * 2)) * Math.exp(-t * 5.2) * 1.28;
       const raw = this.noise(i, 97);
-      const cutoff = Math.min(rate * 0.43, 480 + 4200 * Math.sin(Math.PI * Math.pow(t / 0.44, 0.62)));
+      const cutoff = Math.min(rate * 0.40, 260 + 2100 * Math.sin(Math.PI * Math.pow(t / 0.56, 0.58)));
       const g = Math.tan((Math.PI * cutoff) / rate);
-      const k = 0.48;
+      const k = 0.52;
       const a1 = 1 / (1 + g * (g + k));
       const a2 = g * a1;
       const a3 = g * a2;
@@ -1616,31 +1639,36 @@ class SoundEngine {
       const v2 = ic2 + a2 * ic1 + a3 * v3;
       ic1 = 2 * v1 - ic1;
       ic2 = 2 * v2 - ic2;
-      const whoosh = v1 * Math.min(1, t / 0.014) * Math.exp(-t * 4.8) * 0.92;
-      const glide = 1 + 0.26 * (1 - Math.exp(-t * 15));
-      let shimmer = 0;
-      for (let c = 0; c < crystalFreqs.length; c++) {
-        const cf = crystalFreqs[c] * glide;
-        shimmer +=
-          Math.sin(Math.PI * 2 * cf * t + Math.sin(Math.PI * 2 * 21 * t) * 0.42) *
-          Math.exp(-t * (6.0 + c * 1.6)) *
-          (0.22 / (1 + c * 0.18));
+      const whoosh = (v1 * 0.85 + v2 * 0.78) * Math.min(1, t / 0.012) * Math.exp(-t * 3.8) * 1.02;
+      const glide = 1 + 0.14 * (1 - Math.exp(-t * 12));
+      let resonance = 0;
+      for (let c = 0; c < powerFreqs.length; c++) {
+        const cf = powerFreqs[c] * glide;
+        resonance +=
+          Math.sin(Math.PI * 2 * cf * t + Math.sin(Math.PI * 2 * 18 * t) * 0.35) *
+          Math.exp(-t * (4.6 + c * 1.3)) *
+          (0.24 / (1 + c * 0.22));
       }
-      return Math.tanh((sub + whoosh + shimmer) * 1.68) * 0.91;
+      return Math.tanh((sub * 1.25 + whoosh + resonance) * 1.78) * 0.93;
     });
   }
   synthReverse(context, rate) {
+    // Deep vacuum-suction pressure swell into heavy drop
     let ic1 = 0,
-      ic2 = 0;
-    const baseFreqs = [523.25, 783.99, 1046.5, 1567.98, 2093.0];
-    return this.makeBuffer(context, rate, 0.38, (t, i) => {
-      const p = t / 0.38;
-      const swell = p < 0.86 ? Math.pow(p / 0.86, 1.95) : Math.exp(-(p - 0.86) * 34);
-      const sweep = 1 + 0.62 * p * p;
+      ic2 = 0,
+      pSub = 0;
+    const dt = 1 / rate;
+    const baseFreqs = [130.81, 196.0, 261.63, 392.0, 523.25];
+    return this.makeBuffer(context, rate, 0.46, (t, i) => {
+      const p = t / 0.46;
+      const swell = p < 0.86 ? Math.pow(p / 0.86, 1.85) : Math.exp(-(p - 0.86) * 28);
+      const sweep = 1 + 0.42 * p * p;
+      pSub += Math.PI * 2 * (42 + 78 * p * p) * dt;
+      const subSwell = Math.sin(pSub) * swell * 0.92;
       const raw = this.noise(i, 101);
-      const cutoff = Math.min(rate * 0.43, 420 + 4400 * p * p);
+      const cutoff = Math.min(rate * 0.40, 240 + 2200 * p * p);
       const g = Math.tan((Math.PI * cutoff) / rate);
-      const k = 0.52;
+      const k = 0.54;
       const a1 = 1 / (1 + g * (g + k));
       const a2 = g * a1;
       const a3 = g * a2;
@@ -1652,14 +1680,14 @@ class SoundEngine {
       let chord = 0;
       for (let c = 0; c < baseFreqs.length; c++) {
         const f = baseFreqs[c] * sweep;
-        chord += Math.sin(Math.PI * 2 * f * t + Math.sin(Math.PI * 2 * 24 * t) * 0.36) * (0.22 / (1 + c * 0.16));
+        chord += Math.sin(Math.PI * 2 * f * t + Math.sin(Math.PI * 2 * 19 * t) * 0.3) * (0.24 / (1 + c * 0.18));
       }
       const flashSnap =
-        p >= 0.83 && p < 0.94
-          ? (Math.sin(Math.PI * 2 * 2650 * t) * 0.48 + Math.sin(Math.PI * 2 * 4120 * t) * 0.28) *
-            Math.exp(-(p - 0.83) * 58)
+        p >= 0.83 && p < 0.95
+          ? (Math.sin(Math.PI * 2 * 780 * t) * 0.52 + Math.sin(Math.PI * 2 * 1240 * t) * 0.28) *
+            Math.exp(-(p - 0.83) * 44)
           : 0;
-      return Math.tanh(((v1 * 0.88 + chord) * swell + flashSnap) * 1.68) * 0.9;
+      return Math.tanh(((subSwell + v1 * 0.72 + v2 * 0.65 + chord * 0.9) * swell + flashSnap) * 1.76) * 0.92;
     });
   }
   buildBank(context = this.ctx, deferred = false) {
@@ -1748,8 +1776,8 @@ class SoundEngine {
       addBank('wood' + variant, () => this.synthImpact(context, rate, 'wood', variant));
       addBank('metal' + variant, () => this.synthImpact(context, rate, 'metal', variant));
     }
-    addBank('swing', () => this.synthWhoosh(context, rate, 0.21, 1850, 280, 19));
-    addBank('swingHeavy', () => this.synthWhoosh(context, rate, 0.32, 1420, 185, 43));
+    addBank('swing', () => this.synthWhoosh(context, rate, 0.26, 980, 135, 19));
+    addBank('swingHeavy', () => this.synthWhoosh(context, rate, 0.38, 720, 92, 43));
     addBank('catch', () => this.synthCatch(context, rate));
     addBank('landing', () => this.synthLanding(context, rate));
     addBank('energy', () => this.synthEnergy(context, rate));
@@ -1829,7 +1857,7 @@ class SoundEngine {
     if (!this.offline && this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
       this.ctx.resume();
     }
-    this.seGain.gain.setTargetAtTime(this.muted ? 0 : this.seVol * 0.82, this.ctx.currentTime, 0.02);
+    this.seGain.gain.setTargetAtTime(this.muted ? 0 : this.seVol * 0.86, this.ctx.currentTime, 0.02);
     this.duckMusic(this.ducked);
     if (this.voiceBound && typeof fighterVoice !== 'undefined') {
       fighterVoice.updateVolume();
@@ -1978,7 +2006,7 @@ class SoundEngine {
     if (this.nextStepTime < this.ctx.currentTime - 0.15) this.nextStepTime = this.ctx.currentTime + 0.02;
     const horizon = this.ctx.currentTime + 0.12;
     while (this.nextStepTime < horizon) {
-      if (!this.muted) this.tick(this.currentTrack, this.step, this.nextStepTime);
+      if (!this.muted && this.bgmVol > 0) this.tick(this.currentTrack, this.step, this.nextStepTime);
       this.step = (this.step + 1) % 512;
       this.nextStepTime += this.stepDur;
     }
@@ -2244,213 +2272,246 @@ class SoundEngine {
     if (!this.allow('ui', 0.045)) return;
     const t = this.ctx.currentTime;
     if (type === 'cursor') {
-      this.note('bell', 84, t, 0.08, 0.24, -0.08, this.seGain, 'effect');
-      this.note('keys', 72, t + 0.008, 0.07, 0.18, 0.08, this.seGain, 'effect');
+      this.note('keys', 55, t, 0.09, 0.30, -0.06, this.seGain, 'effect');
+      this.note('bell', 72, t + 0.006, 0.08, 0.18, 0.06, this.seGain, 'effect');
       return;
     }
-    for (const [i, n] of [67, 74, 79].entries()) {
-      this.note('bell', n + 12, t + i * 0.036, 0.22, 0.26, i * 0.14 - 0.14, this.seGain, 'effect');
-      this.note('keys', n, t + i * 0.036, 0.2, 0.24, 0.14 - i * 0.14, this.seGain, 'effect');
+    this.effect('catch', 0.32, 0, 0, 0.92);
+    for (const [i, n] of [55, 62, 67].entries()) {
+      this.note('brass', n, t + i * 0.036, 0.26, 0.28, i * 0.14 - 0.14, this.seGain, 'effect');
+      this.note('keys', n + 12, t + i * 0.036, 0.22, 0.22, 0.14 - i * 0.14, this.seGain, 'effect');
     }
   }
   playSwing(heavy = false) {
     if (this.allow('swing', 0.035))
       this.effect(
         heavy ? 'swingHeavy' : 'swing',
-        heavy ? 0.96 : 0.78,
-        (this.random() - 0.5) * 0.35,
+        heavy ? 1.04 : 0.88,
+        (this.random() - 0.5) * 0.32,
         0,
-        0.96 + this.random() * 0.1
+        (heavy ? 0.90 : 0.94) + this.random() * 0.08
       );
   }
-  // Dedicated v3.4.2 one-shots: ascending snap/body/air layers, then a heavy final crack.
+  // Dedicated v3.26.0 heavy arcade action one-shots: deep rising blows & explosive furnace ignition/detonation.
   // Seeded noise and offline PCM keep synthesis out of the combat update loop.
   synthArcadeAction(context, rate, kind) {
-    let seed = 342 + kind * 7919, low = 0, phase = 0;
-    const fire = kind >= 3, final = kind === 2, duration = fire ? (kind === 4 ? .62 : .38) : final ? .43 : .23;
+    let seed = 342 + kind * 7919, low = 0, low2 = 0, phase = 0, subPhase = 0;
+    const fire = kind >= 3, final = kind === 2, duration = fire ? (kind === 4 ? .74 : .48) : final ? .56 : .32;
     return this.makeBuffer(context, rate, duration, t => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       const n = seed / 2147483648 - 1;
-      low += (n - low) * (fire ? .12 : .22);
+      low += (n - low) * (fire ? .085 : .14);
+      low2 += (low - low2) * .12;
       const high = n - low;
-      phase += 2 * Math.PI * (fire ? 65 + 110 * Math.exp(-t * 19) : 72 + kind * 20 + 150 * Math.exp(-t * 40)) / rate;
+      const fMain = fire ? (kind === 4 ? 38 + 150 * Math.exp(-t * 16) : 50 + 120 * Math.exp(-t * 22)) : (56 + kind * 12 + 155 * Math.exp(-t * 32));
+      phase += 2 * Math.PI * fMain / rate;
+      subPhase += 2 * Math.PI * (fire ? 36 : 46) / rate;
       if (fire) {
-        const blast = kind === 4 ? Math.sin(phase) * Math.exp(-t * 14) * .75 : 0;
-        const envelope = (1 - Math.exp(-t * (kind === 4 ? 500 : 75))) * Math.exp(-t * (kind === 4 ? 5.7 : 8));
-        const crackle = high * (.32 + .68 * Math.pow(Math.max(0, Math.sin(t * 173) * Math.sin(t * 347)), 5));
-        return blast + (low * 2.6 + crackle) * envelope;
+        const blast = (Math.sin(phase) * (kind === 4 ? 1.15 : .78) + Math.sin(subPhase) * (kind === 4 ? .68 : .35)) * Math.exp(-t * (kind === 4 ? 6.2 : 9.5));
+        const envelope = (1 - Math.exp(-t * (kind === 4 ? 420 : 85))) * Math.exp(-t * (kind === 4 ? 4.4 : 6.2));
+        const crackle = high * (.22 + .55 * Math.pow(Math.max(0, Math.sin(t * 149) * Math.sin(t * 311)), 5));
+        return Math.tanh((blast * 1.25 + (low2 * 3.1 + low * 1.4 + crackle * .65) * envelope) * 1.45) * .92;
       }
-      const crack = high * Math.exp(-t * (final ? 57 : 85)) * 1.2;
-      const body = Math.sin(phase) * Math.exp(-t * (final ? 12 : 23)) * .82;
-      const air = low * (1 - Math.exp(-t * 180)) * Math.exp(-t * (final ? 9 : 21)) * 1.3;
-      const bright = Math.sin(2 * Math.PI * (1050 + kind * 260) * t) * Math.exp(-t * 65) * .13;
-      return crack + body + air + bright;
+      const crack = high * Math.exp(-t * (final ? 48 : 70)) * .92;
+      const body = (Math.sin(phase) + .35 * Math.sin(phase * 2.01)) * Math.exp(-t * (final ? 6.4 : 13.5)) * 1.18;
+      const sub = Math.sin(subPhase) * Math.exp(-t * (final ? 5.8 : 11.5)) * (final ? .72 : .42);
+      const air = (low2 * 2.4 + low * 1.1) * (1 - Math.exp(-t * 160)) * Math.exp(-t * (final ? 6.8 : 14));
+      return Math.tanh((body + sub + air + crack) * 1.55) * .92;
     });
   }
-  // v3.5: chest-level punch + sub-bass shock + short room tail. No louder master gain.
+  // v3.26.0: deep seismic sub-bass & visceral chest-slam weight layer (cleanly below punch 78Hz / heavy 74Hz to prevent phase cancellation).
   synthImpactBody(context, rate, heavy) {
-    let seed = heavy ? 3609 : 3603, phase = 0, low = 0;
-    return this.makeBuffer(context, rate, heavy ? .92 : .48, t => {
+    let seed = heavy ? 3609 : 3603, phase = 0, subPhase = 0, low = 0, low2 = 0;
+    return this.makeBuffer(context, rate, heavy ? .96 : .56, t => {
       seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
-      const n = seed/2147483648-1; low += (n-low)*.075;
-      // v3.6.1 [AUDIO-135]: the normal body settles at 46 Hz (was 53) and rings a little longer (decay 9.5, was 12).
-      // 53 Hz sat inside the chest band of punch0-2 (56-69 Hz with the playback jitter), so for some variant / pitch
-      // pairs the two cancelled and the layered hit had less low end than the punch alone. Heavy (38 Hz) is clear.
-      phase += 2*Math.PI*((heavy?38:46)+145*Math.exp(-t*48))/rate;
-      const body = (Math.sin(phase)+.28*Math.sin(phase*2.03)) * Math.exp(-t*(heavy?4.8:9.5));
-      const sub = Math.sin(2*Math.PI*(heavy?34:43)*t) * (1-Math.exp(-t*120)) * Math.exp(-t*(heavy?5:13));
-      const crunch = low * 2.0 * Math.exp(-t*30);
-      const snap = (n-low)*Math.exp(-t*145)*1.2;
-      const room = t>.035 ? Math.sin(2*Math.PI*86*(t-.035)) * Math.exp(-(t-.035)*12)*.14 : 0;
-      return Math.tanh(Math.tanh(body*1.35+sub*.85+crunch+room)*(heavy?1.3:.92) + snap)*.93;
+      const n = seed/2147483648-1;
+      low += (n-low)*.065;
+      low2 += (low-low2)*.09;
+      phase += 2*Math.PI*((heavy?32:41)+155*Math.exp(-t*(heavy?34:42)))/rate;
+      subPhase += 2*Math.PI*(heavy?31:39)/rate;
+      const body = (Math.sin(phase)+.38*Math.sin(phase*2.02)) * Math.exp(-t*(heavy?3.4:6.6));
+      const sub = Math.sin(subPhase) * (1-Math.exp(-t*95)) * Math.exp(-t*(heavy?3.5:8.0));
+      const crunch = (low2*2.6 + low*1.35) * Math.exp(-t*(heavy?16:24));
+      const snap = (n-low)*Math.exp(-t*135)*1.12;
+      const room = t>.028 ? Math.sin(2*Math.PI*(heavy?56:68)*(t-.028)) * Math.exp(-(t-.028)*(heavy?7.0:10))*.28 : 0;
+      return Math.tanh(Math.tanh(body*1.62+sub*1.12+crunch+room)*(heavy?1.48:1.14) + snap*.92)*.93;
     });
   }
-  impactWeight(heavy = false, gain = .75, pan = 0) {
+  impactWeight(heavy = false, gain = .85, pan = 0) {
     this.effect(heavy ? 'impactCrush' : 'impactBody', gain, pan, 0, 1);
   }
   playRising(phase) {
     if (this.allow('rising', .045)) {
-      this.effect('rising' + Math.max(0, Math.min(2, phase)), .95, 0, 0, 1);
-      this.impactWeight(phase === 2, phase === 2 ? .95 : .75);
+      this.effect('rising' + Math.max(0, Math.min(2, phase)), 1.02, 0, 0, 1);
+      this.impactWeight(phase === 2, phase === 2 ? 1.06 : .88);
     }
   }
   playFlame(phase) {
     if (this.allow('flame-' + phase, .055)) {
-      this.effect(phase === 'launch' ? 'fireLaunch' : 'fireHit', phase === 'launch' ? .78 : .95, 0, 0, 1);
-      if (phase === 'hit') this.impactWeight(true, .95);
+      this.effect(phase === 'launch' ? 'fireLaunch' : 'fireHit', phase === 'launch' ? .94 : 1.04, 0, 0, 1);
+      if (phase === 'hit') this.impactWeight(true, 1.06);
+      else this.impactWeight(false, .52);
     }
   }
   playHit(style = 'light') {
     if (!this.allow('hit', 0.018)) return;
-    if (!['block','justguard'].includes(style)) this.impactWeight(style !== 'light', style === 'light' ? .8 : .95);
+    if (!['block','justguard'].includes(style)) this.impactWeight(style !== 'light', style === 'light' ? .92 : 1.05);
     if (style === 'justguard') {
-      this.effect(this.variant('metal'), 0.82, 0, 0, 1.18);
-      this.effect('energy', 0.48, 0.16, 0.01, 1.28);
-      for (const [i, n] of [84, 91].entries())
-        this.note('bell', n, this.ctx.currentTime + i * 0.026, 0.26, 0.44, i ? 0.3 : -0.3, this.seGain, 'effect');
+      this.impactWeight(false, 0.55);
+      this.effect(this.variant('metal'), 0.88, 0, 0, 1.06);
+      this.effect('energy', 0.54, 0.16, 0.01, 1.02);
+      for (const [i, n] of [72, 79].entries())
+        this.note('bell', n, this.ctx.currentTime + i * 0.026, 0.28, 0.40, i ? 0.3 : -0.3, this.seGain, 'effect');
       return;
     }
     if (style === 'block') {
-      this.effect(this.variant('metal'), 0.76, -0.06, 0, 1.08);
-      this.effect(this.variant('wood'), 0.42, 0.1, 0.007, 1.12);
+      this.impactWeight(false, 0.48);
+      this.effect(this.variant('metal'), 0.82, -0.06, 0, 0.94);
+      this.effect(this.variant('wood'), 0.54, 0.1, 0.007, 0.92);
       return;
     }
     const effectLoad = [...this.active].filter((v) => v.group === 'effect').length;
-    const pan = (this.random() - 0.5) * 0.24;
-    const rateJitter = 0.96 + this.random() * 0.09;
-    if (style === 'slash') {
-      this.effect(this.variant('slash'), 1.0, pan, 0, rateJitter);
-      this.effect(this.variant('heavy'), 0.54, -pan * 0.7, 0.008, 0.95);
+    const pan = (this.random() - 0.5) * 0.22;
+    const rateJitter = 0.96 + this.random() * 0.08;
+    if (style === 'pipe') {
+      this.effect(this.variant('metal'), 1.04, pan, 0, rateJitter * 0.92);
+      this.effect(this.variant('heavy'), 0.84, -pan * 0.6, 0.006, 0.86);
       if (effectLoad < 14) {
-        this.effect(this.variant('metal'), 0.28, -pan, 0.005, 1.36);
+        this.effect(this.variant('punch'), 0.38, pan * 0.5, 0.004, 0.92);
+      }
+      return;
+    }
+    if (style === 'slash') {
+      this.effect(this.variant('slash'), 1.04, pan, 0, rateJitter);
+      this.effect(this.variant('heavy'), 0.68, -pan * 0.7, 0.008, 0.88);
+      if (effectLoad < 14) {
+        this.effect(this.variant('metal'), 0.32, -pan, 0.005, 1.06);
       }
       return;
     }
     if (style === 'light') {
-      this.effect(this.variant('punch'), 1.0, pan, 0, rateJitter);
-      if (effectLoad < 14) {
-        this.effect('swing', 0.28, -pan, 0.004, 1.42);
-      }
+      this.effect(this.variant('punch'), 1.04, pan, 0, rateJitter);
       return;
     }
-    this.effect(this.variant('heavy'), 1.08, pan, 0, rateJitter);
+    this.effect(this.variant('heavy'), 1.10, pan, 0, rateJitter);
     if (effectLoad < 14) {
-      this.effect(this.variant('punch'), 0.38, -pan, 0.005, 1.18);
-      this.effect('energy', 0.24, pan * 0.8, 0.012, 1.45);
+      this.effect(this.variant('punch'), 0.44, -pan, 0.005, 0.88);
     }
   }
   playGrapple(phase) {
     if (!this.allow('grapple-' + phase, 0.025)) return;
     if (phase === 'catch') {
-      this.effect('catch', 1.0, -0.06);
-      this.effect(this.variant('punch'), 0.34, 0.08, 0.008, 1.22);
+      this.impactWeight(false, 0.65);
+      this.effect('catch', 1.06, -0.06);
+      this.effect(this.variant('punch'), 0.42, 0.08, 0.008, 0.90);
     } else if (phase === 'release') {
-      this.effect('swingHeavy', 1.14, -0.15, 0, 1.04);
-      this.effect('swing', 0.42, 0.18, 0.015, 1.24);
+      this.effect('swingHeavy', 1.15, -0.15, 0, 0.88);
+      this.impactWeight(false, 0.52, 0.08);
     } else {
-      this.impactWeight(true, .85);
-      this.effect('landing', 1.08, 0);
-      this.effect(this.variant('heavy'), 0.56, -0.15, 0.012, 0.86);
-      this.effect(this.variant('wood'), 0.46, 0.2, 0.048, 0.92);
+      this.impactWeight(true, 1.06);
+      this.effect('landing', 1.12, 0);
+      this.effect(this.variant('heavy'), 0.72, -0.15, 0.012, 0.80);
+      this.effect(this.variant('wood'), 0.48, 0.2, 0.042, 0.84);
     }
   }
   playSuper() {
     if (!this.allow('super', 0.18)) return;
-    this.effect('reverse', 0.82, -0.1);
-    this.effect('energy', 1.02, 0.08, 0.05);
-    this.effect(this.variant('heavy'), 0.72, -0.22, 0.07, 0.86);
-    this.effect('crash', 0.36, 0.28, 0.085, 1.06);
+    this.impactWeight(true, 1.06);
+    this.effect('reverse', 0.86, -0.1, 0, 0.92);
+    this.effect('energy', 1.05, 0.08, 0.04, 0.90);
+    this.effect(this.variant('heavy'), 0.88, -0.20, 0.06, 0.80);
+    this.effect('landing', 0.68, 0.14, 0.07, 0.86);
   }
   synthWreck(context,rate,material){
     const glass=material==='glass',frame=material==='frame',tau=2*Math.PI;
-    const modes=glass?[1051,1583,2557,3871]:frame?[62,106,179,278]:[117,223,357,613];
-    return this.makeBuffer(context,rate,frame?1.03:glass?.79:.56,(t,i)=>{
-      // Low chassis flex followed by uneven secondary fractures and damped plate modes.
-      const bend=t+.010*(1-Math.exp(-35*t));
+    const modes=glass?[820,1340,2180,3240]:frame?[46,82,138,225]:[86,162,272,465];
+    return this.makeBuffer(context,rate,frame?1.12:glass?.84:.64,(t,i)=>{
+      // Heavy chassis crush followed by deep plate resonance and structural fractures.
+      const bend=t+.012*(1-Math.exp(-32*t));
       let ring=0;
-      for(let k=0;k<modes.length;k++)ring+=Math.sin(tau*modes[k]*bend)*Math.exp(-t*(6+k*2))/(1+k);
-      const low=Math.sin(tau*((frame?44:58)*t+.85*(1-Math.exp(-30*t))))*Math.exp(-t*(frame?4.8:10));
-      let tear=Math.exp(-t*90);
-      for(const at of [.034,.087,.146,.232])if(t>=at)tear+=Math.exp(-(t-at)*(glass?65:40))*(1-at*2);
+      for(let k=0;k<modes.length;k++)ring+=Math.sin(tau*modes[k]*bend)*Math.exp(-t*(4.8+k*1.8))/(1+k*.85);
+      const low=(Math.sin(tau*((frame?36:48)*t+.95*(1-Math.exp(-26*t))))+.34*Math.sin(tau*(frame?72:96)*t))*Math.exp(-t*(frame?3.8:7.4));
+      let tear=Math.exp(-t*76);
+      for(const at of [.034,.087,.146,.232])if(t>=at)tear+=Math.exp(-(t-at)*(glass?54:34))*(1-at*1.8);
       const grit=this.noise(i,glass?191:frame?199:193)*tear;
-      return Math.tanh(low*(glass?.53:1.35)+ring*.59+grit*(glass?1.1:.8))*.91;
+      return Math.tanh(low*(glass?.76:1.58)+ring*.66+grit*(glass?.95:.78))*.92;
     });
   }
   playWreck(side,stage,fracture,final){
     if(!this.allow('yard-hit',.018))return;
-    const pan=side===0?-.46:.46, rate=.94+this.random()*.12;
-    this.effect('yard-panel',fracture?.63:.82,pan,0,rate);
-    this.effect('impactCrush',fracture?.72:.48,pan*.35,.012,fracture?.86:1.04);
+    const pan=side===0?-.46:.46, rate=.90+this.random()*.10;
+    this.effect('yard-panel',fracture?.74:.94,pan,0,rate);
+    this.effect('impactCrush',fracture?.94:.68,pan*.35,.010,fracture?.84:.96);
     if(fracture){
-      this.effect(stage===2?'yard-glass':'yard-frame',.85,pan,.039,rate);
-      this.effect(this.variant('metal'),.38,-pan,.13,.82);
+      this.effect(stage===2?'yard-glass':'yard-frame',.94,pan,.036,rate);
+      this.effect(this.variant('metal'),.48,-pan,.11,.78);
     }
     if(final){
-      this.effect('yard-frame',1,0,.19,.70);
-      this.effect('yard-glass',.65,-pan,.30,.88);
-      this.effect('landing',.59,pan,.49,.68);
+      this.effect('yard-frame',1.06,0,.18,.68);
+      this.effect('yard-glass',.72,-pan,.28,.84);
+      this.effect('landing',.88,pan,.45,.66);
     }
   }
   playBreak(material = 'wood') {
     if (!this.allow('break', 0.035)) return;
-    this.effect(this.variant(material === 'metal' ? 'metal' : 'wood'), 1.02, -0.08);
-    this.effect(this.variant('heavy'), 0.54, 0.12, 0.01, 0.9);
-    this.effect('landing', 0.38, -0.1, 0.022, 1.06);
+    this.impactWeight(true, 0.86);
+    this.effect(this.variant(material === 'metal' ? 'metal' : 'wood'), 1.06, -0.08, 0, 0.90);
+    this.effect(this.variant('heavy'), 0.68, 0.12, 0.01, 0.84);
+    this.effect('landing', 0.54, -0.1, 0.02, 0.88);
   }
   playPickup(type) {
     if (!this.allow('pickup', 0.08)) return;
     const t = this.ctx.currentTime;
     if (type === 'pipe') {
-      this.effect('metal0', 0.48, -0.1, 0, 1.18);
+      this.impactWeight(false, 0.45);
+      this.effect('metal0', 0.62, -0.1, 0, 0.88);
+    } else {
+      this.effect('catch', 0.34, 0, 0, 0.92);
     }
-    const notes = type === 'food' ? [67, 72, 76] : type === 'pipe' ? [55, 62] : [76, 83, 88];
+    const notes = type === 'food' ? [55, 60, 64] : type === 'pipe' ? [43, 50] : [64, 71, 76];
     for (const [i, n] of notes.entries()) {
-      this.note('keys', n, t + i * 0.055, 0.24, 0.36, i * 0.15 - 0.15, this.seGain, 'effect');
-      this.note('bell', n + 12, t + i * 0.055, 0.2, 0.22, 0.15 - i * 0.15, this.seGain, 'effect');
+      this.note('brass', n, t + i * 0.055, 0.28, 0.34, i * 0.15 - 0.15, this.seGain, 'effect');
+      this.note('keys', n + 12, t + i * 0.055, 0.24, 0.24, 0.15 - i * 0.15, this.seGain, 'effect');
     }
   }
   playCue(type) {
     if (!this.allow('cue-' + type, 0.4)) return;
     const t = this.ctx.currentTime;
     if (type === 'boss') {
-      this.effect('reverse', 0.76);
-      this.effect('energy', 0.82, 0, 0.22);
+      this.impactWeight(true, 0.98);
+      this.effect('landing', 0.78, 0, 0.02, 0.82);
+      this.effect('reverse', 0.82);
+      this.effect('energy', 0.88, 0, 0.22, 0.88);
       for (const [i, n] of [36, 43, 48, 55].entries())
-        this.note('brass', n + 12, t + 0.25, 0.78, 0.32, (i - 1.5) * 0.18, this.seGain, 'effect');
+        this.note('brass', n, t + 0.24, 0.92, 0.38, (i - 1.5) * 0.18, this.seGain, 'effect');
     } else if (type === 'clear' || type === 'extend') {
-      for (const [i, n] of [60, 64, 67, 72, 76].entries()) {
-        this.note('brass', n, t + i * 0.085, 0.4, 0.28, (i - 2) * 0.12, this.seGain, 'effect');
-        this.note('bell', n + 12, t + i * 0.085, 0.32, 0.2, (2 - i) * 0.1, this.seGain, 'effect');
+      this.impactWeight(false, 0.62);
+      for (const [i, n] of [48, 52, 55, 60, 64].entries()) {
+        this.note('brass', n, t + i * 0.085, 0.48, 0.34, (i - 2) * 0.12, this.seGain, 'effect');
+        this.note('keys', n + 12, t + i * 0.085, 0.36, 0.24, (2 - i) * 0.1, this.seGain, 'effect');
+      }
+    } else if (type === 'enraged') {
+      this.impactWeight(true, 0.94);
+      this.effect('reverse', 0.74, 0, 0, 0.96);
+      this.effect('energy', 0.84, 0, 0.12, 0.88);
+      for (const [i, n] of [36, 43, 48].entries())
+        this.note('brass', n, t + 0.1 + i * 0.045, 0.56, 0.36, (i - 1) * 0.16, this.seGain, 'effect');
+    } else if (type === 'go') {
+      for (const [i, n] of [55, 62].entries()) {
+        this.note('brass', n, t + i * 0.065, 0.26, 0.30, i ? 0.18 : -0.18, this.seGain, 'effect');
+        this.note('bell', n + 12, t + i * 0.065, 0.20, 0.18, i ? 0.18 : -0.18, this.seGain, 'effect');
       }
     } else if (type === 'over') {
-      this.effect('heavy2', 0.72, -0.1, 0, 0.78);
-      this.effect('crash', 0.34, 0.15, 0.015, 0.88);
-      for (const [i, n] of [55, 51, 48].entries())
-        this.note('keys', n, t + i * 0.18, 0.52, 0.38, (i - 1) * 0.15, this.seGain, 'effect');
+      this.impactWeight(true, 0.96);
+      this.effect('landing', 0.84, 0, 0, 0.78);
+      this.effect('heavy2', 0.82, -0.1, 0, 0.74);
+      for (const [i, n] of [43, 39, 36].entries())
+        this.note('brass', n, t + i * 0.18, 0.62, 0.40, (i - 1) * 0.15, this.seGain, 'effect');
     } else {
-      this.effect('catch', 0.68);
-      this.effect(this.variant('metal'), 0.42, 0.1, 0.1, 1.08);
-      this.effect('heavy0', 0.68, 0, 0.2, 0.92);
+      this.impactWeight(false, 0.74);
+      this.effect('catch', 0.78, 0, 0, 0.90);
+      this.effect(this.variant('metal'), 0.54, 0.1, 0.09, 0.88);
+      this.effect('heavy0', 0.80, 0, 0.18, 0.84);
     }
   }
   announce(text) {

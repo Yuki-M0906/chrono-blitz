@@ -2,7 +2,7 @@ class Skyhook {
   static stage={title:'SKYHOOK ASCENT',jp:'建設用リフトで高層区画へ',boss:'vesper',bossName:'VESPER / ACID MATRIARCH',music:8,
     areas:[{left:0,right:1280,name:'05 / SKYHOOK ASCENT',jp:'屋外工事用昇降機',waves:[
       [0,20,48],[35,69,86,9],[78,42,57,26],[15,31,63,47,95],['boss']]}]};
-  constructor(){this.height=0;this.acid=[];this.turn=0;}
+  constructor(){this.height=0;this.acid=[];this.turn=0;this.bossBanner=0;}
   static driveBuffers=new WeakMap();
   static driveSound(ctx){
     if(this.driveBuffers.has(ctx))return this.driveBuffers.get(ctx);
@@ -39,11 +39,15 @@ class Skyhook {
   }
   motor(running,audio=sound){
     const ctx=audio.ctx;
-    if(!running||!ctx||!audio.seGain||audio.muted||(!audio.offline&&ctx.state!=='running')){
+    if(!running||!ctx||!audio.seGain||audio.muted||audio.seVol<=0||(!audio.offline&&ctx.state!=='running')){
       if(this.drive){
-        const {source,gain}=this.drive,now=source.context.currentTime;
-        gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(.00001,now,.018);
-        source.stop(now+.09);this.drive=null;
+        const {source,gain}=this.drive;
+        try{
+          const now=source.context.currentTime;
+          gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(.00001,now,.018);
+          source.stop(now+.09);
+        }catch(_){}
+        this.drive=null;
       }
       return;
     }
@@ -63,12 +67,17 @@ class Skyhook {
   }
   spawn(street){
     const wave=street.areaData().waves[street.wave];
+    if(street.wave===1) street.items.push({type:'katana',x:640,y:560,age:0});
+    if(street.wave===2) street.items.push({type:'ramen',x:640,y:568,age:0});
+    if(street.wave===3) street.items.push({type:'overdrive',x:640,y:560,age:0});
+    if(street.wave===4) street.items.push({type:'food',x:420,y:568,age:0});
     wave.forEach((entry,index)=>{
       const boss=entry==='boss',slot=(index*2+street.wave)%5;
       const actor=street.spawnEnemy(boss?'boss':'metro'+entry,boss?880:150+slot*235,486+((index+street.wave)%3)*49);
       if(boss){
         actor.alien=true;actor.label='VESPER MATRIARCH';actor.scale=1.48;
         actor.hp=actor.maxHp=actor.hudHp=2380;actor.value=18000;actor.damage=64;actor.speed=2.35;
+        this.bossBanner=115;
         sound.playBGM(6);sound.playCue('boss');
       }
       actor.pose('DROP');actor.z=610;actor.dropDelay=index*14;actor.invuln=999;actor.vz=-3;actor.facing=actor.x>street.player.x?-1:1;
@@ -76,16 +85,19 @@ class Skyhook {
   }
   descend(street,actor){
     if(actor.dropDelay>0){actor.dropDelay--;return;}
-    actor.z=Math.max(0,actor.z+actor.vz);actor.vz-=.77;
+    actor.z=Math.max(0,actor.z+actor.vz);actor.vz-=.77;actor.vy=-actor.vz;
     if(actor.z===0){
-      actor.vz=0;actor.pose('IDLE');actor.invuln=6;actor.cooldown=actor.alien?55:28;
+      actor.vz=0;actor.vy=0;actor.pose('IDLE');actor.invuln=6;actor.cooldown=actor.alien?55:28;
       street.effects(actor.x,actor.y,'#e5bf85',actor.alien?27:8);
       if(actor.alien){actor.arrivalTick=actor.animTick;street.shake=13;sound.playGrapple('impact');street.announce('VESPER MATRIARCH','#cbed7c');fighterVoice.play('vesper','intro',1,110);}
-      else sound.playHit('light');
+      else sound.playHit('heavy');
     }
   }
   ai(street,actor){
     const hero=street.player,dx=hero.x-actor.x,dy=hero.y-actor.y;
+    if(!actor.enraged&&actor.hp>0&&actor.hp<850){
+      actor.enraged=true;street.announce('VESPER ENRAGED!','#d8ff64');sound.playCue('enraged');
+    }
     if(actor.arrivalTick!=null&&actor.animTick-actor.arrivalTick<39&&actor.state==='IDLE')return;
     if(actor.state==='ALIEN_READY'){
       if(actor.f>=actor.windup){actor.pose('ALIEN_STRIKE');actor.contact=false;sound.playSwing(true);}
@@ -94,14 +106,17 @@ class Skyhook {
     if(actor.state==='ALIEN_STRIKE'){
       const frame=actor.f,dir=actor.facing;
       if(actor.plan==='acid'&&[5,16,27].includes(frame)){
-        const distance=STREET.clamp(actor.aimDistance,120,700),travel=34,launch=168;
-        this.acid.push({x:actor.x+dir*99,y:actor.y,dir,age:0,travel,vx:dir*(distance-99)/travel,dy:(actor.aimY-actor.y)/travel,z:launch,launch,hit:false});
+        const idx=frame===5?-1:frame===16?0:1;
+        const distance=STREET.clamp(actor.aimDistance+idx*42,120,700),travel=34,launch=168;
+        const targetY=STREET.clamp(actor.aimY+idx*18,STREET.top+8,STREET.bottom-8);
+        this.acid.push({x:actor.x+dir*99,y:actor.y,dir,age:0,travel,vx:dir*(distance-99)/travel,dy:(targetY-actor.y)/travel,z:launch,launch,hit:false});
         sound.playFlame('launch');
       }
       if(actor.plan==='ram'&&frame>=5&&frame<=34){
         actor.x=STREET.clamp(actor.x+dir*17,street.backWall+40,street.gate-40);
         if(frame%4===0)street.effects(actor.x-dir*65,actor.y,'#ccaf94',3);
-        if(!actor.contact&&Math.abs(hero.y-actor.y)<37&&Math.abs(hero.x-actor.x)<106&&hero.z<85)
+        const fwd=(hero.x-actor.x)*dir;
+        if(!actor.contact&&Math.abs(hero.y-actor.y)<37&&fwd>=-45&&fwd<=118&&hero.z<85)
           actor.contact=street.hurt(hero,75,dir,true,'alienRam');
       }
       if(actor.plan==='tail'&&frame>=9&&frame<=18&&!actor.contact&&Math.abs(dy)<49&&dx*dir>=-75&&dx*dir<269&&hero.z<82)
@@ -130,10 +145,36 @@ class Skyhook {
         blob.z=blob.launch*(1-t)+180*t*(1-t);
         if(blob.age===blob.travel){street.effects(blob.x,blob.y,'#b4f24c',14);sound.playBreak('metal');}
       }
-      if(!blob.hit&&Math.abs(hero.x-blob.x)<(blob.z?40:54)&&Math.abs(hero.y-blob.y)<25&&blob.z>=hero.z-5&&blob.z<hero.z+135)
+      if(!blob.hit&&Math.abs(hero.x-blob.x)<(blob.z?40:54)&&Math.abs(hero.y-blob.y)<25&&blob.z>=hero.z-5&&blob.z<hero.z+135){
         blob.hit=street.hurt(hero,blob.z?51:24,blob.dir,false,'alienAcid');
+        if(blob.hit)sound.playHit(blob.z?'heavy':'light');
+      }
     }
     this.acid=this.acid.filter(blob=>blob.age<blob.travel+80);
+  }
+  drawAcidBlob(ctx,blob){
+    const air=blob.age<=blob.travel;
+    ctx.save();
+    ctx.globalAlpha=air?1:Math.min(1,(blob.travel+80-blob.age)/20);
+    ctx.fillStyle='#48671b';ctx.beginPath();ctx.ellipse(blob.x,blob.y,air?14:52,air?4:13,0,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.translate(blob.x,blob.y-blob.z);
+    if(air){
+      const t=blob.age/blob.travel,vz=(-blob.launch+180*(1-2*t))/blob.travel;
+      ctx.rotate(Math.atan2(blob.dy-vz,blob.vx));
+      for(let n=3;n>0;n--){
+        ctx.fillStyle=n===1?'#c5ed30':'#78a526';ctx.beginPath();
+        ctx.ellipse(-10-n*7,Math.sin(blob.age*.4+n)*3,9-n*1.6,4-n*.6,0,0,Math.PI*2);ctx.fill();
+      }
+    }
+    const r=air?16:44;
+    const acid=ctx.createRadialGradient(-r*.22,-2,1,0,0,r);
+    acid.addColorStop(0,'#fbffbb');acid.addColorStop(.35,'#e6fa44');acid.addColorStop(.8,'#98ba20');acid.addColorStop(1,'#526514');
+    ctx.fillStyle=acid;ctx.beginPath();ctx.ellipse(0,0,r,air?9:8,0,0,Math.PI*2);ctx.fill();
+    if(!air)for(let n=0;n<4;n++){
+      const age=(blob.age+n*7)%21;ctx.strokeStyle='#d6f250';ctx.lineWidth=1.25;
+      ctx.beginPath();ctx.arc((n-1.5)*13+Math.sin(n*15)*6,-3-age*.39,1+age*.1,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.restore();ctx.restore();
   }
   drawHazards(street,ctx){
     ctx.save();
@@ -143,35 +184,22 @@ class Skyhook {
         ctx.beginPath();ctx.ellipse(actor.x,actor.y,32+actor.z*.048,11,0,0,Math.PI*2);ctx.stroke();
       }
       if(actor.alien&&actor.state==='ALIEN_READY'){
-        const range=actor.plan==='ram'?620:actor.plan==='tail'?269:actor.aimDistance;
-        ctx.fillStyle=actor.plan==='acid'?'rgba(170,235,43,.19)':'rgba(250,137,48,.22)';
-        ctx.fillRect(actor.facing===1?actor.x:actor.x-range,actor.y-27,range,54);
-        STREET.text(ctx,{ram:'BRACE  /  CHARGE',tail:'TAIL SWEEP',acid:'ACID SALVO'}[actor.plan],actor.x,actor.y-309,15,'#fff39f','center','900');
+        if(actor.plan==='acid'){
+          const dist=STREET.clamp(actor.aimDistance,120,700),tx=actor.x+actor.facing*dist,ty=STREET.clamp(actor.aimY,STREET.top+8,STREET.bottom-8);
+          ctx.fillStyle='rgba(170,235,43,.20)';ctx.strokeStyle='rgba(205,250,82,.65)';ctx.lineWidth=2;
+          ctx.beginPath();ctx.ellipse(tx,ty,96,42,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+        }else if(actor.plan==='tail'){
+          const x0=actor.facing===1?actor.x-75:actor.x-269;
+          ctx.fillStyle='rgba(250,137,48,.22)';ctx.fillRect(x0,actor.y-49,344,98);
+        }else{
+          const range=628;
+          ctx.fillStyle='rgba(250,137,48,.22)';ctx.fillRect(actor.facing===1?actor.x-45:actor.x-range+45,actor.y-37,range,74);
+        }
+        STREET.text(ctx,{ram:'BRACE  /  CHARGE',tail:'TAIL SWEEP',acid:'ACID SALVO'}[actor.plan],actor.x,Math.max(218,actor.y-309),15,'#fff39f','center','900');
       }
     }
-    for(const blob of this.acid){
-      const air=blob.age<=blob.travel;
-      ctx.globalAlpha=air?1:Math.min(1,(blob.travel+80-blob.age)/20);
-      ctx.fillStyle='#48671b';ctx.beginPath();ctx.ellipse(blob.x,blob.y,air?14:52,air?4:13,0,0,Math.PI*2);ctx.fill();
-      ctx.save();ctx.translate(blob.x,blob.y-blob.z);
-      if(air){
-        const t=blob.age/blob.travel,vz=(-blob.launch+180*(1-2*t))/blob.travel;
-        ctx.rotate(Math.atan2(blob.dy-vz,blob.vx));
-        for(let n=3;n>0;n--){
-          ctx.fillStyle=n===1?'#c5ed30':'#78a526';ctx.beginPath();
-          ctx.ellipse(-10-n*7,Math.sin(blob.age*.4+n)*3,9-n*1.6,4-n*.6,0,0,Math.PI*2);ctx.fill();
-        }
-      }
-      const r=air?16:44;
-      const acid=ctx.createRadialGradient(-r*.22,-2,1,0,0,r);
-      acid.addColorStop(0,'#fbffbb');acid.addColorStop(.35,'#e6fa44');acid.addColorStop(.8,'#98ba20');acid.addColorStop(1,'#526514');
-      ctx.fillStyle=acid;ctx.beginPath();ctx.ellipse(0,0,r,air?9:8,0,0,Math.PI*2);ctx.fill();
-      if(!air)for(let n=0;n<4;n++){
-        const age=(blob.age+n*7)%21;ctx.strokeStyle='#d6f250';ctx.lineWidth=1.25;
-        ctx.beginPath();ctx.arc((n-1.5)*13+Math.sin(n*15)*6,-3-age*.39,1+age*.1,0,Math.PI*2);ctx.stroke();
-      }
-      ctx.restore();
-    }ctx.restore();
+    for(const blob of this.acid)if(blob.age>blob.travel)this.drawAcidBlob(ctx,blob);
+    ctx.restore();
   }
   // Height at eye level in meters, source band, position, width and parallax. Side-mounted structures
   // extend beyond the shaft; bridges span it. The cage, its floor and the actors share the same camera.
@@ -327,7 +355,7 @@ class Skyhook {
     // Fixed landings pass behind the traveling lift. Keep the skyline open at center.
     if(gantry){
       for(let y=height%232-232;y<445;y+=232){
-        const floor=1+Math.round((height-y)/232);
+        const floor=Math.max(1,1+Math.round((height-y+232)/232));
         for(const [x,span] of [[-18,340],[1018,300]]){
           if(metal)ctx.drawImage(metal,36,427,1460,279,x,y-40,span,45);
           ctx.drawImage(gantry,x,y,span,span*gantry.height/gantry.width);
@@ -442,9 +470,12 @@ class Skyhook {
     const arrival=actor.animTick-actor.arrivalTick;
     switch(actor.state){
       case 'DROP': return actor.z>380?8:actor.z>100?16:17;
-      case 'WALK_F': return [20,21,1,22,23,2,24,0][Math.floor((actor.gait||0)/5)%8];
+      case 'WALK_F': {
+        const step=Math.floor((actor.gait||0)/5)%8;
+        return [20,21,1,22,23,2,24,0][actor.walkBack?(8-step)%8:step];
+      }
       case 'HIT_STAND': return f<4?37:f<10?7:38;
-      case 'GRABBED': return f<8?38:7;
+      case 'GRABBED': return actor.throwFrame===61?37:f<8?38:7;
       case 'HIT_AIR': return actor.hp<=0&&f<11?40:f<5?37:f<12?38:39;
       case 'KNOCKDOWN': case 'DEAD': return f<6?41:10;
       case 'WAKEUP': return f<4?41:f<8?42:f<12?11:19;
@@ -492,7 +523,9 @@ class Skyhook {
       ctx.beginPath();ctx.moveTo(-72,-69);ctx.bezierCurveTo(-17,-37,108,-32,173,-99);ctx.stroke();
       ctx.restore();
     }
-    if(actor.burnTicks>0)ctx.filter='sepia(.85) saturate(2.8)';
+    if(actor.invuln>0&&actor.state!=='DROP'&&Math.floor(actor.animTick/3)%2)ctx.globalAlpha*=.72;
+    if(actor.blueBurnTicks>0){ctx.filter='hue-rotate(175deg) saturate(2.6) brightness(1.15)';ctx.shadowColor='#29d8ff';ctx.shadowBlur=16;}
+    else if(actor.burnTicks>0)ctx.filter='sepia(.85) saturate(2.8)';
     else if(actor.flashTimer>0&&actor.flashTimer%4<2)ctx.filter='brightness(1.45)';
     if(extra){
       const [x,y,w,h,axis,scale]=this.motionFrames[cel-16];

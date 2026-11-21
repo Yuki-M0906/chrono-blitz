@@ -1,10 +1,10 @@
 {
-  "version": "3.22.0",
+  "version": "3.30.0",
   "originalV27AudioAndSceneryUnchanged": true,
   "loaded": {
     "sheets": 6,
     "errors": [],
-    "version": "3.22.0"
+    "version": "3.30.0"
   },
   "checks": {
     "Double tap ArrowRight": true,
@@ -65,42 +65,42 @@
   "heroes": [
     {
       "id": "kagura",
-      "damage": 121,
+      "damage": 123,
       "state": "HIT_AIR",
       "z": 41.5,
       "normalHeavy": 73
     },
     {
       "id": "volt",
-      "damage": 114,
+      "damage": 116,
       "state": "HIT_AIR",
       "z": 41.5,
       "normalHeavy": 69
     },
     {
       "id": "freya",
-      "damage": 121,
+      "damage": 123,
       "state": "HIT_AIR",
       "z": 41.5,
       "normalHeavy": 73
     },
     {
       "id": "titan",
-      "damage": 128,
+      "damage": 131,
       "state": "HIT_AIR",
       "z": 41.5,
       "normalHeavy": 78
     },
     {
       "id": "ayame",
-      "damage": 114,
+      "damage": 116,
       "state": "HIT_AIR",
       "z": 41.5,
       "normalHeavy": 69
     },
     {
       "id": "celine",
-      "damage": 121,
+      "damage": 123,
       "state": "HIT_AIR",
       "z": 41.5,
       "normalHeavy": 73

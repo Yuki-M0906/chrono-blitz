@@ -23,20 +23,20 @@
       "result": "clear",
       "area": 4,
       "kills": 33,
-      "lives": 4,
-      "hp": 526,
-      "ticks": 6421,
-      "score": 33460
+      "lives": 3,
+      "hp": 620,
+      "ticks": 5615,
+      "score": 34017
     },
     {
       "character": "volt",
       "result": "clear",
       "area": 4,
       "kills": 33,
-      "lives": 4,
-      "hp": 117,
-      "ticks": 6477,
-      "score": 33228
+      "lives": 3,
+      "hp": 539,
+      "ticks": 5181,
+      "score": 32422
     },
     {
       "character": "freya",
@@ -44,9 +44,9 @@
       "area": 4,
       "kills": 33,
       "lives": 4,
-      "hp": 314,
-      "ticks": 6373,
-      "score": 33073
+      "hp": 102,
+      "ticks": 5319,
+      "score": 35909
     },
     {
       "character": "titan",
@@ -54,29 +54,29 @@
       "area": 4,
       "kills": 33,
       "lives": 4,
-      "hp": 365,
-      "ticks": 6600,
-      "score": 34966
+      "hp": 178,
+      "ticks": 5065,
+      "score": 35421
     },
     {
       "character": "ayame",
       "result": "clear",
       "area": 4,
       "kills": 33,
-      "lives": 4,
-      "hp": 224,
-      "ticks": 6520,
-      "score": 35363
+      "lives": 3,
+      "hp": 550,
+      "ticks": 5020,
+      "score": 33945
     },
     {
       "character": "celine",
       "result": "clear",
       "area": 4,
       "kills": 33,
-      "lives": 4,
-      "hp": 65,
-      "ticks": 6082,
-      "score": 34554
+      "lives": 3,
+      "hp": 620,
+      "ticks": 5414,
+      "score": 33932
     }
   ],
   "browserErrors": []
