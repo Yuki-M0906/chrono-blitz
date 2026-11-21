@@ -1,0 +1,65 @@
+# 版ごとのバックアップ（v2.5.0 以前は単体で動く 60〜123MB の完全版）。配布物は ai_studio_code.html と data/
+ai_studio_code.v*.backup.html
+
+# VOICEVOX / English 音声生成実行環境。再生成手順は assets/voices/*.md を参照
+tools/voicevox-runtime/
+tools/english-voice-runtime/
+
+# 中間生成物
+assets/voices/generated-*/
+assets/voices/backup-*/
+*.log
+
+# ローカルツール設定
+.claude/
+Thumbs.db
+.DS_Store
+
+# Python のキャッシュ
+tools/__pycache__/
+
+# ---- v3.6.1: 公開対象の整理（[REPO-136]）。どれも手元には残す。ゲームの実行にもビルドにも不要 ----
+# 検証の画面記録・試聴音声（検証スクリプトを実行すれば再生成される。レポートの JSON は管理対象のまま）
+verification/**/*.png
+verification/**/*.wav
+# 現行ビルドが使わない旧版の原画（v2.8.1 のコミット 32b446b までの履歴には含まれる）
+assets/sprites/*.png
+assets/sprites/anime-v3/
+assets/belt/art/anime-v3/
+assets/belt/art/voss-*.png
+assets/belt/art/dash-*.png
+assets/belt/art/actions-v342/*.png
+!assets/belt/art/actions-v342/fire.png
+# 追加台詞の試聴用 WAV（採用版は assets/voices/*.wav）
+assets/voices/cinematic-v*/**/*.wav
+
+# ---- v3.7.2: [REPO-153]。同じ方針で、ビルドが読まない原画を外す（手元には残す） ----
+# v3.6.2 で上昇技の人体が通常原画になり不要になった 4 人分（titan / kagura の旧版は検証 2 本が読むので残す）
+assets/belt/art/actions-v360/ayame.png
+assets/belt/art/actions-v360/celine.png
+assets/belt/art/actions-v360/freya.png
+assets/belt/art/actions-v360/volt.png
+# ステージ 3 の透過処理前の原画と、2026-11-15 の差し替え前の控え
+assets/belt/art/resort-v370/pearl.png
+assets/belt/art/resort-v370/luka-motion.png
+assets/belt/art/resort-v370/misha-motion.png
+backups/v3.7.1-swim-src/
+
+# ---- v3.20.1: [REPO-215]。同じ方針で、ビルドが読まない原画を外す（手元には残す） ----
+# v3.11.0 で作り直す前の地下鉄の背景・列車、透過処理前の観客
+assets/belt/art/metro-v3100/metro-*.png
+assets/belt/art/metro-v3100/subway-train.png
+assets/belt/art/metro-v3101/arena.png
+assets/belt/art/metro-v3101/cab.png
+assets/belt/art/metro-v3101/crowd.png
+# 控えフォルダ内の差し替え前の原画（コードと manifest の控えは管理対象のまま）
+backups/**/*.png
+backups/**/*.jpg
+backups/**/*.wav
+
+# 修正前後の比較アニメーション（検証を実行しても再生成されないが、容量があるので管理対象外）
+verification/**/*.gif
+
+# ---- v3.34.0: [REPO-275]。ビルドが読まない旧版エンジンの写し（engine.v2.7.js など）。手元には残す。
+# 過去の版は Git の履歴と backups/ から取り出せる。検索で古いコードが引っかかるのを避けるため管理から外す。
+assets/**/*.v[0-9]*.js

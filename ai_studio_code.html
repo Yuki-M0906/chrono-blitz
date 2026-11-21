@@ -2,8 +2,55 @@
 <!--
 ================================================================================
   CHRONO BLITZ: ARCADE COLLECTION - 技術仕様書 兼 開発引き継ぎドキュメント
-  Version: 3.33.0 (Loading and Drawing Cost: Per-Stage Pictures, Cached Metro Cells, Split Packs)
+  Version: 3.34.0 (Housekeeping: Tests for the v3.25-v3.29 Features, Remembered Volumes, Best-Score Saving, Docs)
 ================================================================================
+
+【v3.34.0 更新・引き継ぎ / 2026-11-21】
+  依頼内容: v3.29.0 の監査の F 群（管理）。遊び心地・絵・音は変えていない。
+  復元    : backups/v3.33.0/（変更前）。変更後は backups/v3.34.0/。
+  コミット: v3.31.0 / v3.32.0 / v3.33.0 を版ごとの控えから 3 つのコミットに分けた（abc78f6 / 51a49a8 / 0baa211）。
+            push はしていない。公開の前に、人の手での通しプレイと、悲鳴の規約 2 点（[VOICE-267]）の判断が必要。
+            v3.29.1 以降の一連の変更は自動検査だけで確かめており、人が通して遊んだ確認は一度も無い。
+
+  [TEST-274] v3.25〜v3.29 で足した機能の検査（F3）
+    追加   : tools/verify-features-v3340.cjs（550 項目、verification/features-v3340/report.json）。検査は全 34 本。
+             ・ステージ 1〜4 の箱すべて: 絵が出る、壊すと決められた中身が出る、得点、オイル缶の爆発（敵だけ燃える）。
+             ・アイテム 12 種: 回復量（36 % / 58 % / 全快 / 22 %）、得点（1200 / 3500）、オーバードライブ（10 秒、+35 %）、
+               武器 5 種の装備と回数、全種の絵。体力が満タンのとき食料は拾わない。
+             ・武器: 歩いて自動装備、被弾で失う、6 人 × 5 武器の携行 4 姿勢と攻撃 3 コマの絵が欠けていない。
+             ・掴みからの左右の投げ分け、1UP の 4 段階と上限 9、コンボ評価の境目、物語 5 章の文と無線の長さ。
+             ・[PERF-277] [UX-276] [A11Y-278] の確認。
+
+  [REPO-275] ビルドが読まない旧版の写しを管理から外す（F2）
+    修正   : assets/**/ の engine.v*.js / art.v*.js / renderer.v*.js、計 18 個（0.6 MB）を git rm --cached し、
+             .gitignore に追加。手元のファイルは消していない。過去の版は Git の履歴と backups/ にある。
+             backups/ は今までどおり管理対象（版ごとに控えを作る決まりのため）。
+
+  [UX-276] 音量と消音を覚える（F6）
+    症状   : BGM・効果音・声の音量と消音が、ページを開き直すと既定値に戻った。
+    修正   : AudioPrefs（HTML の直書き部、音量つまみの配線の直前）。つまみと消音ボタンの操作のたびに
+             localStorage の chrono_blitz_audio へ {bgm, se, voice, muted} を保存し、起動時に読み戻す。
+             読めない値・範囲外の値は無視して既定値のままにする。
+    検証   : verify-features-v3340 F6（保存、次回の復元、消音の復元、壊れた値 4 通り）。
+
+  [PERF-277] 最高得点の保存の頻度（F5）
+    症状   : 得点が入るたびに localStorage へ書いていた（連打で 1 秒に何度も）。
+    修正   : 得点時はメモリ上の値だけ更新し、NeonUprising.saveBest() で書く。呼ぶのはステージクリア、
+             ゲームオーバー、ボーナス面の PERFECT、ポーズ、ゲーム選択へ戻るとき、ウィンドウが裏に回ったとき。
+    検証   : F5（50 回得点しても書き込み 0 回、ポーズ・ゲームオーバー・退出で 1 回ずつ、変化が無ければ書かない）。
+    注意   : タブを閉じるだけの場合は、直前のポーズかウィンドウの切り替えで保存される。どちらも経ずに
+             プロセスが落ちた場合、そのプレイの最高得点は残らない。
+
+  [A11Y-278] 音量つまみの名前（F7）
+    修正   : bgmVol に「BGM 音量」、seVol に「効果音の音量」の aria-label を付けた（voiceVol は付いていた）。
+
+  [DOC-279] 説明を現状に合わせる（F4）
+    修正   : README の操作表に、降下キック・固有 EX 技・急降下・スライディング・武器・スキップを追加。
+             絵の枚数・検査の本数・パック数を実物から数え直した。ゲーム内の操作一覧（H キー）は、v3.30〜v3.31 で
+             変わった点（武器のダウンは 3 発目、緊急技の条件、降下キックの待ち時間と同時押し、ボス登場のスキップ、
+             スライディングでくぐれること）を直した。
+    見送り : 検査結果の記録（verification/**/report.json）は今までどおり管理対象のまま（F8）。中身は合格した項目の
+             一覧で、版数と日時だけでなく検査内容の変化も残るため。検査を流すたびに変更一覧に出るのは変わらない。
 
 【v3.33.0 更新・引き継ぎ / 2026-11-21】
   依頼内容: v3.29.0 の監査の E 群（読み込みと性能）5 項目。まず実測し、直したあと同じ条件で測り直す。
@@ -3851,8 +3898,8 @@ node --check: OK（メイン script を切り出して検査）。ビルドは 2
     <button class="btn" id="btnHelp">技表・操作一覧 (H)</button>
     <button class="btn" id="btnMenu">ゲーム選択へ</button>
     <button class="btn" id="btnMute">🔊 音声 ON</button>
-    <div class="vol"><span>BGM</span><input type="range" id="bgmVol" min="0" max="100" value="65"></div>
-    <div class="vol"><span>SE</span><input type="range" id="seVol" min="0" max="100" value="85"></div>
+    <div class="vol"><span>BGM</span><input type="range" id="bgmVol" aria-label="BGM 音量" min="0" max="100" value="65"></div>
+    <div class="vol"><span>SE</span><input type="range" id="seVol" aria-label="効果音の音量" min="0" max="100" value="85"></div>
     <div class="vol"><span>VOICE</span><input type="range" id="voiceVol" aria-label="キャラクターボイス音量" min="0" max="100" value="85"></div>
   </div>
 
@@ -3866,16 +3913,16 @@ node --check: OK（メイン script を切り出して検査）。ビルドは 2
         <div class="card" id="streetHelp" style="grid-column:1/-1;border-color:#dca46b;">
           <h3>NEON UPRISING — ベルトスクロールアクション / 1人用</h3>
           <div class="row"><span>移動（上下は奥行き）</span><span>WASD / 矢印キー</span></div>
-          <div class="row"><span>ダッシュ / 炎ダッシュ / スライディング</span><span>前方向を2回（→→ / ←← / D D / A A）保持で走る。走行中 J / Z で炎ダッシュ攻撃（炎上＋確定ダウン）、I で高速スライディング</span></div>
-          <div class="row"><span>★ 蒼焔降下キック</span><span>ダッシュ中にジャンプ（K / X / Space）→ 空中で J / Z。青い炎を纏って急降下し、敵に多段ヒット＋青炎燃焼＋大ダメージ＆確定ダウン！</span></div>
+          <div class="row"><span>ダッシュ / 炎ダッシュ / スライディング</span><span>前方向を2回（→→ / ←← / D D / A A）保持で走る。走行中 J / Z で炎ダッシュ攻撃（炎上＋確定ダウン）、I で高速スライディング（ボスの突進や飛び道具をくぐれる）</span></div>
+          <div class="row"><span>★ 蒼焔降下キック</span><span>ダッシュ中にジャンプ（K / X / Space）→ 空中で J / Z（K と J の同時押しでも可）。青い炎を纏って急降下し、敵に多段ヒット＋青炎燃焼＋大ダメージ＆確定ダウン！ 着地後 約1.2秒は次を出せない（右上の DIVE ゲージ）</span></div>
           <div class="row"><span>★ キャラ固有EX技</span><span>U / V（HP消費なし・約1.5秒リキャスト）。KAGURA:紅蓮波 / VOLT:電光突進 / FREYA:3連氷柱 / TITAN:地震 / AYAME:双月扇 / CELINE:薔薇流血突進</span></div>
           <div class="row"><span>連続攻撃 / 急降下スタンプ</span><span>J / Z。パンチ → ボディブロー → アッパー（命中で続く）。空中で ↓ + J / Z で急降下スタンプ衝撃波</span></div>
           <div class="row"><span>チェーン投げ（方向選択可）</span><span>↓（S）＋ ←/→ を入れたまま3発目 → 選んだ方向へ自動で投げる。投げた敵は他の敵にも命中</span></div>
           <div class="row"><span>掴み / 追撃 / 左右投げ選択</span><span>敵へ接近して掴む（ボスも接近・予備動作前半で掴み可能）→ J で追撃（2回→3回目強打）/ ←・→ キー＋J または I で左右へ自由に投げる</span></div>
-          <div class="row"><span>3段上昇技 / 緊急回転攻撃</span><span>↓→↑（S→W）で3段上昇技（ボス吹き飛ばし）。L / C（または攻撃＋ジャンプ）で緊急回転攻撃（命中時HP7.5%消費）</span></div>
+          <div class="row"><span>3段上昇技 / 緊急回転攻撃</span><span>↓→↑（S→W）で3段上昇技（ボス吹き飛ばし）。L / C（または攻撃＋ジャンプ）で緊急回転攻撃（命中時HP7.5%消費。体力がそれ以下だと出せない）</span></div>
           <div class="row"><span>大型コンテナ6種・アイテム12種</span><span>木箱・ドラム缶・爆発オイルドラム缶（周囲の敵を爆破炎上！）・武器ロッカー・自販機・金庫を破壊 → 回復4種（食料/ラーメン/ステーキ/エナジー）・得点＆強化3種（現金/金塊/OVERDRIVE）・武器5種が出現</span></div>
-          <div class="row"><span>武器自動装備・刃物流血・被弾消失</span><span>鉄パイプ / 釘バット / コンバットナイフ / ネオン刀 / バールは近づくと自動装備＆専用攻撃へ変化。刃物（ナイフ・刀）は軽い流血演出＋確定ダウン！武器装備中に被弾すると武器はふっとんで失われる</span></div>
-          <div class="row"><span>進行 / 残機 / 物語</span><span>5章立て「クロノ・シンジケート」作戦（ステージ開始ブリーフィングは Enter/Space でスキップ可）。残機3、20,000 / 80,000 / 160,000 / 250,000点で1UP</span></div>
+          <div class="row"><span>武器自動装備・刃物流血・被弾消失</span><span>鉄パイプ / 釘バット / コンバットナイフ / ネオン刀 / バールは近づくと自動装備＆専用攻撃へ変化。どの武器も連続攻撃の3発目でダウン（刃物は軽い流血演出、刀は3発目が強力）。別の武器に持ち替えると元の武器は足元に残る。武器装備中に被弾すると武器はふっとんで失われる</span></div>
+          <div class="row"><span>進行 / 残機 / 物語</span><span>5章立て「クロノ・シンジケート」作戦（ステージ開始ブリーフィングとボスの登場場面は Enter/Space でスキップ可）。残機3、20,000 / 80,000 / 160,000 / 250,000点で1UP</span></div>
           <div class="row"><span>ステージ</span><span>1 BLACK VEIN（IRON VOSS）→ 2 INFERNAL WORKS（FURNACE MAW）→ 3 AZURE MIRAGE（双子ルカとミーシャ）→ 4 DEADLINE EXPRESS（IRON SHOGUN）→ ボーナス BREAKER YARD → 5 SKYHOOK ASCENT（VESPER MATRIARCH）</span></div>
           <div class="row"><span>ボーナス BREAKER YARD</span><span>制限時間・敵なし。車の左右の端から車へ向かって攻撃し、両側を壊すと PERFECT</span></div>
           <div class="row"><span>開始ステージ選択 / 中断</span><span>ゲーム選択画面右下「ベルト開始：STAGE n」で任意ステージから開始可能。ESC: ポーズ、Q: ゲーム選択へ戻る</span></div>
@@ -10119,7 +10166,7 @@ class BreakerYard {
         const x=this.finish===7?531:746;
         this.scatter(x,493,26,'#ffc47b');this.blasts.push({x,y:487,age:0,size:119});street.shake=9;
       }
-      if(this.finish===22){StreetPrep.prepare(4);street.result='perfect';hero.pose('VICTORY');hero.z=0;hero.vz=0;hero.speak('win',100);sound.playBGM(7);sound.playCue('clear');}
+      if(this.finish===22){StreetPrep.prepare(4);street.result='perfect';street.saveBest();hero.pose('VICTORY');hero.z=0;hero.vz=0;hero.speak('win',100);sound.playBGM(7);sound.playCue('clear');}
       if(this.finish>82&&STREET.press('Enter','Space','KeyJ','KeyZ'))street.owner.startStreet(street.character,4,street);
       return;
     }
@@ -10947,7 +10994,7 @@ class Skyhook {
 // Coordinates: x = street distance, y = floor depth, z = height above that floor.
 // Fixed 60 Hz simulation. Draw methods must not change simulation or consume random values.
 const STREET = {
-  version: '3.33.0',
+  version: '3.34.0',
   risingInput: { window: 14, buffer: 6 },
   // v3.31.0 presentation constants.
   introFrames: 360, // story briefing before a stage (was 150: too short to read); Enter / Space skips it after 25 frames
@@ -12357,10 +12404,8 @@ class NeonUprising {
   }
   addScore(n) {
     this.score += n;
-    if (this.score > this.bestScore) {
-      this.bestScore = this.score;
-      try { localStorage.setItem('neon_uprising_best', String(this.bestScore)); } catch (_) {}
-    }
+    // v3.34.0 Kept in memory here; written by saveBest() (it used to be written on every single point).
+    if (this.score > this.bestScore) { this.bestScore = this.score; this.bestDirty = true; }
     const tiers = [20000, 80000, 160000, 250000];
     if (this.extended && this.extendTier === 0) this.extendTier = 1;
     while (this.extendTier < tiers.length && this.score >= tiers[this.extendTier]) {
@@ -12370,6 +12415,14 @@ class NeonUprising {
       this.announce('1UP!', '#78e8bd');
       sound.playCue('extend');
     }
+  }
+  // v3.34.0 Writes the best score when it changed: at stage clear, game over, perfect bonus, pause, leaving the
+  // stage and when the window loses focus.
+  saveBest() {
+    if (!this.bestDirty) return false;
+    this.bestDirty = false;
+    try { localStorage.setItem('neon_uprising_best', String(this.bestScore)); } catch (_) {}
+    return true;
   }
   nextExtendScore() {
     const tiers = [20000, 80000, 160000, 250000];
@@ -14032,6 +14085,7 @@ class NeonUprising {
     this.finale = null;
     this.result = clear ? 'clear' : 'over';
     this.resultTick = 0;
+    this.saveBest();
     fighterVoice.stopAll();
     if (clear) {
       this.addScore(this.lives * 1000 + Math.ceil(this.timer / 60) * 10);
@@ -14849,6 +14903,7 @@ const classicUpdate = Game.prototype.update,
   classicDraw = Game.prototype.draw,
   classicPause = Game.prototype.togglePause;
 Game.prototype.openHub = function () {
+  this.street?.saveBest();
   this.street?.lift?.motor(false);
   ThrowMotion.cancel(this);
   if (this.street) this.street.breakGrab();
@@ -14931,6 +14986,7 @@ Game.prototype.togglePause = function () {
     this.paused = !this.paused;
     this.street.resetDashTap();
     if (this.paused) {
+      this.street.saveBest();
       this.street.lift?.motor(false);
       MetroCrowd.stop();
       MetroAmbience.stop();
@@ -15134,6 +15190,7 @@ Game.prototype.draw = function () {
 };
 // Avoid stuck movement on tab switch. Pause active runs until the player explicitly resumes.
 window.addEventListener('blur', () => {
+  game.street?.saveBest();
   game.street?.lift?.motor(false);
   MetroCrowd.stop();
   MetroAmbience.stop();
@@ -15212,24 +15269,55 @@ function wireButton(id, handler) {
 wireButton('btnHelp', () => toggleModal());
 wireButton('btnClose', () => toggleModal(false));
 wireButton('btnMenu', () => game.openHub());
+// v3.34.0 [UX-276] The three volumes and the mute switch are remembered in this browser (they used to return to the
+// defaults on every visit). One JSON value; anything unreadable or out of range is ignored.
+const AudioPrefs = {
+  key: 'chrono_blitz_audio',
+  save() {
+    try {
+      localStorage.setItem(this.key, JSON.stringify({ bgm: Math.round(sound.bgmVol * 100), se: Math.round(sound.seVol * 100),
+        voice: Math.round(fighterVoice.volume * 100), muted: !!sound.muted }));
+    } catch (_) {}
+  },
+  load() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(this.key) || 'null'); } catch (_) {}
+    if (!saved || typeof saved !== 'object') return false;
+    const level = (v) => (Number.isFinite(v) && v >= 0 && v <= 100 ? Math.round(v) : null);
+    const bgm = level(saved.bgm), se = level(saved.se), voice = level(saved.voice);
+    if (bgm !== null) { sound.bgmVol = bgm / 100; document.getElementById('bgmVol').value = bgm; }
+    if (se !== null) { sound.seVol = se / 100; document.getElementById('seVol').value = se; }
+    if (voice !== null) { fighterVoice.volume = voice / 100; document.getElementById('voiceVol').value = voice; }
+    sound.muted = saved.muted === true;
+    document.getElementById('btnMute').textContent = sound.muted ? '🔇 音声 OFF' : '🔊 音声 ON';
+    sound.updateVol();
+    fighterVoice.updateVolume();
+    return true;
+  }
+};
 wireButton('btnMute', () => {
   sound.muted = !sound.muted;
   sound.updateVol();
   if (sound.muted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
   document.getElementById('btnMute').textContent = sound.muted ? '🔇 音声 OFF' : '🔊 音声 ON';
+  AudioPrefs.save();
 });
 document.getElementById('bgmVol').addEventListener('input', (e) => {
   sound.bgmVol = e.target.value / 100;
   sound.updateVol();
+  AudioPrefs.save();
 });
 document.getElementById('seVol').addEventListener('input', (e) => {
   sound.seVol = e.target.value / 100;
   sound.updateVol();
+  AudioPrefs.save();
 });
 document.getElementById('voiceVol').addEventListener('input', (e) => {
   fighterVoice.volume = e.target.value / 100;
   fighterVoice.updateVolume();
+  AudioPrefs.save();
 });
+AudioPrefs.load();
 
 // 固定タイムステップ: 更新は常に 60Hz、描画はモニターのリフレッシュレートに追従
 const STEP_MS = 1000 / 60;

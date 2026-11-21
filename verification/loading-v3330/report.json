@@ -1,5 +1,5 @@
 {
-  "version": "3.33.0",
+  "version": "3.34.0",
   "checks": [
     "E5 every pack is 45 MB or less (31.1 MB largest)",
     "E5 the page loads all 21 packs",

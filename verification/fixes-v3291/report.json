@@ -1,5 +1,5 @@
 {
-  "version": "3.33.0",
+  "version": "3.34.0",
   "checks": [
     "A1 camera followed the hero to the right",
     "A1 camera does not scroll back",

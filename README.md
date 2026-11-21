@@ -4,7 +4,9 @@ Browser-only arcade collection (one small HTML file plus a `data/` folder of ass
 
 **▶ Play the demo / デモをプレイ:** https://yuki-m0906.github.io/chrono-blitz/
 
-Current version: **v3.33.0** / 現在のバージョン: **v3.33.0**
+Current version: **v3.34.0** / 現在のバージョン: **v3.34.0**
+
+> v3.34.0: 管理まわりの整理。v3.25〜v3.29 で足した機能（箱 6 種、アイテム 12 種、武器、1UP、コンボ評価、物語）の検査 `tools/verify-features-v3340.cjs`（550 項目）を追加／音量と消音の設定をブラウザに保存／最高得点の保存をクリア・ゲームオーバー・ポーズ時だけに／BGM・効果音の音量つまみに読み上げ用の名前を追加／操作表と数字を現状に合わせて更新／ビルドが読まない旧版エンジンの写しをリポジトリから除外。
 
 > v3.33.0: 読み込みと描画の負荷を見直し。ステージごとの絵はそのステージに入るときに作る（起動直後の canvas 合計 2167 MB → 1236 MB。計算値）／メニューからの開始は絵がそろうまで「準備中」を表示／ステージ 4・5 の色替えした敵はコマ単位で保存して描く（ステージ 4 ホームの 1 フレームが約 3.7 倍速い）／配布パックを 18 → 21 個に分割（最大 31 MB、ビルド時に 45 MB 上限を検査）。起動から操作できるまでの約 10 秒は配布形式に由来し、今回は変わらない。検査 `tools/verify-loading-v3330.cjs` を追加。
 
@@ -124,10 +126,14 @@ v2.5.0: NEON UPRISING の全 5 区画を描き下ろし背景へ刷新。木箱�
 | | 1P (OVERDRIVE) | NEON UPRISING |
 |---|---|---|
 | Move | `W` `A` `S` `D` (or arrows) | `W` `A` `S` `D` (up/down = depth) |
-| Dash / Dash attack | Forward twice / Back twice | `→→` / `←←` / `D D` / `A A`, hold the second press to run; `J` / `Z` while running to attack |
-| Light / Heavy | `J` / `K` | `J` chain attack (punch → body → upper) and pick up; hold `S` on the 3rd hit to throw |
-| Special / Super | `L` / `U` | `L` emergency attack; `S` → `W` (↓ → ↑) three-hit rising attack |
-| Throw / Burst | `I` / `O` | `I` throw, `K` jump |
+| Dash / Dash attack | Forward twice / Back twice | `→→` / `←←` / `D D` / `A A`, hold the second press to run; `J` / `Z` while running: flame dash attack; `I` while running: slide (passes under charges and projectiles) |
+| Light / Heavy | `J` / `K` | `J` / `Z` chain attack (punch → body → upper) and pick up; hold `S` on the 3rd hit to throw (add `A` / `D` to choose the side) |
+| Jump / air | — | `K` / `X` / `Space` jump; `J` in the air: jump kick; `S` + `J` in the air: stomp |
+| Blue Flame Dive Kick | — | Run, then `K` and `J` (one after the other or together). About 1.2 s before the next one |
+| Special / Super | `L` / `U` | `U` / `V` hero EX move (no life cost, short recovery); `S` → `W` (↓ → ↑) three-hit rising attack; `L` / `C` emergency burst (costs 7.5 % life when it hits, needs that much left) |
+| Throw / Burst | `I` / `O` | Walk into an enemy to grab: `J` knee (third one finishes), `A` / `D` + `J` or `I` throws to that side, `K` lets go |
+| Weapons | — | Walk over one to equip it (steel pipe, spiked bat, knife, neon katana, crowbar). The third hit of the chain knocks down; a hit taken knocks the weapon away |
+| Skip | — | `Enter` / `Space` skips the stage briefing and, after one second, a boss entrance |
 | 2P | Arrows + `N` `M` `,` `.` `/` `;` | — |
 | Common | `H` command list, `ESC` pause, `Q` (while paused) back | |
 | Start stage | — | Button at the bottom right of the game select screen ("ベルト開始：STAGE n"), then pick a hero |
@@ -136,7 +142,7 @@ v2.5.0: NEON UPRISING の全 5 区画を描き下ろし背景へ刷新。木箱�
 
 - HTML5 Canvas 2D, fixed 60 Hz simulation, 1280×720 logical resolution, deterministic rendering (drawing never consumes the combat RNG).
 - Web Audio API: 9 original tracks (8 orchestral / cathedral pieces and the stage 5 theme) and all sound effects are synthesized locally from 42 base PCM buffers + 131 multi-sampled acoustic instrument and orchestral percussion buffers with a 2.25s stereo symphony hall convolver; no external audio files.
-- 432 shared contemporary anime poses (18 atlases), 72 IRON VOSS poses (3), 144 dash poses (6), a 24-cell rising-attack effect atlas, 96 FURNACE MAW poses (4) with a 12-cell flame, a 24-cell fire atlas, 4 versus backgrounds, 15 street / factory / resort backgrounds, 3 resort enemy atlases, 4 twin-boss atlases (96 poses), a resort decor atlas and an 8-cell prop/item atlas stored as data URIs (62 PNGs total).
+- 432 shared contemporary anime poses (18 atlases), 72 IRON VOSS poses (3), 144 dash poses (6), a 24-cell rising-attack effect atlas, 96 FURNACE MAW poses (4) with a 12-cell flame, a 24-cell fire atlas, 4 versus backgrounds, 15 street / factory / resort backgrounds, 3 resort enemy atlases, 4 twin-boss atlases (96 poses), a resort decor atlas and an 8-cell prop/item atlas stored as data URIs. Added since: walk / run sheets for the six heroes and eight enemies, subway and arena art, weapon attack and weapon carrying sheets (6 heroes × 5 weapons), containers and items. In total 24 hero sheets, 4 versus backgrounds and 91 belt-game images, in 21 packs.
 - Character voices: 155 clips. 7 Japanese KO screams for ordinary enemies synthesized locally with VOICEVOX (see credits), 142 English lines (22 per fighter including a finishing line; intro / defeat for VOSS and MAW; intro / combo / defeat for each twin) synthesized locally with the open-source Kokoro-82M model and post-processed, plus 6 creature sounds for VESPER synthesized from scratch (see credits).
 - No server, no network requests, no installation. Open `ai_studio_code.html` directly (with `data/` beside it).
 
@@ -152,12 +158,12 @@ assets/                 editable sources that get embedded by the build
   voices/               WAV clips, engine.js, manifests, CREDITS.md
   audio/                SoundEngine source (engine.js) + README
   belt/                 NEON UPRISING source (engine.js), visual layer (art.js), art/ PNGs + manifest/prompts, README
-tools/                  build-sprites.mjs (re-embeds assets), verify-*.cjs (Playwright tests), voice generation scripts
+tools/                  build-sprites.mjs (re-embeds assets), 34 verify-*.cjs (Playwright tests), voice generation scripts
 verification/           latest test reports (JSON). Screenshots and audio previews are generated locally by the tests and not committed
 backups/                pre-change copies of edited sources for recent versions (two tests read them)
 ```
 
-Not committed (kept only on the author's machine, see `.gitignore`): test screenshots, superseded artwork that the build no longer reads (pixel-art atlases, `anime-v3`), and per-version full HTML backups. Three tests compare against such local files and skip or fail on a fresh clone: `verify-sprites` (v1.6.0 baseline), `verify-voice-update` (older voice sets) and part of `verify-anime`.
+Not committed (kept only on the author's machine, see `.gitignore`): test screenshots, old copies of the engines (`engine.v2.7.js` and the like; use the Git history), superseded artwork that the build no longer reads (pixel-art atlases, `anime-v3`), and per-version full HTML backups. Three tests compare against such local files and skip or fail on a fresh clone: `verify-sprites` (v1.6.0 baseline), `verify-voice-update` (older voice sets) and part of `verify-anime`.
 
 Build: `node tools/build-sprites.mjs` re-embeds everything between the `SPRITE_ASSETS` / `AUDIO_ENGINE` / `BELT_ENGINE` markers. Never edit inside the markers by hand.
 Tests: `node tools/verify-*.cjs` (needs Playwright and Chrome; see `assets/belt/README.md`).

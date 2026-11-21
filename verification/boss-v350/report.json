@@ -155,11 +155,11 @@
   "voiceDurations": {
     "kagura-finish": 2.367687074829932,
     "volt-finish": 2.1817460317460315,
-    "titan-finish": 3.273106575963719,
     "freya-finish": 2.0812471655328797,
+    "titan-finish": 3.273106575963719,
     "ayame-finish": 2.470748299319728,
-    "celine-finish": 2.5543990929705216,
     "voss-defeat": 3.681315192743764,
+    "celine-finish": 2.5543990929705216,
     "voss-intro": 4.353287981859411
   }
 }

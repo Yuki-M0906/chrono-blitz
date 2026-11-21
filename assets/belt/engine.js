@@ -2,7 +2,7 @@
 // Coordinates: x = street distance, y = floor depth, z = height above that floor.
 // Fixed 60 Hz simulation. Draw methods must not change simulation or consume random values.
 const STREET = {
-  version: '3.33.0',
+  version: '3.34.0',
   risingInput: { window: 14, buffer: 6 },
   // v3.31.0 presentation constants.
   introFrames: 360, // story briefing before a stage (was 150: too short to read); Enter / Space skips it after 25 frames
@@ -1412,10 +1412,8 @@ class NeonUprising {
   }
   addScore(n) {
     this.score += n;
-    if (this.score > this.bestScore) {
-      this.bestScore = this.score;
-      try { localStorage.setItem('neon_uprising_best', String(this.bestScore)); } catch (_) {}
-    }
+    // v3.34.0 Kept in memory here; written by saveBest() (it used to be written on every single point).
+    if (this.score > this.bestScore) { this.bestScore = this.score; this.bestDirty = true; }
     const tiers = [20000, 80000, 160000, 250000];
     if (this.extended && this.extendTier === 0) this.extendTier = 1;
     while (this.extendTier < tiers.length && this.score >= tiers[this.extendTier]) {
@@ -1425,6 +1423,14 @@ class NeonUprising {
       this.announce('1UP!', '#78e8bd');
       sound.playCue('extend');
     }
+  }
+  // v3.34.0 Writes the best score when it changed: at stage clear, game over, perfect bonus, pause, leaving the
+  // stage and when the window loses focus.
+  saveBest() {
+    if (!this.bestDirty) return false;
+    this.bestDirty = false;
+    try { localStorage.setItem('neon_uprising_best', String(this.bestScore)); } catch (_) {}
+    return true;
   }
   nextExtendScore() {
     const tiers = [20000, 80000, 160000, 250000];
@@ -3087,6 +3093,7 @@ class NeonUprising {
     this.finale = null;
     this.result = clear ? 'clear' : 'over';
     this.resultTick = 0;
+    this.saveBest();
     fighterVoice.stopAll();
     if (clear) {
       this.addScore(this.lives * 1000 + Math.ceil(this.timer / 60) * 10);
@@ -3904,6 +3911,7 @@ const classicUpdate = Game.prototype.update,
   classicDraw = Game.prototype.draw,
   classicPause = Game.prototype.togglePause;
 Game.prototype.openHub = function () {
+  this.street?.saveBest();
   this.street?.lift?.motor(false);
   ThrowMotion.cancel(this);
   if (this.street) this.street.breakGrab();
@@ -3986,6 +3994,7 @@ Game.prototype.togglePause = function () {
     this.paused = !this.paused;
     this.street.resetDashTap();
     if (this.paused) {
+      this.street.saveBest();
       this.street.lift?.motor(false);
       MetroCrowd.stop();
       MetroAmbience.stop();
@@ -4189,6 +4198,7 @@ Game.prototype.draw = function () {
 };
 // Avoid stuck movement on tab switch. Pause active runs until the player explicitly resumes.
 window.addEventListener('blur', () => {
+  game.street?.saveBest();
   game.street?.lift?.motor(false);
   MetroCrowd.stop();
   MetroAmbience.stop();

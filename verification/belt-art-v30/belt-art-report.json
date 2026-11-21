@@ -1,5 +1,5 @@
 {
-  "version": "3.33.0",
+  "version": "3.34.0",
   "loaded": {
     "images": 91,
     "districts": 5,
@@ -230,7 +230,7 @@
     "randomCalls": 0,
     "fallback": true,
     "bossStates": true,
-    "meanRenderMs": 0.6641666670640309
+    "meanRenderMs": 1.0324999998013178
   },
   "browserErrors": []
 }

@@ -1,7 +1,7 @@
 {
-  "version": "3.33.0",
+  "version": "3.34.0",
   "distribution": {
-    "htmlBytes": 983651,
+    "htmlBytes": 991657,
     "packs": [
       {
         "name": "sprites-kagura",
@@ -118,7 +118,7 @@
     "sprites": null,
     "belt": 91,
     "beltErrors": [],
-    "inline": 534263
+    "inline": 536251
   },
   "checks": {
     "Punch connects near the edge of the wider lane": true,

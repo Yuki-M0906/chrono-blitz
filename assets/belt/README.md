@@ -1,4 +1,13 @@
-# NEON UPRISING — Stage 1〜5 ＋ Bonus / v3.33.0
+# NEON UPRISING — Stage 1〜5 ＋ Bonus / v3.34.0
+
+## v3.34.0 管理まわり
+
+詳細は `ai_studio_code.html` 冒頭の [TEST-274]〜[DOC-279]。
+
+- 検査 `tools/verify-features-v3340.cjs`: 箱・アイテム・武器・投げの向き・1UP・コンボ評価・物語、最高得点の保存、音量の記憶。
+- 最高得点は `NeonUprising.saveBest()` で保存（クリア・ゲームオーバー・ポーズ・退出・ウィンドウが裏に回ったとき）。
+- 音量と消音は `AudioPrefs`（HTML の直書き部）が `chrono_blitz_audio` に保存。
+- 旧版の写し（`engine.v2.7.js` など）は Git の管理から外した。手元のファイルはそのまま。
 
 ## v3.33.0 読み込みと描画の負荷
 

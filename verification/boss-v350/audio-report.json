@@ -136,13 +136,13 @@
         "key": "volt-finish",
         "accepted": true,
         "active": "volt-finish",
-        "signal": 0.3897179663181305
+        "signal": 0.5003072023391724
       },
       {
         "key": "freya-finish",
         "accepted": true,
         "active": "freya-finish",
-        "signal": 0.3520733714103699
+        "signal": 0.3521459102630615
       },
       {
         "key": "titan-finish",
@@ -154,7 +154,7 @@
         "key": "ayame-finish",
         "accepted": true,
         "active": "ayame-finish",
-        "signal": 0.2600696384906769
+        "signal": 0.0677468329668045
       },
       {
         "key": "celine-finish",

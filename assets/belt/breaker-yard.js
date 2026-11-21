@@ -82,7 +82,7 @@ class BreakerYard {
         const x=this.finish===7?531:746;
         this.scatter(x,493,26,'#ffc47b');this.blasts.push({x,y:487,age:0,size:119});street.shake=9;
       }
-      if(this.finish===22){StreetPrep.prepare(4);street.result='perfect';hero.pose('VICTORY');hero.z=0;hero.vz=0;hero.speak('win',100);sound.playBGM(7);sound.playCue('clear');}
+      if(this.finish===22){StreetPrep.prepare(4);street.result='perfect';street.saveBest();hero.pose('VICTORY');hero.z=0;hero.vz=0;hero.speak('win',100);sound.playBGM(7);sound.playCue('clear');}
       if(this.finish>82&&STREET.press('Enter','Space','KeyJ','KeyZ'))street.owner.startStreet(street.character,4,street);
       return;
     }

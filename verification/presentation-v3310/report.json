@@ -1,5 +1,5 @@
 {
-  "version": "3.33.0",
+  "version": "3.34.0",
   "checks": [
     "C1 briefing lasts about six seconds",
     "C1 no skip in the first frames",
