@@ -5,6 +5,9 @@ class FighterVoiceBank {
     this.channels=new Map(); this.pending=new Map(); this.cooldowns=new Map(); this.variants=new Map();
     this.volume=.85; this.sound=null; this.ready=null; this.errors=[]; this.history=[];
     this.debug=false; this.generation=0; this.inflight=new Set(); this.owners=new Map();
+    // v3.32.0 Crowd cries (KO screams of ordinary enemies): their own pool, apart from the two speaking channels.
+    this.cries=new Set(); this.cryStamps=new Map(); this.cryNext=0;
+    this.cryRules={voices:3,repeat:400,stagger:.05,level:.8};
   }
   bind(sound) {
     if(this.sound || !sound.ctx) return;
@@ -64,6 +67,44 @@ class FighterVoiceBank {
   stopAll() {
     this.generation++;this.pending.clear();this.cooldowns.clear();
     for(const channel of [...this.channels.keys()])this.stopChannel(channel);
+    this.stopCries();
+  }
+  stopCries() {
+    this.cryStamps.clear();this.cryNext=0;
+    for(const cry of [...this.cries]){
+      this.cries.delete(cry);
+      const now=this.sound.ctx.currentTime;
+      cry.gain.gain.cancelScheduledValues(now);cry.gain.gain.setTargetAtTime(0,now,.008);
+      try{cry.source.stop(now+.035);}catch(error){}
+    }
+  }
+  // v3.32.0 A KO scream of an ordinary enemy. `count` clips exist as <id>-ko0..; `prefer` picks one of them.
+  // Up to cryRules.voices sound together and none cuts another. The same clip is not started twice within
+  // cryRules.repeat ms (the next free clip is used instead), and cries that begin together are spread
+  // cryRules.stagger s apart. A full pool or no free clip drops the cry: a cut scream sounds worse than a missing one.
+  // Returns the key that will sound, or false.
+  playCry(id,count,prefer=0) {
+    const s=this.sound,rules=this.cryRules;
+    if(!s?.ctx || s.muted || this.volume<=0 || document.hidden || s.ctx.state!=='running')return false;
+    if(this.cries.size>=rules.voices)return false;
+    const now=performance.now();let key=null;
+    for(let i=0;i<count&&!key;i++){
+      const candidate=id+'-ko'+((prefer+i)%count);
+      if(this.buffers.has(candidate)&&now-(this.cryStamps.get(candidate)??-Infinity)>=rules.repeat)key=candidate;
+    }
+    if(!key)return false;
+    const buffer=this.adopt(key);if(!buffer)return false;
+    this.cryStamps.set(key,now);
+    const ctx=s.ctx,at=Math.max(ctx.currentTime+.005,this.cryNext);this.cryNext=at+rules.stagger;
+    const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner();
+    source.buffer=buffer;pan.pan.value=[.22,-.12,.42][this.cries.size%3];
+    source.connect(gain);gain.connect(pan);pan.connect(this.gain);
+    gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(rules.level,at+.008);
+    const cry={source,gain,pan,key,at};this.cries.add(cry);
+    source.onended=()=>{source.disconnect();gain.disconnect();pan.disconnect();this.cries.delete(cry);};
+    source.start(at);
+    if(this.debug){this.history.push({key,cry:true,time:at,voices:this.cries.size});if(this.history.length>100)this.history.shift();}
+    return key;
   }
   play(id,event,player=0,priority=30) {
     const s=this.sound;

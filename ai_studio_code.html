@@ -2,8 +2,84 @@
 <!--
 ================================================================================
   CHRONO BLITZ: ARCADE COLLECTION - 技術仕様書 兼 開発引き継ぎドキュメント
-  Version: 3.31.0 (Presentation Pass of NEON UPRISING: Briefing, Skips, Walk-in Waves, Gauges, Player Marker)
+  Version: 3.32.0 (Sound Fixes of NEON UPRISING: Overlapping KO Screams, Subway Sounds after a Pause)
 ================================================================================
+
+【v3.32.0 更新・引き継ぎ / 2026-11-21】
+  依頼内容: v3.29.0 の監査の D 群（音）のうち D1 と D2 を直す。音声ファイルと合成音の中身は変えていない。
+            変更は assets/voices/engine.js と assets/belt/engine.js のみ。対戦格闘 OVERDRIVE の声の鳴り方は同じ。
+  復元    : backups/v3.31.0/（変更前）。変更後は backups/v3.32.0/。
+  D3      : 雑魚の悲鳴 7 本の話者と出典は、作成した担当の回答を検証したうえで記載した（[VOICE-267]）。
+
+  [SE-264] 雑魚の悲鳴が鳴らない・途中で切れる
+    症状   : 3 体同時に倒しても 1 声しか鳴らない。0.8 秒以内に続けて倒すと 2 体目は無音。後の声が前の声を切る。
+    原因   : 敵の声はすべてチャンネル 1（同時に 1 声）を通り、「ko」は 0.8 秒の再生間隔が決められていた。
+             間隔の判定は event 名の末尾の 0/1 だけを外して種類を見るので、ko2 / ko3 は別の種類として数えられ、
+             間隔を素通りして前の声を止めていた。
+    修正   : FighterVoiceBank.playCry(id, count, prefer) を新設し、雑魚の悲鳴はここを通す（専用の入れ物 cries）。
+             ・同時に 3 声まで（cryRules.voices）。満杯のときは新しい声を捨て、鳴っている声は切らない。
+             ・同じ音声ファイルは 0.4 秒（cryRules.repeat）以内に鳴らさず、空いている別のファイルを選ぶ。
+             ・同時に始まる声は 0.05 秒（cryRules.stagger）ずつずらす。音量は 1 声 0.8（cryRules.level）。
+             ・BGM を下げる処理（duck）は行わない。stopAll() で一緒に止まる。
+             ボス・主人公・対戦格闘の声は従来の play() のまま。
+    変更箇所: assets/voices/engine.js（constructor / stopAll / stopCries / playCry）、
+             assets/belt/engine.js StreetActor.speak() の雑魚の分岐。
+    検証   : verify-sound-v3320 D1（3 体同時で 3 声・3 種類・開始が 0.05 秒ずつ、4 声目は捨てる、0.3 秒後の撃破も鳴る、
+             前の声が残る、ボスの台詞と主人公の声で切れない、同じファイルが続かない、音声バスで実際に鳴っている）。
+
+  [SE-265] 地下鉄イベント中にポーズすると、再開後に走行音やブレーキ音が鳴らない
+    原因   : 長い音（走行音・ブレーキ音・モーター音）はイベントの決まったフレームで 1 回だけ鳴らし始める。
+             ポーズで MetroSound.stopAll() したあと、鳴らし直す処理が無かった。
+    修正   : NeonUprising.resumeMetroSound() を新設し、togglePause() の再開時に呼ぶ。イベントの現在のフレームから、
+             鳴っているはずの長い音を残り時間の分だけ鳴らし直す（残り 15F 未満は鳴らさない）。
+             ・進入: 停車まで rumble、ブレーキ開始後は screech も。発車後は motor と rumble。
+             ・急停車: 停止まで screech と rumble（rumble の強さは残り時間に合わせて弱める）。
+             ・短い音（ドア、衝撃、チャイム、警報、火花）は鳴らし直さない。
+    検証   : D2（急停車中は screech と rumble が戻り SE バスで鳴る、停止後は何も鳴らさない、進入中・発車後・停車中・
+             残り数フレームの各場面、イベント外では何もしない）。
+    注意   : 地下鉄イベントに長い音を足すときは、resumeMetroSound() にも同じ条件を足すこと。
+
+  [VOICE-267] 雑魚の悲鳴 7 本（v3.28.0 追加）の話者・出典・生成手順を記載
+    症状   : manifest.json の記載が "VOICEVOX:Male Mook Screams" / "VOICEVOX:Japanese Mook Screams" で実在の話者名で
+             なく、生成スクリプトが tools/ に無く、CREDITS.md・README・ゲーム内クレジットに VOICEVOX の記載が無かった。
+             VOICEVOX は話者ごとに「VOICEVOX:話者名」の表記が必要。
+    経緯   : 作成した担当（別 AI）に 7 項目を質問し、回答を得た。回答は次の 3 点で事実と確認した。
+             1. 話者名・スタイル名・スタイル ID・話者 UUID が、tools/voicevox-runtime/core/models/vvms/ の
+                0 / 2 / 3 / 9 / 10 / 12.vvm の中の話者情報（metas.json）と一致。
+             2. 回答にあった生成スクリプトを読み、回答のパラメータ・後処理と一致。
+             3. そのスクリプトを別フォルダへ出力して実行し、7 本ともリポジトリの WAV と 1 バイトも違わない。
+    話者   : mook_m-ko0 / ko3 = VOICEVOX:玄野武宏（ツンギレ 40）、mook_m-ko1 = VOICEVOX:麒ヶ島宗麟（ノーマル 53）、
+             mook_m-ko2 = VOICEVOX:白上虎太郎（おこ 34）、mook_f-ko0 = VOICEVOX:四国めたん（ツンツン 6）、
+             mook_f-ko1 = VOICEVOX:中国うさぎ（おどろき 62）、mook_f-ko2 = VOICEVOX:九州そら（ツンツン 18）。
+    規約   : 2026-11-21 に公式ページを読んで確認（作成時は未確認だった）。
+             ・VOICEVOX 公式の各話者ページ（6 人とも）: 「『VOICEVOX:話者名』とクレジットを記載すれば、商用・非商用で
+               利用可能」。詳細の規約として、四国めたん・九州そら・中国うさぎは zunko.jp/con_ongen_kiyaku.html、
+               玄野武宏・白上虎太郎・麒ヶ島宗麟は www.virvoxproject.com/voicevoxの利用規約 を指している。
+             ・VOICEVOX ソフトウェア規約: クレジット表記が必要。作成した音声の利用を他者に許す場合は同じ条件を守らせる。
+             ・VirVox Project: 出力音声を音声素材として配布する場合は同じ表記を利用者へ義務づける。出力音声を機械学習の
+               元データにしない。公序良俗に著しく反する利用、キャラクターのイメージを著しく損なう公開を禁止。
+             ・ずんだもんプロジェクト: 公序良俗に反する利用、政治・宗教、特定の個人や団体の非難などを禁止。
+             明文が無い点: ゲームに組み込んだ音声を公開リポジトリに置くことが「音声素材としての配布」に当たるか、
+             アクションゲームのやられ声が上の禁止事項に当たるか。本作では、流血や性的表現を伴わない短い悲鳴で、
+             話者名やキャラクターの絵を作中の人物として使っていないことから、当たらないと判断した。利用者向けには
+             「同じ表記と各規約に従うこと」を CREDITS.md と README に明記した。
+    修正   : 1. tools/generate-mook-screams.py を追加（担当の作業フォルダにあった実物。変えたのは冒頭の説明と、
+                プロジェクトの場所を自分の位置から求めるようにした 1 行だけ）。
+             2. assets/voices/manifest.json の mook_m / mook_f の voice・credit を実在の話者名にし、
+                ファイルごとの speakers（表記・スタイル・ID）を追加。
+             3. assets/voices/CREDITS.md、README.md（Credits と本数 148 → 155）、index.html、ゲーム内の
+                「音声クレジット」カードに 6 話者を記載。
+             4. 音声ファイル 7 本は変更していない。
+    検証   : verify-voice-update（各 profile の credit が画面に含まれること）、verify-sound-v3320。
+    注意   : 悲鳴を足す・差し替えるときは、tools/generate-mook-screams.py の specs と冒頭の表、manifest の speakers、
+             CREDITS.md の表を必ず一緒に直すこと。話者を増やすときは先にその話者の規約を読むこと。
+             assets/voices/engine.js を変えたので、変更を見張る 2 つの基準（assets/characters/v33/baseline-hashes.json、
+             verification/v27-source-hashes.json）のハッシュを更新した。
+
+  [TEST-266] 検査を追加
+    追加   : tools/verify-sound-v3320.cjs（24 項目、verification/sound-v3320/report.json）。検査は全 32 本。
+             実際に動いている音声コンテキストで鳴らして確かめる（--autoplay-policy=no-user-gesture-required、
+             出力は --mute-audio）。聞こえ方の良し悪しは検査できないので、試聴は人が行うこと。
 
 【v3.31.0 更新・引き継ぎ / 2026-11-21】
   依頼内容: v3.29.0 の監査の C 群（見た目と演出）9 項目を、提案した「おすすめ案」で実装する。
@@ -3796,6 +3872,8 @@ node --check: OK（メイン script を切り出して検査）。ビルドは 2
           <div class="row"><span>ルカ (LUKA)</span><span>Kokoro-82M (af_sarah)</span></div>
           <div class="row"><span>ミーシャ (MISHA)</span><span>Kokoro-82M (bf_isabella)</span></div>
           <div class="row"><span>VESPER MATRIARCH</span><span>Original synthesized creature vocals</span></div>
+          <div class="row"><span>雑魚敵の悲鳴・男 (KO screams)</span><span>VOICEVOX:玄野武宏 / VOICEVOX:麒ヶ島宗麟 / VOICEVOX:白上虎太郎</span></div>
+          <div class="row"><span>雑魚敵の悲鳴・女 (KO screams)</span><span>VOICEVOX:四国めたん / VOICEVOX:中国うさぎ / VOICEVOX:九州そら</span></div>
           <p style="font-size:12px;line-height:1.7;margin-top:12px;color:#bbc9da;">キャラクターボイスは Kokoro-82M（Apache-2.0 のオープンソース音声合成モデル）でこの PC 上で生成し、演出用の加工を加えた合成音声です。VESPER MATRIARCH の声は独自合成です。<br>Character voices are synthesized locally with Kokoro-82M (Apache-2.0) and post-processed; VESPER MATRIARCH is original synthesis.</p>
         </div>
       </div>
@@ -3872,7 +3950,7 @@ function drawRoundRect(ctx, x, y, w, h, r) {
 const SPRITE_SOURCES = CB_ASSETS.sprites;
 const STAGE_SOURCES = CB_ASSETS.stages;
 const VOICE_SOURCES = CB_ASSETS.voices;
-const VOICE_PROFILES = {"kagura":{"voice":"Kokoro:am_fenrir","neuralVoice":"am_fenrir","credit":"Kokoro-82M (am_fenrir)","lines":{"light0":"Hyah!","light1":"Hah!","heavy0":"Cut deep!","heavy1":"Strike true!","jump":"Hup!","dash":"Here I come!","hurt0":"Ack!","hurt1":"Ugh!","throw":"Got you!","burst":"Get back!","sp1":"Crescent Edge!","sp2":"Flying Swallow!","sp3":"Phantom... Sever!","super":"Witness my true flame... Inferno! Heaven Slash!","select":"Draw your steel! Let's see what you're made of!","win":"Hmph! A duel well fought!","ko":"No... my flame... fades...","grabbed":"What?!","throw_release":"Out of my sight!","thrown":"Damn you!","throw_impact":"Gah!","finish":"Your wicked flame ends here... By my blade!"}},"volt":{"voice":"Kokoro:am_puck","neuralVoice":"am_puck","credit":"Kokoro-82M (am_puck)","lines":{"light0":"Hah!","light1":"Bam!","heavy0":"Eat this!","heavy1":"Watch this, pal!","jump":"Hup!","dash":"Too slow!","hurt0":"Ack!","hurt1":"Gah!","throw":"Gotcha!","burst":"Back off!","sp1":"Plasma Shot!","sp2":"Lightning Drive!","sp3":"Thunder... Somersault!","super":"Full throttle! Overdrive... Ragnarok!","select":"Let's crank it up to max speed!","win":"Haha! Victory is mine, baby!","ko":"No way... Seriously?!","grabbed":"Uh oh!","throw_release":"See ya!","thrown":"Whoa, hold on!","throw_impact":"Oof!","finish":"Lights out, punk! We're taking this city back!"}},"freya":{"voice":"Kokoro:af_bella","neuralVoice":"af_bella","credit":"Kokoro-82M (af_bella)","lines":{"light0":"Hah!","light1":"Hyah!","heavy0":"Freeze solid!","heavy1":"Pierce through!","jump":"Up!","dash":"Watch yourself!","hurt0":"Ah!","hurt1":"Ugh!","throw":"Right there!","burst":"Keep away from me!","sp1":"Glacier Pillar!","sp2":"Valkyrie Lance!","sp3":"Frost... Nova!","super":"Feel the eternal chill... Absolute Zero! Calibur!","select":"May winter grant us... a silent finale.","win":"Sleep softly... beneath the ice.","ko":"No... How could this happen...","grabbed":"What?!","throw_release":"Begone!","thrown":"Let go of me!","throw_impact":"Ah!","finish":"Your tyranny... shatters in ice tonight!"}},"titan":{"voice":"Kokoro:bm_george","neuralVoice":"bm_george","credit":"Kokoro-82M (bm_george)","lines":{"light0":"Hmph!","light1":"Hah!","heavy0":"Crush them!","heavy1":"Shatter!","jump":"Hup!","dash":"Coming through!","hurt0":"Ack!","hurt1":"Gah!","throw":"Hold still!","burst":"Blow away!","sp1":"Quake Stomp! Earth Breaker!","sp2":"Gigant Tackle!","sp3":"Gaia Buster!","super":"Feel the heavens fall... Meteor! Catastrophe!","select":"Bring it on! Give me everything you've got!","win":"Not bad! Come back when you're stronger!","ko":"Gah... A worthy... battle...","grabbed":"What?!","throw_release":"Fly!","thrown":"Whoa! Curse you!","throw_impact":"Oof!","finish":"True strength... exists to protect the weak!"}},"ayame":{"voice":"Kokoro:af_heart","neuralVoice":"af_heart","credit":"Kokoro-82M (af_heart)","lines":{"light0":"Hah!","light1":"Hyah!","heavy0":"Right there!","heavy1":"Dance for me!","jump":"Hop!","dash":"Over here!","hurt0":"Ow!","hurt1":"Oh! Ah!","throw":"Caught you!","burst":"Step aside!","sp1":"Violet Moon Fan!","sp2":"Swallow's Dance!","sp3":"Mist... Runner!","super":"Secret Art... Blooming Hundred Flowers!","select":"Haha! Think you can catch a shadow?","win":"The curtain falls... on our little dance.","ko":"Ugh... How careless... of me...","grabbed":"Whoa?!","throw_release":"Off you go!","thrown":"Ah! Let go!","throw_impact":"Oof!","finish":"Wicked blossoms... scatter into nothingness!"}},"celine":{"voice":"Kokoro:bf_emma","neuralVoice":"bf_emma","credit":"Kokoro-82M (bf_emma)","lines":{"light0":"Hah!","light1":"Hyah!","heavy0":"Right there!","heavy1":"I pierce you!","jump":"Hup!","dash":"Pardon me!","hurt0":"Ah!","hurt1":"No!","throw":"Got you!","burst":"Stand back!","sp1":"Rose Eclair!","sp2":"Fleur Lunge!","sp3":"Emerald Riposte!","super":"Star of twilight... Etoile du Soir!","select":"On guard! Shall we share a splendid battle?","win":"Magnificent! What a glorious match.","ko":"Ah... I concede... defeat...","grabbed":"Oh?!","throw_release":"Away with you!","thrown":"Unhand me!","throw_impact":"Ugh!","finish":"Curtain call! Victory... belongs to me!"}},"voss":{"voice":"Kokoro:am_michael","neuralVoice":"am_michael","credit":"Kokoro-82M (am_michael)","lines":{"intro":"This city belongs to me! Anyone who crosses my path gets crushed!","defeat":"No! My empire! Curse you... How could this happen?!"}},"vesper":{"voice":"Vesper creature vocals","credit":"Original synthesized creature vocals","lines":{"intro":"[Roar]","acid":"[Acid hiss]","tail":"[Snarl]","ram":"[Bellow]","pain":"[Cry]","defeat":"[Death howl]"}},"maw":{"voice":"Kokoro:am_michael","neuralVoice":"am_michael","credit":"Kokoro-82M (am_michael)","lines":{"intro":"Burn to ashes... Inside my eternal furnace!","defeat":"Curse you! My furnace... burning out... No!"}},"luka":{"voice":"Kokoro:af_sarah","neuralVoice":"af_sarah","credit":"Kokoro-82M (af_sarah)","lines":{"intro":"This paradise is ours alone! You aren't taking one step further!","combo":"Misha, strike now!","defeat":"Ah! Misha, run! Not like this!"}},"misha":{"voice":"Kokoro:bf_isabella","neuralVoice":"bf_isabella","credit":"Kokoro-82M (bf_isabella)","lines":{"intro":"Two against one! Let's see if you survive our deadly dance!","combo":"Right behind you! Crush them now!","defeat":"No! Luka... forgive me!"}},"mook_m":{"voice":"VOICEVOX:Male Mook Screams","credit":"VOICEVOX:Japanese Mook Screams","lines":{"ko0":"ぎゃああああっ！","ko1":"ぐわあああっ！","ko2":"うっ！","ko3":"ぐっ！"}},"mook_f":{"voice":"VOICEVOX:Female Mook Screams","credit":"VOICEVOX:Japanese Mook Screams","lines":{"ko0":"きゃああああっ！","ko1":"きゃあっ！","ko2":"あっ！"}}};
+const VOICE_PROFILES = {"kagura":{"voice":"Kokoro:am_fenrir","neuralVoice":"am_fenrir","credit":"Kokoro-82M (am_fenrir)","lines":{"light0":"Hyah!","light1":"Hah!","heavy0":"Cut deep!","heavy1":"Strike true!","jump":"Hup!","dash":"Here I come!","hurt0":"Ack!","hurt1":"Ugh!","throw":"Got you!","burst":"Get back!","sp1":"Crescent Edge!","sp2":"Flying Swallow!","sp3":"Phantom... Sever!","super":"Witness my true flame... Inferno! Heaven Slash!","select":"Draw your steel! Let's see what you're made of!","win":"Hmph! A duel well fought!","ko":"No... my flame... fades...","grabbed":"What?!","throw_release":"Out of my sight!","thrown":"Damn you!","throw_impact":"Gah!","finish":"Your wicked flame ends here... By my blade!"}},"volt":{"voice":"Kokoro:am_puck","neuralVoice":"am_puck","credit":"Kokoro-82M (am_puck)","lines":{"light0":"Hah!","light1":"Bam!","heavy0":"Eat this!","heavy1":"Watch this, pal!","jump":"Hup!","dash":"Too slow!","hurt0":"Ack!","hurt1":"Gah!","throw":"Gotcha!","burst":"Back off!","sp1":"Plasma Shot!","sp2":"Lightning Drive!","sp3":"Thunder... Somersault!","super":"Full throttle! Overdrive... Ragnarok!","select":"Let's crank it up to max speed!","win":"Haha! Victory is mine, baby!","ko":"No way... Seriously?!","grabbed":"Uh oh!","throw_release":"See ya!","thrown":"Whoa, hold on!","throw_impact":"Oof!","finish":"Lights out, punk! We're taking this city back!"}},"freya":{"voice":"Kokoro:af_bella","neuralVoice":"af_bella","credit":"Kokoro-82M (af_bella)","lines":{"light0":"Hah!","light1":"Hyah!","heavy0":"Freeze solid!","heavy1":"Pierce through!","jump":"Up!","dash":"Watch yourself!","hurt0":"Ah!","hurt1":"Ugh!","throw":"Right there!","burst":"Keep away from me!","sp1":"Glacier Pillar!","sp2":"Valkyrie Lance!","sp3":"Frost... Nova!","super":"Feel the eternal chill... Absolute Zero! Calibur!","select":"May winter grant us... a silent finale.","win":"Sleep softly... beneath the ice.","ko":"No... How could this happen...","grabbed":"What?!","throw_release":"Begone!","thrown":"Let go of me!","throw_impact":"Ah!","finish":"Your tyranny... shatters in ice tonight!"}},"titan":{"voice":"Kokoro:bm_george","neuralVoice":"bm_george","credit":"Kokoro-82M (bm_george)","lines":{"light0":"Hmph!","light1":"Hah!","heavy0":"Crush them!","heavy1":"Shatter!","jump":"Hup!","dash":"Coming through!","hurt0":"Ack!","hurt1":"Gah!","throw":"Hold still!","burst":"Blow away!","sp1":"Quake Stomp! Earth Breaker!","sp2":"Gigant Tackle!","sp3":"Gaia Buster!","super":"Feel the heavens fall... Meteor! Catastrophe!","select":"Bring it on! Give me everything you've got!","win":"Not bad! Come back when you're stronger!","ko":"Gah... A worthy... battle...","grabbed":"What?!","throw_release":"Fly!","thrown":"Whoa! Curse you!","throw_impact":"Oof!","finish":"True strength... exists to protect the weak!"}},"ayame":{"voice":"Kokoro:af_heart","neuralVoice":"af_heart","credit":"Kokoro-82M (af_heart)","lines":{"light0":"Hah!","light1":"Hyah!","heavy0":"Right there!","heavy1":"Dance for me!","jump":"Hop!","dash":"Over here!","hurt0":"Ow!","hurt1":"Oh! Ah!","throw":"Caught you!","burst":"Step aside!","sp1":"Violet Moon Fan!","sp2":"Swallow's Dance!","sp3":"Mist... Runner!","super":"Secret Art... Blooming Hundred Flowers!","select":"Haha! Think you can catch a shadow?","win":"The curtain falls... on our little dance.","ko":"Ugh... How careless... of me...","grabbed":"Whoa?!","throw_release":"Off you go!","thrown":"Ah! Let go!","throw_impact":"Oof!","finish":"Wicked blossoms... scatter into nothingness!"}},"celine":{"voice":"Kokoro:bf_emma","neuralVoice":"bf_emma","credit":"Kokoro-82M (bf_emma)","lines":{"light0":"Hah!","light1":"Hyah!","heavy0":"Right there!","heavy1":"I pierce you!","jump":"Hup!","dash":"Pardon me!","hurt0":"Ah!","hurt1":"No!","throw":"Got you!","burst":"Stand back!","sp1":"Rose Eclair!","sp2":"Fleur Lunge!","sp3":"Emerald Riposte!","super":"Star of twilight... Etoile du Soir!","select":"On guard! Shall we share a splendid battle?","win":"Magnificent! What a glorious match.","ko":"Ah... I concede... defeat...","grabbed":"Oh?!","throw_release":"Away with you!","thrown":"Unhand me!","throw_impact":"Ugh!","finish":"Curtain call! Victory... belongs to me!"}},"voss":{"voice":"Kokoro:am_michael","neuralVoice":"am_michael","credit":"Kokoro-82M (am_michael)","lines":{"intro":"This city belongs to me! Anyone who crosses my path gets crushed!","defeat":"No! My empire! Curse you... How could this happen?!"}},"vesper":{"voice":"Vesper creature vocals","credit":"Original synthesized creature vocals","lines":{"intro":"[Roar]","acid":"[Acid hiss]","tail":"[Snarl]","ram":"[Bellow]","pain":"[Cry]","defeat":"[Death howl]"}},"maw":{"voice":"Kokoro:am_michael","neuralVoice":"am_michael","credit":"Kokoro-82M (am_michael)","lines":{"intro":"Burn to ashes... Inside my eternal furnace!","defeat":"Curse you! My furnace... burning out... No!"}},"luka":{"voice":"Kokoro:af_sarah","neuralVoice":"af_sarah","credit":"Kokoro-82M (af_sarah)","lines":{"intro":"This paradise is ours alone! You aren't taking one step further!","combo":"Misha, strike now!","defeat":"Ah! Misha, run! Not like this!"}},"misha":{"voice":"Kokoro:bf_isabella","neuralVoice":"bf_isabella","credit":"Kokoro-82M (bf_isabella)","lines":{"intro":"Two against one! Let's see if you survive our deadly dance!","combo":"Right behind you! Crush them now!","defeat":"No! Luka... forgive me!"}},"mook_m":{"voice":"VOICEVOX:玄野武宏 / VOICEVOX:麒ヶ島宗麟 / VOICEVOX:白上虎太郎","credit":"VOICEVOX:玄野武宏, VOICEVOX:麒ヶ島宗麟, VOICEVOX:白上虎太郎","speakers":{"ko0":{"credit":"VOICEVOX:玄野武宏","style":"ツンギレ","styleId":40},"ko1":{"credit":"VOICEVOX:麒ヶ島宗麟","style":"ノーマル","styleId":53},"ko2":{"credit":"VOICEVOX:白上虎太郎","style":"おこ","styleId":34},"ko3":{"credit":"VOICEVOX:玄野武宏","style":"ツンギレ","styleId":40}},"lines":{"ko0":"ぎゃああああっ！","ko1":"ぐわあああっ！","ko2":"うっ！","ko3":"ぐっ！"}},"mook_f":{"voice":"VOICEVOX:四国めたん / VOICEVOX:中国うさぎ / VOICEVOX:九州そら","credit":"VOICEVOX:四国めたん, VOICEVOX:中国うさぎ, VOICEVOX:九州そら","speakers":{"ko0":{"credit":"VOICEVOX:四国めたん","style":"ツンツン","styleId":6},"ko1":{"credit":"VOICEVOX:中国うさぎ","style":"おどろき","styleId":62},"ko2":{"credit":"VOICEVOX:九州そら","style":"ツンツン","styleId":18}},"lines":{"ko0":"きゃああああっ！","ko1":"きゃあっ！","ko2":"あっ！"}}};
 // v1.7 throw choreography. Simulation owns timing; drawing never mutates these values.
 const ThrowMotion = {
   locked(f) { return f && (f.state === 'GRABBED' || f.state === 'THROWING'); },
@@ -4324,6 +4402,9 @@ class FighterVoiceBank {
     this.channels=new Map(); this.pending=new Map(); this.cooldowns=new Map(); this.variants=new Map();
     this.volume=.85; this.sound=null; this.ready=null; this.errors=[]; this.history=[];
     this.debug=false; this.generation=0; this.inflight=new Set(); this.owners=new Map();
+    // v3.32.0 Crowd cries (KO screams of ordinary enemies): their own pool, apart from the two speaking channels.
+    this.cries=new Set(); this.cryStamps=new Map(); this.cryNext=0;
+    this.cryRules={voices:3,repeat:400,stagger:.05,level:.8};
   }
   bind(sound) {
     if(this.sound || !sound.ctx) return;
@@ -4383,6 +4464,44 @@ class FighterVoiceBank {
   stopAll() {
     this.generation++;this.pending.clear();this.cooldowns.clear();
     for(const channel of [...this.channels.keys()])this.stopChannel(channel);
+    this.stopCries();
+  }
+  stopCries() {
+    this.cryStamps.clear();this.cryNext=0;
+    for(const cry of [...this.cries]){
+      this.cries.delete(cry);
+      const now=this.sound.ctx.currentTime;
+      cry.gain.gain.cancelScheduledValues(now);cry.gain.gain.setTargetAtTime(0,now,.008);
+      try{cry.source.stop(now+.035);}catch(error){}
+    }
+  }
+  // v3.32.0 A KO scream of an ordinary enemy. `count` clips exist as <id>-ko0..; `prefer` picks one of them.
+  // Up to cryRules.voices sound together and none cuts another. The same clip is not started twice within
+  // cryRules.repeat ms (the next free clip is used instead), and cries that begin together are spread
+  // cryRules.stagger s apart. A full pool or no free clip drops the cry: a cut scream sounds worse than a missing one.
+  // Returns the key that will sound, or false.
+  playCry(id,count,prefer=0) {
+    const s=this.sound,rules=this.cryRules;
+    if(!s?.ctx || s.muted || this.volume<=0 || document.hidden || s.ctx.state!=='running')return false;
+    if(this.cries.size>=rules.voices)return false;
+    const now=performance.now();let key=null;
+    for(let i=0;i<count&&!key;i++){
+      const candidate=id+'-ko'+((prefer+i)%count);
+      if(this.buffers.has(candidate)&&now-(this.cryStamps.get(candidate)??-Infinity)>=rules.repeat)key=candidate;
+    }
+    if(!key)return false;
+    const buffer=this.adopt(key);if(!buffer)return false;
+    this.cryStamps.set(key,now);
+    const ctx=s.ctx,at=Math.max(ctx.currentTime+.005,this.cryNext);this.cryNext=at+rules.stagger;
+    const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner();
+    source.buffer=buffer;pan.pan.value=[.22,-.12,.42][this.cries.size%3];
+    source.connect(gain);gain.connect(pan);pan.connect(this.gain);
+    gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(rules.level,at+.008);
+    const cry={source,gain,pan,key,at};this.cries.add(cry);
+    source.onended=()=>{source.disconnect();gain.disconnect();pan.disconnect();this.cries.delete(cry);};
+    source.start(at);
+    if(this.debug){this.history.push({key,cry:true,time:at,voices:this.cries.size});if(this.history.length>100)this.history.shift();}
+    return key;
   }
   play(id,event,player=0,priority=30) {
     const s=this.sound;
@@ -10691,7 +10810,7 @@ class Skyhook {
 // Coordinates: x = street distance, y = floor depth, z = height above that floor.
 // Fixed 60 Hz simulation. Draw methods must not change simulation or consume random values.
 const STREET = {
-  version: '3.31.0',
+  version: '3.32.0',
   risingInput: { window: 14, buffer: 6 },
   // v3.31.0 presentation constants.
   introFrames: 360, // story briefing before a stage (was 150: too short to read); Enter / Space skips it after 25 frames
@@ -11360,7 +11479,8 @@ class StreetActor extends Fighter {
       if (event !== 'ko') return;
       if (!this.monster && !this.alien) {
         const female = ['freya', 'ayame', 'celine'].includes(this.data.id) || !!this.resort;
-        fighterVoice.play(female ? 'mook_f' : 'mook_m', 'ko' + (this.uid % (female ? 3 : 4)), 1, priority);
+        // v3.32.0 Through the cry pool: three screams can overlap, none is cut, and bosses keep their own channel.
+        fighterVoice.playCry(female ? 'mook_f' : 'mook_m', female ? 3 : 4, this.uid);
       }
       return;
     }
@@ -13649,6 +13769,24 @@ class NeonUprising {
     if (this.bossIntro > 0 || this.finale || this.alive().some((e) => e.kind === 'boss')) return 6;
     return this.stage?.music ?? 5;
   }
+  // v3.32.0 After a pause inside a subway event: the long sounds that should be playing now are started again for
+  // the time they have left. They are fired once, on a fixed frame, so a pause used to silence them for good.
+  // Short sounds (doors, thunks, chime, alarm) are not replayed. Returns the cues it started (for the tests).
+  resumeMetroSound() {
+    const e = this.metroEvent, out = [];
+    if (!e || e.swapped) return out;
+    const cue = (name, frames, a = {}) => { if (frames >= 15) { MetroSound.play(name, { ...a, dur: frames / 60 }); out.push(name); } };
+    if (e.kind === 'arrival') {
+      if (e.f >= 1 && e.f < e.stopAt) cue('rumble', e.stopAt - e.f, { peak: .55 });
+      if (e.f > e.enter + 70 && e.f < e.stopAt) cue('screech', e.stopAt - e.f, { vol: .13 });
+      if (e.f > e.departAt && e.f < e.cut) { cue('motor', e.cut - e.f); cue('rumble', e.cut - e.f, { peak: .4 }); }
+    } else if (e.kind === 'stop' && e.f > e.brakeAt && e.f < e.stopAt) {
+      const left = (e.stopAt - e.f) / e.brake;
+      cue('screech', e.stopAt - e.f, { vol: .2 });
+      cue('rumble', e.stopAt - e.f, { peak: .5 * (.5 + .5 * left), fall: true });
+    }
+    return out;
+  }
   resumeVoice() {
     if (this.bossIntro > 0 && this.stageIndex === 2) {
       this.startTwinIntro();
@@ -14630,6 +14768,7 @@ Game.prototype.togglePause = function () {
       input.keys = {};
     } else {
       this.street.resumeVoice();
+      this.street.resumeMetroSound();
     }
     sound.playUI('cursor');
   } else classicPause.call(this);

@@ -2,7 +2,7 @@
 // Coordinates: x = street distance, y = floor depth, z = height above that floor.
 // Fixed 60 Hz simulation. Draw methods must not change simulation or consume random values.
 const STREET = {
-  version: '3.31.0',
+  version: '3.32.0',
   risingInput: { window: 14, buffer: 6 },
   // v3.31.0 presentation constants.
   introFrames: 360, // story briefing before a stage (was 150: too short to read); Enter / Space skips it after 25 frames
@@ -671,7 +671,8 @@ class StreetActor extends Fighter {
       if (event !== 'ko') return;
       if (!this.monster && !this.alien) {
         const female = ['freya', 'ayame', 'celine'].includes(this.data.id) || !!this.resort;
-        fighterVoice.play(female ? 'mook_f' : 'mook_m', 'ko' + (this.uid % (female ? 3 : 4)), 1, priority);
+        // v3.32.0 Through the cry pool: three screams can overlap, none is cut, and bosses keep their own channel.
+        fighterVoice.playCry(female ? 'mook_f' : 'mook_m', female ? 3 : 4, this.uid);
       }
       return;
     }
@@ -2960,6 +2961,24 @@ class NeonUprising {
     if (this.bossIntro > 0 || this.finale || this.alive().some((e) => e.kind === 'boss')) return 6;
     return this.stage?.music ?? 5;
   }
+  // v3.32.0 After a pause inside a subway event: the long sounds that should be playing now are started again for
+  // the time they have left. They are fired once, on a fixed frame, so a pause used to silence them for good.
+  // Short sounds (doors, thunks, chime, alarm) are not replayed. Returns the cues it started (for the tests).
+  resumeMetroSound() {
+    const e = this.metroEvent, out = [];
+    if (!e || e.swapped) return out;
+    const cue = (name, frames, a = {}) => { if (frames >= 15) { MetroSound.play(name, { ...a, dur: frames / 60 }); out.push(name); } };
+    if (e.kind === 'arrival') {
+      if (e.f >= 1 && e.f < e.stopAt) cue('rumble', e.stopAt - e.f, { peak: .55 });
+      if (e.f > e.enter + 70 && e.f < e.stopAt) cue('screech', e.stopAt - e.f, { vol: .13 });
+      if (e.f > e.departAt && e.f < e.cut) { cue('motor', e.cut - e.f); cue('rumble', e.cut - e.f, { peak: .4 }); }
+    } else if (e.kind === 'stop' && e.f > e.brakeAt && e.f < e.stopAt) {
+      const left = (e.stopAt - e.f) / e.brake;
+      cue('screech', e.stopAt - e.f, { vol: .2 });
+      cue('rumble', e.stopAt - e.f, { peak: .5 * (.5 + .5 * left), fall: true });
+    }
+    return out;
+  }
   resumeVoice() {
     if (this.bossIntro > 0 && this.stageIndex === 2) {
       this.startTwinIntro();
@@ -3941,6 +3960,7 @@ Game.prototype.togglePause = function () {
       input.keys = {};
     } else {
       this.street.resumeVoice();
+      this.street.resumeMetroSound();
     }
     sound.playUI('cursor');
   } else classicPause.call(this);

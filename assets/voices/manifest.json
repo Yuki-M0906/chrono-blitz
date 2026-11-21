@@ -228,8 +228,14 @@
       }
     },
     "mook_m": {
-      "voice": "VOICEVOX:Male Mook Screams",
-      "credit": "VOICEVOX:Japanese Mook Screams",
+      "voice": "VOICEVOX:玄野武宏 / VOICEVOX:麒ヶ島宗麟 / VOICEVOX:白上虎太郎",
+      "credit": "VOICEVOX:玄野武宏, VOICEVOX:麒ヶ島宗麟, VOICEVOX:白上虎太郎",
+      "speakers": {
+        "ko0": { "credit": "VOICEVOX:玄野武宏", "style": "ツンギレ", "styleId": 40 },
+        "ko1": { "credit": "VOICEVOX:麒ヶ島宗麟", "style": "ノーマル", "styleId": 53 },
+        "ko2": { "credit": "VOICEVOX:白上虎太郎", "style": "おこ", "styleId": 34 },
+        "ko3": { "credit": "VOICEVOX:玄野武宏", "style": "ツンギレ", "styleId": 40 }
+      },
       "lines": {
         "ko0": "ぎゃああああっ！",
         "ko1": "ぐわあああっ！",
@@ -238,8 +244,13 @@
       }
     },
     "mook_f": {
-      "voice": "VOICEVOX:Female Mook Screams",
-      "credit": "VOICEVOX:Japanese Mook Screams",
+      "voice": "VOICEVOX:四国めたん / VOICEVOX:中国うさぎ / VOICEVOX:九州そら",
+      "credit": "VOICEVOX:四国めたん, VOICEVOX:中国うさぎ, VOICEVOX:九州そら",
+      "speakers": {
+        "ko0": { "credit": "VOICEVOX:四国めたん", "style": "ツンツン", "styleId": 6 },
+        "ko1": { "credit": "VOICEVOX:中国うさぎ", "style": "おどろき", "styleId": 62 },
+        "ko2": { "credit": "VOICEVOX:九州そら", "style": "ツンツン", "styleId": 18 }
+      },
       "lines": {
         "ko0": "きゃああああっ！",
         "ko1": "きゃあっ！",

@@ -4,7 +4,9 @@ Browser-only arcade collection (one small HTML file plus a `data/` folder of ass
 
 **▶ Play the demo / デモをプレイ:** https://yuki-m0906.github.io/chrono-blitz/
 
-Current version: **v3.31.0** / 現在のバージョン: **v3.31.0**
+Current version: **v3.32.0** / 現在のバージョン: **v3.32.0**
+
+> v3.32.0: NEON UPRISING の音の修正。雑魚の悲鳴が同時に 3 声まで重なり、途中で切れなくなった／地下鉄イベント中にポーズしても、再開後に走行音・ブレーキ音・モーター音が戻る。検査 `tools/verify-sound-v3320.cjs` を追加。
 
 > v3.31.0: NEON UPRISING の見た目と演出の調整。物語の説明を 6 秒に延長／ボスの登場場面を Enter・Space で飛ばせる／無線の字幕を画面上部へ移動／2 波目以降の敵が画面の外から歩いて入る／降下キックの炎を体の後ろへ／EX・緊急技・降下キックのゲージを追加／綾女の武器攻撃の大きさを補正、武器の二重表示を解消／主人公の足元の輪と頭上の 1P 表示／セリーヌの固有技をバラ色に。検査 `tools/verify-presentation-v3310.cjs` を追加。
 
@@ -133,7 +135,7 @@ v2.5.0: NEON UPRISING の全 5 区画を描き下ろし背景へ刷新。木箱�
 - HTML5 Canvas 2D, fixed 60 Hz simulation, 1280×720 logical resolution, deterministic rendering (drawing never consumes the combat RNG).
 - Web Audio API: 9 original tracks (8 orchestral / cathedral pieces and the stage 5 theme) and all sound effects are synthesized locally from 42 base PCM buffers + 131 multi-sampled acoustic instrument and orchestral percussion buffers with a 2.25s stereo symphony hall convolver; no external audio files.
 - 432 shared contemporary anime poses (18 atlases), 72 IRON VOSS poses (3), 144 dash poses (6), a 24-cell rising-attack effect atlas, 96 FURNACE MAW poses (4) with a 12-cell flame, a 24-cell fire atlas, 4 versus backgrounds, 15 street / factory / resort backgrounds, 3 resort enemy atlases, 4 twin-boss atlases (96 poses), a resort decor atlas and an 8-cell prop/item atlas stored as data URIs (62 PNGs total).
-- Character voices: 148 clips. 142 English lines (22 per fighter including a finishing line; intro / defeat for VOSS and MAW; intro / combo / defeat for each twin) synthesized locally with the open-source Kokoro-82M model and post-processed, plus 6 creature sounds for VESPER synthesized from scratch (see credits).
+- Character voices: 155 clips. 7 Japanese KO screams for ordinary enemies synthesized locally with VOICEVOX (see credits), 142 English lines (22 per fighter including a finishing line; intro / defeat for VOSS and MAW; intro / combo / defeat for each twin) synthesized locally with the open-source Kokoro-82M model and post-processed, plus 6 creature sounds for VESPER synthesized from scratch (see credits).
 - No server, no network requests, no installation. Open `ai_studio_code.html` directly (with `data/` beside it).
 
 ## Repository layout / 構成
@@ -167,6 +169,8 @@ v3.20.1 以降のキャラクターボイスは、オープンソースの音声
 
 | Character | Credit |
 |---|---|
+| Ordinary enemies, KO screams (male) / 雑魚敵の悲鳴（男） | VOICEVOX:玄野武宏, VOICEVOX:麒ヶ島宗麟, VOICEVOX:白上虎太郎 |
+| Ordinary enemies, KO screams (female) / 雑魚敵の悲鳴（女） | VOICEVOX:四国めたん, VOICEVOX:中国うさぎ, VOICEVOX:九州そら |
 | 神楽 / KAGURA | Kokoro-82M (am_fenrir) |
 | ヴォルト / VOLT | Kokoro-82M (am_puck) |
 | フレイヤ / FREYA | Kokoro-82M (af_bella) |
@@ -178,6 +182,9 @@ v3.20.1 以降のキャラクターボイスは、オープンソースの音声
 | ルカ / LUKA | Kokoro-82M (af_sarah) |
 | ミーシャ / MISHA | Kokoro-82M (bf_isabella) |
 | VESPER MATRIARCH | Original synthesized creature vocals |
+
+The seven KO screams of ordinary enemies (`assets/voices/mook_*.wav`, added in v3.28.0) are synthesized locally with [VOICEVOX](https://voicevox.hiroshiba.jp/) Core 0.17.1 by `tools/generate-mook-screams.py`. Per-file speakers, style IDs and the terms that apply ([VOICEVOX](https://voicevox.hiroshiba.jp/term/), [Tohoku Zunko / Zundamon project](https://zunko.jp/con_ongen_kiyaku.html) for 四国めたん・九州そら・中国うさぎ, [VirVox Project](https://www.virvoxproject.com/voicevoxの利用規約) for 玄野武宏・白上虎太郎・麒ヶ島宗麟) are in `assets/voices/CREDITS.md`. If you reuse these clips, keep the `VOICEVOX:<speaker>` credits and follow those terms.
+雑魚敵の KO 悲鳴 7 本は VOICEVOX でローカル合成したものです。ファイルごとの話者・規約は `assets/voices/CREDITS.md` にあります。この音声を利用する場合は、同じクレジット表記と各規約に従ってください。
 
 History: v3.8.0–v3.20.0 used voices generated through the Edge read-aloud endpoint; they were replaced because their redistribution terms could not be confirmed. Up to v3.7.2 the voices were VOICEVOX (玄野武宏, 白上虎太郎, 四国めたん, 麒ヶ島宗麟, 中国うさぎ, 九州そら); those clips remain in the git history.
 

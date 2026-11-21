@@ -1,0 +1,29 @@
+{
+  "version": "3.33.0",
+  "checks": [
+    "audio context is running",
+    "D1 three enemies down together: three screams",
+    "D1 three different clips",
+    "D1 screams that begin together are spread 0.05 s apart",
+    "D1 a fourth scream is dropped, the three keep sounding",
+    "D1 the screams are audible on the voice bus",
+    "D1 a boss line starts on the enemy channel",
+    "D1 the boss line does not cut the screams",
+    "D1 stopAll silences the screams too",
+    "D1 a second KO 0.3 s later is heard (it used to be silent for 0.8 s)",
+    "D1 the first scream is not cut by the second",
+    "D1 the same clip is not started twice in a row",
+    "D1 female screams: three clips, then the pool is full",
+    "D1 the hero keeps talking over a scream",
+    "D2 emergency brake is sounding",
+    "D2 pause silences the event sounds",
+    "D2 brake screech and rumble return after the pause",
+    "D2 they are audible on the sound-effect bus",
+    "D2 nothing is replayed once the train has stopped",
+    "D2 arrival: rumble and brakes return",
+    "D2 arrival: silence while the train stands",
+    "D2 departure: motor and rumble return",
+    "D2 no replay for a sound with a few frames left",
+    "D2 nothing to replay outside the events"
+  ]
+}

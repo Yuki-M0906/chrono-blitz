@@ -1,4 +1,12 @@
-# NEON UPRISING — Stage 1〜5 ＋ Bonus / v3.31.0
+# NEON UPRISING — Stage 1〜5 ＋ Bonus / v3.32.0
+
+## v3.32.0 音の修正
+
+詳細は `ai_studio_code.html` 冒頭の [SE-264]・[SE-265]、検査は `tools/verify-sound-v3320.cjs`。
+
+- 雑魚の悲鳴は `fighterVoice.playCry()`（同時 3 声、切らない、同じファイルを続けない、0.05 秒ずつずらす）。
+- ポーズからの再開時に `resumeMetroSound()` が地下鉄イベントの長い音を鳴らし直す。
+- 未対応: 雑魚の悲鳴 7 本の話者と出典（作成した担当へ質問中）。
 
 ## v3.31.0 見た目と演出
 
