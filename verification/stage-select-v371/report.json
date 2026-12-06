@@ -1,5 +1,5 @@
 {
-  "version": "3.34.0",
+  "version": "3.47.0",
   "stages": [
     {
       "id": 0,
@@ -25,6 +25,11 @@
       "id": 4,
       "label": "STAGE 5",
       "title": "SKYHOOK ASCENT"
+    },
+    {
+      "id": 5,
+      "label": "STAGE 6",
+      "title": "BLACKGATE PENITENTIARY"
     },
     {
       "id": "bonus",
@@ -62,9 +67,12 @@
     "fresh run on SKYHOOK ASCENT",
     "pause, Q keeps SKYHOOK ASCENT",
     "belt card opens hero select for stage 6",
+    "fresh run on BLACKGATE PENITENTIARY",
+    "pause, Q keeps BLACKGATE PENITENTIARY",
+    "belt card opens hero select for stage 7",
     "fresh run on BREAKER YARD",
     "pause, Q keeps BREAKER YARD",
-    "clearing stage 5 returns to HUB",
+    "clearing final stage returns to HUB",
     "drawing the menu changes no state",
     "OVERDRIVE card still opens its title"
   ]

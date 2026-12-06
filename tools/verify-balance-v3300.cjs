@@ -88,6 +88,8 @@ const report=await p.evaluate(async()=>{
     for(let i=0;i<40&&pl.attack;i++)step(1);step(1,{KeyJ:1},{KeyJ:1});
     check(pl.weaponType==='katana'&&s.items.includes(laid)&&pl.attack&&pl.attack.weaponStyle,'B6 attack next to the laid weapon attacks, no swap back');
     for(let i=0;i<40&&pl.attack;i++)step(1);pl.weapon=0;pl.weaponType=null;step(3,{KeyD:1});step(6,{KeyA:1});
+    check(pl.weapon===0&&s.items.includes(laid),'B6 walking over the laid weapon does not equip it (v3.36.0)',pl.weapon);
+    pl.x=laid.x;pl.y=laid.y;step(1);step(1,{KeyJ:1},{KeyJ:1}); // v3.36.0 [ITEM-287] weapons are lifted with the attack button
     check(pl.weaponType==='pipe'&&pl.weapon===7,'B6 the laid weapon is picked up again with free hands',{type:pl.weaponType,uses:pl.weapon}); }
 
   // B7 — Ayame's fans: a light pass out, a knockdown pass back, about 100 in total.

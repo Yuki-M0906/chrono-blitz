@@ -50,9 +50,9 @@ const report=await p.evaluate(async()=>{
     const s2=fresh(1,0);room(s2,0);dash();step(1,{KeyD:1,KeyJ:1},{KeyJ:1});check(s2.player.attack&&s2.player.attack.dash,'A3 dash + J alone is still the dash attack'); }
 
   // A4 — sparks keep ageing in the boss finale and in subway events.
-  { const s=fresh(1,0);room(s,4);const pl=s.player,boss=s.spawnEnemy('boss',pl.x+70,550);boss.hp=5;boss.cooldown=1e9;
+  { const s=fresh(1,0);room(s,4);const pl=s.player,boss=s.spawnEnemy('boss',pl.x+70,550);boss.hp=5;boss.cooldown=1e9;boss.enraged=true;s.bossPhase=2;/* v3.37.0: already transformed */
     step(1,{KeyJ:1},{KeyJ:1});step(12);check(!!s.finale&&s.hitSparks.length>0,'A4 finale starts with a spark on screen',{finale:!!s.finale,sparks:s.hitSparks.length});
-    step(100);check(s.hitSparks.length===0&&s.shockwaves.length===0,'A4 sparks are gone 100 frames into the finale',s.hitSparks.map(h=>h.age));
+    step(170);/* v3.37.0: the finale sets off its own blasts until frame 96, aged at quarter speed (gone by 160) */check(s.hitSparks.length===0&&s.shockwaves.length===0,'A4 sparks are gone 170 frames into the finale',s.hitSparks.map(h=>h.age));
     const m=fresh(1,3);room(m,1);m.locked=false;m.spawnHitSpark(m.player.x,400);m.shockwaves.push({x:m.player.x,y:550,r:10,maxR:100,age:0,maxAge:18,color:'#fff'});
     m.beginMetroEvent('passage');step(30);check(!!m.metroEvent&&m.hitSparks.length===0&&m.shockwaves.length===0,'A4 sparks age during a subway event'); }
 

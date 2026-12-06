@@ -1,0 +1,23 @@
+{
+  "character": "mook-punk-m",
+  "primary_color": "Vivid emerald green (#19C850, median hue ~145 deg, 27.9% of Idle opaque area)",
+  "generator": "Antigravity image-generator subagent (cel-shaded 2D anime sprite sheets on pure #FFFFFF white background)",
+  "post_processing_script": "scratch/build_v3350_mook_punk_m.py",
+  "sources": {
+    "idle": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_m_idle_edited_1795243182374.jpg",
+    "walk": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_m_walk_4x2_v3_1795243435508.jpg",
+    "punch_v2": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_m_punch_sheet_v2_1795243399501.jpg",
+    "punch_v1": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_m_punch_sheet_1795243363670.jpg",
+    "hurt7": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_m_hurt7_sheet_1795243373491.jpg",
+    "throwA": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_m_grabbed_thrown_part1_3x2_1795243390597.jpg",
+    "throwB": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_m_throw_b_3x2_final_1795243417916.jpg"
+  },
+  "batches": {
+    "idle": "Single full-body standing combat-idle pose facing right (tall spiky black mohawk, sleeveless emerald-green leather punk vest & belt, charcoal cargo trousers with emerald pockets & outer stripe, white boxing hand wraps, dark brown-black steel-toe boots, zero green on skin/hair/wraps/boots). Style reference: volt.png cell 0.",
+    "walk_8": "Rebuilt in v2.1 using 4x-supersampled curved baggy-trouser 2-bone IK rig (L1=43.5, L2=41.5, grounded toe 184->156->128->100, toe-to-toe 112px, clean near-green/far-charcoal leg swap) composited beneath mook-punk-m approved high-res upper body & real combat boots (script: scratch/build_mook_punk_m_walk_v2.py).",
+    "attack_6": "3x2 (6-frame) straight right punch attack sequence (pre-windup, big telegraph windup, full-extension straight right punch impact, follow-through, start recovery from v1[4], end recovery) referencing locked idle model sheet.",
+    "hurt_7": "4x2 (7-frame + 1 empty) standing hit, recoil, airborne knockback, supine knockdown, sitting getup, deep crouch, low rising guard referencing locked idle model sheet + guide_hurt7_4x2.png.",
+    "throw_12_17": "3x2 (6-frame) grabbed & lifted/thrown poses 12..17 referencing locked idle model sheet + guide_throw_a_3x2.png.",
+    "throw_18_23": "3x2 (6-frame) airborne tumble, bounce, supine knockdown, sitting & kneeling recovery poses 18..23 referencing locked idle model sheet + guide_throw_b_3x2.png."
+  }
+}

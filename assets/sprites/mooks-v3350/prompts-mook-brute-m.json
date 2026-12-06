@@ -1,0 +1,14 @@
+{
+  "character": "mook-brute-m",
+  "ref_hero": "titan",
+  "primary_color": "magenta",
+  "sources": {
+    "idle": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_brute_m_final_1795261233986.jpg",
+    "attack6": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\scratch\\mook_brute_m_attack6_clean_v2.png",
+    "hurt7": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_brute_hurt7_4x2_1795331822335.jpg",
+    "throwA": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_brute_throw_a_3x2_1795331821798.jpg",
+    "throwB": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_brute_throw_b_3x2_fixed_1795331847935.jpg"
+  },
+  "notes": "Single-shot attack6 (ordered right windup -> right impact punch -> left follow-through; tucked base 10 forearm for full consistent head scale & 95..110 reach), hurt7, throwA, throwB (unclipped supine cell 21 from hurt7[3]) + 4x-supersampled IK walk preserving both iron-chained fists.",
+  "post_processing_script": "scratch/build_mook_generic.py"
+}

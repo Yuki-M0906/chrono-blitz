@@ -7,7 +7,7 @@ class FighterVoiceBank {
     this.debug=false; this.generation=0; this.inflight=new Set(); this.owners=new Map();
     // v3.32.0 Crowd cries (KO screams of ordinary enemies): their own pool, apart from the two speaking channels.
     this.cries=new Set(); this.cryStamps=new Map(); this.cryNext=0;
-    this.cryRules={voices:3,repeat:400,stagger:.05,level:.8};
+    this.cryRules={voices:3,repeat:400,stagger:.05,level:.94};
   }
   bind(sound) {
     if(this.sound || !sound.ctx) return;

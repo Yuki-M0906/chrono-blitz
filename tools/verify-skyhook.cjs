@@ -43,7 +43,7 @@ const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('n
       audio.motor(true);check(audio.drive!==node,'motor resumes');audio.motor(false);
       sound.ctx=oldContext;sound.seGain=oldSE;await audioContext.close();
       game.startStreet(2,4);const street=game.street,lift=street.lift,hero=street.player;
-      check(STREET_STAGES.length===5&&hero.x<0,'select and board');for(let tick=0;tick<98;tick++)game.update();
+      check(STREET_STAGES.length>=5&&hero.x<0,'select and board');for(let tick=0;tick<98;tick++)game.update();
       check(hero.x>200&&lift.height>0&&street.enemies.length===3,'boarding and first wave');hero.invuln=9999;
       const currentHeight=lift.height,scenery=document.createElement('canvas');scenery.width=W;scenery.height=641;
       const g=scenery.getContext('2d',{willReadFrequently:true});
@@ -100,7 +100,9 @@ const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('n
       for(let tick=0;tick<1200&&!street.result;tick++)game.update();
       check(street.result==='clear'&&stopped===lift.height,'finale stops hoist');
       check(calls.every(event=>heard.includes(event)),'all vocal cues triggered in gameplay');
-      street.resultTick=50;input.just={Enter:true};game.update();check(game.scene==='HUB','ending');
+      // v3.41.1 [TEST-329] Stage 5 is no longer the ending: clearing it leads on to stage 6 (BLACKGATE), score kept.
+      const carried=street.score;street.resultTick=50;input.just={Enter:true};game.update();check(game.scene!=='HUB'&&game.street!==street&&game.street.stageIndex===5&&game.street.score===carried,'stage 5 leads to stage 6');
+      game.street.finish(true);game.street.resultTick=50;input.just={Enter:true};game.update();check(game.scene==='HUB','ending after stage 6');
       game.startStreet(2,4);game.street.finish(false);game.street.resultTick=50;input.just={Enter:true};game.update();
       check(game.street.lift&&game.street.intro===98,'retry');return shots;
     });

@@ -1,7 +1,7 @@
 {
-  "version": "3.34.0",
+  "version": "3.47.0",
   "distribution": {
-    "htmlBytes": 991657,
+    "htmlBytes": 1381647,
     "packs": [
       {
         "name": "sprites-kagura",
@@ -41,7 +41,7 @@
       {
         "name": "voices",
         "kind": "voices",
-        "size": 11659127
+        "size": 12689833
       },
       {
         "name": "belt-backgrounds",
@@ -56,7 +56,7 @@
       {
         "name": "belt-actors",
         "kind": "beltArt",
-        "size": 23273544
+        "size": 24000450
       },
       {
         "name": "factory-actors",
@@ -72,6 +72,21 @@
         "name": "belt-v3290",
         "kind": "beltArt",
         "size": 12757853
+      },
+      {
+        "name": "belt-v3350",
+        "kind": "beltArt",
+        "size": 30823745
+      },
+      {
+        "name": "street-mooks",
+        "kind": "beltArt",
+        "size": 9355916
+      },
+      {
+        "name": "boss-climax",
+        "kind": "beltArt",
+        "size": 4841171
       },
       {
         "name": "skyhook-art",
@@ -101,7 +116,32 @@
       {
         "name": "metro-actors",
         "kind": "beltArt",
-        "size": 9919668
+        "size": 13036609
+      },
+      {
+        "name": "prison-backgrounds",
+        "kind": "beltArt",
+        "size": 11507467
+      },
+      {
+        "name": "prison-actors",
+        "kind": "beltArt",
+        "size": 27383140
+      },
+      {
+        "name": "prison-moves",
+        "kind": "beltArt",
+        "size": 14239218
+      },
+      {
+        "name": "prison-variants",
+        "kind": "beltArt",
+        "size": 10157500
+      },
+      {
+        "name": "prison-scenery",
+        "kind": "beltArt",
+        "size": 1683460
       },
       {
         "name": "belt-dash",
@@ -112,13 +152,13 @@
   },
   "boot": {
     "overlayGone": true,
-    "loaded": 350154875,
-    "total": 350154875,
+    "loaded": 465020759,
+    "total": 465020759,
     "failed": [],
     "sprites": null,
-    "belt": 91,
+    "belt": 269,
     "beltErrors": [],
-    "inline": 536251
+    "inline": 781867
   },
   "checks": {
     "Punch connects near the edge of the wider lane": true,

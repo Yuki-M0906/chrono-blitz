@@ -1,16 +1,16 @@
 # 音声クレジットと生成環境 / v3.32.0
 
-## 雑魚敵の KO 悲鳴 7 本（VOICEVOX、v3.28.0 で追加、v3.32.0 で出典を記載）
+## 雑魚敵の KO 悲鳴 7 本（VOICEVOX、v3.28.0 で追加、v3.32.0 で出典を記載、v3.39.0 でカリカチュアライズ再生成）
 
 | ファイル | 内容 | クレジット | スタイル（ID） |
 |---|---|---|---|
-| `mook_m-ko0.wav` | ぎゃああああっ！ | VOICEVOX:玄野武宏 | ツンギレ (40) |
-| `mook_m-ko1.wav` | ぐわあああっ！ | VOICEVOX:麒ヶ島宗麟 | ノーマル (53) |
-| `mook_m-ko2.wav` | うっ！ | VOICEVOX:白上虎太郎 | おこ (34) |
-| `mook_m-ko3.wav` | ぐっ！ | VOICEVOX:玄野武宏 | ツンギレ (40) |
-| `mook_f-ko0.wav` | きゃああああっ！ | VOICEVOX:四国めたん | ツンツン (6) |
-| `mook_f-ko1.wav` | きゃあっ！ | VOICEVOX:中国うさぎ | おどろき (62) |
-| `mook_f-ko2.wav` | あっ！ | VOICEVOX:九州そら | ツンツン (18) |
+| `mook_m-ko0.wav` | ぎゃあああああっ！ | VOICEVOX:玄野武宏 | ツンギレ (40) |
+| `mook_m-ko1.wav` | ぐわああああっ！ | VOICEVOX:麒ヶ島宗麟 | ノーマル (53) |
+| `mook_m-ko2.wav` | うぎゃああっ！ | VOICEVOX:白上虎太郎 | おこ (34) |
+| `mook_m-ko3.wav` | ぐはあああっ！ | VOICEVOX:玄野武宏 | ツンギレ (40) |
+| `mook_f-ko0.wav` | きゃあああああっ！ | VOICEVOX:四国めたん | ツンツン (6) |
+| `mook_f-ko1.wav` | ひゃあああっ！ | VOICEVOX:中国うさぎ | おどろき (62) |
+| `mook_f-ko2.wav` | きゃああっ！ | VOICEVOX:九州そら | ツンツン (18) |
 
 - 生成: `tools/generate-mook-screams.py`（VOICEVOX Core 0.17.1、手元の `tools/voicevox-runtime/` で CPU 合成。条件と後処理はスクリプト冒頭）。
 - 話者とスタイル ID は、音声モデル（`0 / 2 / 3 / 9 / 10 / 12.vvm`）の中の話者情報と照合済み。
@@ -45,6 +45,8 @@ v3.20.1 で、英語のキャラクター音声 142 本を Kokoro-82M（Apache-2
 | FURNACE MAW | Kokoro-82M (am_michael) |
 | ルカ (LUKA) | Kokoro-82M (af_sarah) |
 | ミーシャ (MISHA) | Kokoro-82M (bf_isabella) |
+| BREAKER YARD 車の持ち主 (yard_owner) | Kokoro-82M (am_puck) — `tools/generate-yard-owner-voice.py` (v3.40.0) |
+| WARDEN MALAKOV (Stage 6 所長ボス) | Kokoro-82M (bm_george) — `tools/generate-stage6-voices.py` (v3.41.0) |
 | VESPER MATRIARCH | Original synthesized creature vocals |
 
 - 再生成: `tools/generate-english-voices.py --install`（既定エンジン kokoro。手順はスクリプト冒頭と HTML 冒頭の [VOICE-214]）

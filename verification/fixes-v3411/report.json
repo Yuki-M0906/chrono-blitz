@@ -1,0 +1,68 @@
+{
+  "passed": true,
+  "fails": [],
+  "results": {
+    "totalHp": 15582,
+    "enemies": 43,
+    "propTypes": [
+      "crate",
+      "oil_drum",
+      "locker",
+      "barrel"
+    ],
+    "props": 23,
+    "twinCalls": [
+      "CROSS FANG",
+      "CHAKRAM PINCER",
+      "CRIMSON SHOCKWAVE"
+    ],
+    "shockwaveShot": true,
+    "superShots": 18,
+    "discharge": {
+      "raw": {
+        "cyan": 6163,
+        "peach": 15
+      },
+      "heavy": {
+        "cyan": 6957,
+        "peach": 197
+      }
+    },
+    "pan": {
+      "from": -339,
+      "frames": 42
+    },
+    "seam": {
+      "toOwn": 0,
+      "toNext": 39
+    },
+    "mash": {
+      "sec": 17.2,
+      "hits": 42,
+      "rank": "A",
+      "crit": 0,
+      "award": 20940
+    },
+    "mashLeave": {
+      "finish": 241,
+      "phase": "scream",
+      "screamAge": 45
+    },
+    "skilled": {
+      "sec": 29.3,
+      "hits": 19,
+      "rank": "SS",
+      "crit": 19,
+      "award": 23410
+    }
+  },
+  "shots": [
+    "result-stage6",
+    "twin-shockwave",
+    "warden-fire",
+    "area2-start",
+    "down-poses",
+    "standins",
+    "bonus-result"
+  ]
+}

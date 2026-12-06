@@ -1,5 +1,5 @@
 {
-  "version": "3.34.0",
+  "version": "3.47.0",
   "checks": [
     "B1 dive is invulnerable for its first frames only",
     "B1 landing starts the cooldown",
@@ -36,6 +36,7 @@
     "B6 a weapon blow wears it by one",
     "B6 swapping lays the old weapon down with its hits",
     "B6 attack next to the laid weapon attacks, no swap back",
+    "B6 walking over the laid weapon does not equip it (v3.36.0)",
     "B6 the laid weapon is picked up again with free hands",
     "B7 hero is Ayame",
     "B7 outward pass staggers",

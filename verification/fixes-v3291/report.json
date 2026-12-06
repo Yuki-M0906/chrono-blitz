@@ -1,5 +1,5 @@
 {
-  "version": "3.34.0",
+  "version": "3.47.0",
   "checks": [
     "A1 camera followed the hero to the right",
     "A1 camera does not scroll back",
@@ -19,7 +19,7 @@
     "A3 standing chord is still the burst",
     "A3 dash + J alone is still the dash attack",
     "A4 finale starts with a spark on screen",
-    "A4 sparks are gone 100 frames into the finale",
+    "A4 sparks are gone 170 frames into the finale",
     "A4 sparks age during a subway event",
     "A5 dive kick in flight",
     "A5 dive flags cleared when the event begins",

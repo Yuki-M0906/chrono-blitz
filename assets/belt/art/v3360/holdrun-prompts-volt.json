@@ -1,0 +1,171 @@
+{
+  "character": "volt",
+  "method": "Direct pixel-exact composition from approved volt-locomotion.png (run frames 12..19 shifted +32,+30 without scaling) + identical 5 weapon sprites from holdwalk-volt.png (props.png pipe & v3280/items.png bat/knife/katana/crowbar) + Volt original front gloved fist patch overlaid on top of each grip.",
+  "references": {
+    "run_base": "assets/sprites/design-v33/volt-locomotion.png (frames 12..19)",
+    "holdwalk_reference": "assets/belt/art/v3350/holdwalk-volt.png",
+    "weapon_art": [
+      "assets/belt/art/props.png (pipe)",
+      "assets/belt/art/v3280/items.png (bat, knife, katana, crowbar)"
+    ]
+  },
+  "script": "scratch/build_v3360_holdrun_volt.py",
+  "per_frame_anchors_256px": [
+    {
+      "col": 0,
+      "src_cell": 12,
+      "fist_xy_256": [
+        166,
+        88
+      ],
+      "fist_xy_320": [
+        198,
+        118
+      ],
+      "angle_deg_ccw": 37.0
+    },
+    {
+      "col": 1,
+      "src_cell": 13,
+      "fist_xy_256": [
+        171,
+        90
+      ],
+      "fist_xy_320": [
+        203,
+        120
+      ],
+      "angle_deg_ccw": 36.0
+    },
+    {
+      "col": 2,
+      "src_cell": 14,
+      "fist_xy_256": [
+        174,
+        84
+      ],
+      "fist_xy_320": [
+        206,
+        114
+      ],
+      "angle_deg_ccw": 38.0
+    },
+    {
+      "col": 3,
+      "src_cell": 15,
+      "fist_xy_256": [
+        167,
+        83
+      ],
+      "fist_xy_320": [
+        199,
+        113
+      ],
+      "angle_deg_ccw": 39.0
+    },
+    {
+      "col": 4,
+      "src_cell": 16,
+      "fist_xy_256": [
+        167,
+        87
+      ],
+      "fist_xy_320": [
+        199,
+        117
+      ],
+      "angle_deg_ccw": 37.0
+    },
+    {
+      "col": 5,
+      "src_cell": 17,
+      "fist_xy_256": [
+        173,
+        84
+      ],
+      "fist_xy_320": [
+        205,
+        114
+      ],
+      "angle_deg_ccw": 36.0
+    },
+    {
+      "col": 6,
+      "src_cell": 18,
+      "fist_xy_256": [
+        174,
+        81
+      ],
+      "fist_xy_320": [
+        206,
+        111
+      ],
+      "angle_deg_ccw": 38.0
+    },
+    {
+      "col": 7,
+      "src_cell": 19,
+      "fist_xy_256": [
+        167,
+        82
+      ],
+      "fist_xy_320": [
+        199,
+        112
+      ],
+      "angle_deg_ccw": 39.0
+    }
+  ],
+  "weapons": [
+    {
+      "row": 0,
+      "id": "pipe",
+      "label": "STEEL PIPE",
+      "target_len_px": 106,
+      "grip_frac": [
+        0.18,
+        0.5
+      ]
+    },
+    {
+      "row": 1,
+      "id": "bat",
+      "label": "SPIKED BAT",
+      "target_len_px": 114,
+      "grip_frac": [
+        0.16,
+        0.5
+      ]
+    },
+    {
+      "row": 2,
+      "id": "knife",
+      "label": "COMBAT KNIFE",
+      "target_len_px": 66,
+      "grip_frac": [
+        0.22,
+        0.5
+      ]
+    },
+    {
+      "row": 3,
+      "id": "katana",
+      "label": "NEON KATANA",
+      "target_len_px": 138,
+      "grip_frac": [
+        0.18,
+        0.52
+      ]
+    },
+    {
+      "row": 4,
+      "id": "crowbar",
+      "label": "HEAVY CROWBAR",
+      "target_len_px": 112,
+      "grip_frac": [
+        0.16,
+        0.52
+      ]
+    }
+  ]
+}

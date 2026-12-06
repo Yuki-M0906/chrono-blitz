@@ -4,7 +4,39 @@ Browser-only arcade collection (one small HTML file plus a `data/` folder of ass
 
 **▶ Play the demo / デモをプレイ:** https://yuki-m0906.github.io/chrono-blitz/
 
-Current version: **v3.34.0** / 現在のバージョン: **v3.34.0**
+Current version: **v3.47.0** / 現在のバージョン: **v3.47.0**
+
+> v3.47.0: ステージ 6 に原画 43 枚（`assets/belt/art/prison-v3470/`）を組み込み。enforcer・gunbot・heavybot が看守やロボットの色替えではなく専用の絵になった。床への衝撃（輪・亀裂・砂ぼこり）、プラズマ弾、命中の火花（打撃・斬撃・金属）を絵で描く。区画ごとに人物の手前に柱や残骸が重なり、回転灯・蛍光灯・蒸気・火花が背景で動く。所長のコートが打たれるたびに茶色くなる問題を描き直しで解消。武器の先が届いて見えるのに当たらなかった敵 4 種のリーチを絵に合わせた（enforcer 124、chainbrute 122、heavybot 122、inmate 104。難度が少し上がる）。掴んだ敵の位置を主人公ごとに合わせた。ステージ 6 を最初から所長の撃破まで自動で通す検査を追加。配布パック 29 個、検査 47 本。
+>
+> v3.46.0: ステージ 6 に原画 49 枚（`assets/belt/art/prison-v3450/` と `prison-v3460/`）を組み込み。所長の第 2 形態に発砲・叩きつけ・倒れ・待機・撃破の専用の絵を入れ、技の途中で銃身が黒に戻らなくなった。所長は撃つ前に銃身が回り始め、手で合図してロボットを呼び、第 2 形態に入るときに吠える（そのあいだ無敵）。看守・囚人 3 種・双子の攻撃は 5 コマになり、敵は全員、被弾 2 種・よろめき・掴まれ・着地の弾み・起き上がり 3 コマの絵を持つ。焦げた倒れは描き直した絵（燻り、消火後の灰）に差し替えた。配布パックは 27 個。検査は 45 本（`verify-*.cjs` 42 本＋`verify-*.mjs` 3 本）。
+>
+> v3.45.0: ステージ 6 に原画 33 枚（`assets/belt/art/prison-v3440/`）を組み込み。ボス登場のカットインを帯用の絵に、ロボットと所長の射撃をコマ送りに、倒れと叩きつけを立ち姿と同じ縮尺の絵に差し替えた。ロボットは倒されると残骸になり、所長は体力 55% 以下で第 2 形態の姿に替わり、撃破時は 4 コマで倒れる。掃射の火・曳光弾・火花・薬莢、増援の降下ポッド、待機の息づかいを追加。検査は 44 本（`verify-*.cjs` 41 本＋`verify-*.mjs` 3 本）。
+>
+> v3.44.0: ステージ 6 の見直し。炎上して倒れた敵が別人（双子は水着姿、所長は IRON VOSS）になる不具合、倒れ・吹き飛びで体が小さくなる不具合、倒れた体が浮いて見える点、カットインの横伸び、SENTINEL GUNBOT が 1 発撃つと固まる不具合を修正。所長の掃射は見た目を強化（威力と数は同じ）。検査は 43 本（`verify-*.cjs` 40 本＋`verify-*.mjs` 3 本）。
+>
+> v3.43.0: ステージ6の7エリアと所長戦第2形態を描き直し、2480 px の各エリアを隔壁と連続した床で接続。
+
+> v3.42.0: ステージ 6 の追加原画 20 枚（`assets/belt/art/prison-v3411/`）を組み込み。倒れ・起き上がり・格闘は原画のコマになり、SHANKER と CHAINBRUTE は専用の絵、歩行は 6 コマで歩いた距離に合わせて送る。所長の叩きつけの絵は 1.2 倍に拡大して使う。検査は 42 本（`verify-*.cjs` 39 本＋`verify-*.mjs` 3 本）で、2026-12-01 に全本合格。横幅 2 倍の背景は未着手。
+>
+> v3.41.1: ステージ 6 とボーナスステージの監査に基づく修正。物語の順序（締めの文はステージ 6 へ）、ステージ 6 の声（ロボットは機械音、所長は TITAN の声を使わない）、双子の技名と衝撃波、小道具、弾の高さ、エリアの境目のカメラ、所長は掃射中に弱攻撃で止まらない、敵の量（59 体 → 43 体、体力合計はステージ 4 の 1.18 倍）。ボーナスは車の体力 2 倍、CRITICAL は弱点に合う攻撃だけ、SS は CRITICAL 12 回以上、結末は攻撃ボタンの連打で飛ばない。検査は 41 本（`verify-*.cjs` 38 本＋`verify-*.mjs` 3 本）。原画の追加依頼は `assets/belt/art/PRISON-V3411-ART-BRIEF.md`。
+
+> v3.41.0: ステージ 6「BLACKGATE PENITENTIARY」を追加。7 エリア、看守・囚人・ロボット、中ボスは衣装を替えた双子、ボスは所長 WARDEN MALAKOV（ガトリングとロボット召喚）。ステージ 5 をクリアするとステージ 6 へ進む。配布パックは 26 個。
+
+> v3.40.0: ボーナスステージ BREAKER YARD を作り直し。車は左右 12 段階ずつ壊れ、壊した後に持ち主が戻ってくる場面が付いた。
+
+> v3.39.1: v3.39.0 の監査に基づく後始末。ゲームの中身は v3.39.0 と同じ。声のエンジンの基準値（改変検知用）を更新し、重い打撃音が 1 秒を超えても `verify-impact-v360` が動くようにした。検査は 38 本（`verify-*.cjs` 37 本＋`verify-audio-v3390.mjs`）。
+
+> v3.39.0: 効果音と声の作り直し。効果音 45 種を「重く・鋭く・響く」方向に再設計（効果音だけに掛かる残響と 3 段のイコライザー。BGM は変更なし）。雑魚の悲鳴 7 本を長く大げさに（0.76〜1.36 秒、VOICEVOX）。主人公 6 人のダッシュは掛け声のみ、投げの振り切りに掛け声（Kokoro）。耳での確認はまだ。
+
+> v3.38.1: v3.37.0 / v3.38.0 の監査に基づく修正。超必殺のカットイン中は戦闘を止める。ステージ 5 第 2 形態の描画を軽くした（毎フレームの色変換をやめた）。ボスは届かない技の番を飛ばす。溶岩の穴はステージ 3 では出さず、ステージ 5 では緑にした。検査を 37 本に（新しい検査 `verify-climax-v3380`）。
+>
+> v3.38.0: ステージ 4 の地下鉄の到着・乗車・緊急停止・下車の演出を強化（連結車両、吊り下げ掲示板、ブレーキの火花と蒸気、非常口、廃線に止まったままの車両）。
+>
+> v3.37.0: 全 5 ボスに第 2 形態（体力 55 % 未満で背景が変わる）、登場と超必殺のカットイン、新しい攻撃を追加。配布パックは 24 個、街の絵は 133 枚。
+>
+> v3.36.0: 武器を持ったダッシュを 8 コマに（6 人全員。1 枚絵のまま滑っていた）。武器を振る絵が前で切れて後ろから出る不具合を修正（原画の切り出しのずれを読み込み時に直す）。回復・得点アイテムは触れるだけで拾い、武器は上に立って攻撃ボタンで拾うように変更。検査 `tools/verify-weapons-v3360.cjs` を追加、検査 36 本。
+>
+> v3.35.0: ゲームパッド（Xbox 配置、2 台で対戦の 1P / 2P）とタッチ操作（NEON UPRISING のみ）に対応。武器を持った歩行を 8 コマに（6 人全員）。ステージ 1 の雑魚 9 種類すべてに専用の体を導入（5 体と色違い）。検査 `tools/verify-controllers-v3350.cjs`（63 項目）を追加、検査 35 本。
 
 > v3.34.0: 管理まわりの整理。v3.25〜v3.29 で足した機能（箱 6 種、アイテム 12 種、武器、1UP、コンボ評価、物語）の検査 `tools/verify-features-v3340.cjs`（550 項目）を追加／音量と消音の設定をブラウザに保存／最高得点の保存をクリア・ゲームオーバー・ポーズ時だけに／BGM・効果音の音量つまみに読み上げ用の名前を追加／操作表と数字を現状に合わせて更新／ビルドが読まない旧版エンジンの写しをリポジトリから除外。
 
@@ -132,6 +164,8 @@ v2.5.0: NEON UPRISING の全 5 区画を描き下ろし背景へ刷新。木箱�
 | Blue Flame Dive Kick | — | Run, then `K` and `J` (one after the other or together). About 1.2 s before the next one |
 | Special / Super | `L` / `U` | `U` / `V` hero EX move (no life cost, short recovery); `S` → `W` (↓ → ↑) three-hit rising attack; `L` / `C` emergency burst (costs 7.5 % life when it hits, needs that much left) |
 | Throw / Burst | `I` / `O` | Walk into an enemy to grab: `J` knee (third one finishes), `A` / `D` + `J` or `I` throws to that side, `K` lets go |
+| Gamepad (Xbox layout) | D-pad / left stick; `X` light, `A` heavy, `RB` special, `Y` super, `B` throw, `LB` burst; `START` pause; second pad = 2P | D-pad / left stick (flick forward twice to run); `X` attack, `A` jump, `B` grab / slide, `Y` EX move, `RB` emergency burst; `START` pause, `BACK` on the pause screen leaves. Menus: `A` / `START` confirm, `B` back |
+| Touch | — | Shown after the screen is touched: pad on the left (push it to the left / right edge to run), attack / jump / grab / EX / burst on the right, pause and command list buttons. Hidden again when a keyboard or gamepad is used |
 | Weapons | — | Walk over one to equip it (steel pipe, spiked bat, knife, neon katana, crowbar). The third hit of the chain knocks down; a hit taken knocks the weapon away |
 | Skip | — | `Enter` / `Space` skips the stage briefing and, after one second, a boss entrance |
 | 2P | Arrows + `N` `M` `,` `.` `/` `;` | — |
@@ -142,7 +176,7 @@ v2.5.0: NEON UPRISING の全 5 区画を描き下ろし背景へ刷新。木箱�
 
 - HTML5 Canvas 2D, fixed 60 Hz simulation, 1280×720 logical resolution, deterministic rendering (drawing never consumes the combat RNG).
 - Web Audio API: 9 original tracks (8 orchestral / cathedral pieces and the stage 5 theme) and all sound effects are synthesized locally from 42 base PCM buffers + 131 multi-sampled acoustic instrument and orchestral percussion buffers with a 2.25s stereo symphony hall convolver; no external audio files.
-- 432 shared contemporary anime poses (18 atlases), 72 IRON VOSS poses (3), 144 dash poses (6), a 24-cell rising-attack effect atlas, 96 FURNACE MAW poses (4) with a 12-cell flame, a 24-cell fire atlas, 4 versus backgrounds, 15 street / factory / resort backgrounds, 3 resort enemy atlases, 4 twin-boss atlases (96 poses), a resort decor atlas and an 8-cell prop/item atlas stored as data URIs. Added since: walk / run sheets for the six heroes and eight enemies, subway and arena art, weapon attack and weapon carrying sheets (6 heroes × 5 weapons), containers and items. In total 24 hero sheets, 4 versus backgrounds and 91 belt-game images, in 21 packs.
+- 432 shared contemporary anime poses (18 atlases), 72 IRON VOSS poses (3), 144 dash poses (6), a 24-cell rising-attack effect atlas, 96 FURNACE MAW poses (4) with a 12-cell flame, a 24-cell fire atlas, 4 versus backgrounds, 15 street / factory / resort backgrounds, 3 resort enemy atlases, 4 twin-boss atlases (96 poses), a resort decor atlas and an 8-cell prop/item atlas stored as data URIs. Added since: walk / run sheets for the six heroes and eight enemies, subway and arena art, weapon attack and weapon carrying sheets (6 heroes × 5 weapons), containers and items. Since v3.35.0: eight-cell armed walk sheets for the six heroes and five street enemy bodies of their own (20 sheets). Since v3.36.0: eight-cell armed run sheets for the six heroes. In total 24 hero sheets, 4 versus backgrounds and 123 belt-game images, in 23 packs.
 - Character voices: 155 clips. 7 Japanese KO screams for ordinary enemies synthesized locally with VOICEVOX (see credits), 142 English lines (22 per fighter including a finishing line; intro / defeat for VOSS and MAW; intro / combo / defeat for each twin) synthesized locally with the open-source Kokoro-82M model and post-processed, plus 6 creature sounds for VESPER synthesized from scratch (see credits).
 - No server, no network requests, no installation. Open `ai_studio_code.html` directly (with `data/` beside it).
 
@@ -158,7 +192,7 @@ assets/                 editable sources that get embedded by the build
   voices/               WAV clips, engine.js, manifests, CREDITS.md
   audio/                SoundEngine source (engine.js) + README
   belt/                 NEON UPRISING source (engine.js), visual layer (art.js), art/ PNGs + manifest/prompts, README
-tools/                  build-sprites.mjs (re-embeds assets), 34 verify-*.cjs (Playwright tests), voice generation scripts
+tools/                  build-sprites.mjs (re-embeds assets), 37 verify-*.cjs (Playwright tests) + verify-audio-v3390.mjs (Chrome only), voice generation scripts
 verification/           latest test reports (JSON). Screenshots and audio previews are generated locally by the tests and not committed
 backups/                pre-change copies of edited sources for recent versions (two tests read them)
 ```
@@ -166,7 +200,7 @@ backups/                pre-change copies of edited sources for recent versions 
 Not committed (kept only on the author's machine, see `.gitignore`): test screenshots, old copies of the engines (`engine.v2.7.js` and the like; use the Git history), superseded artwork that the build no longer reads (pixel-art atlases, `anime-v3`), and per-version full HTML backups. Three tests compare against such local files and skip or fail on a fresh clone: `verify-sprites` (v1.6.0 baseline), `verify-voice-update` (older voice sets) and part of `verify-anime`.
 
 Build: `node tools/build-sprites.mjs` re-embeds everything between the `SPRITE_ASSETS` / `AUDIO_ENGINE` / `BELT_ENGINE` markers. Never edit inside the markers by hand.
-Tests: `node tools/verify-*.cjs` (needs Playwright and Chrome; see `assets/belt/README.md`).
+Tests: `node tools/verify-*.cjs` (needs Playwright and Chrome; see `assets/belt/README.md`) and `node tools/verify-audio-v3390.mjs` (needs only Chrome or Edge).
 
 The detailed design document and the per-version changelog (v1.1 → v3.6) live in the HTML comment at the top of `ai_studio_code.html`.
 

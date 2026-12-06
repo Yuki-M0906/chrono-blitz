@@ -1,5 +1,5 @@
 {
-  "version": "3.34.0",
+  "version": "3.47.0",
   "checks": [
     "audio context is running",
     "D1 three enemies down together: three screams",

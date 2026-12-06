@@ -1,0 +1,148 @@
+{
+ "arrival": {
+  "arr": {
+   "enter": 50,
+   "stopAt": 220,
+   "openEnd": 294,
+   "boardEnd": 348,
+   "closeAt": 370,
+   "closeEnd": 398,
+   "departAt": 416,
+   "fade": 486,
+   "cut": 520,
+   "total": 576
+  },
+  "shots": [
+   [
+    "m1-arrival-cutin",
+    {
+     "f": 30,
+     "ms": 10.04
+    }
+   ],
+   [
+    "m2-arrival-train",
+    {
+     "f": 110,
+     "ms": 1.04
+    }
+   ],
+   [
+    "m3-arrival-braking",
+    {
+     "f": 190,
+     "ms": 0.58
+    }
+   ],
+   [
+    "m4-stopped-steam",
+    {
+     "f": 234,
+     "ms": 0.33
+    }
+   ],
+   [
+    "m5-doors-open",
+    {
+     "f": 300,
+     "ms": 0.34
+    }
+   ],
+   [
+    "m6-boarded",
+    {
+     "f": 358,
+     "ms": 0.4
+    }
+   ],
+   [
+    "m7-doors-closed",
+    {
+     "f": 404,
+     "ms": 0.65
+    }
+   ],
+   [
+    "m8-depart",
+    {
+     "f": 440,
+     "ms": 1.55
+    }
+   ],
+   [
+    "m9-in-car",
+    {
+     "f": 532,
+     "ms": 0.34
+    }
+   ]
+  ]
+ },
+ "stop": {
+  "stop": {
+   "brakeAt": 24,
+   "stopAt": 174,
+   "recover": 208,
+   "fade": 309,
+   "cut": 343,
+   "total": 399
+  },
+  "shots": [
+   [
+    "n1-brake-cutin",
+    {
+     "f": 20,
+     "ms": 1.1
+    }
+   ],
+   [
+    "n2-braking",
+    {
+     "f": 94,
+     "ms": 0.98
+    }
+   ],
+   [
+    "n3-barricade",
+    {
+     "f": 162,
+     "ms": 0.74
+    }
+   ],
+   [
+    "n4-deadstop-flash",
+    {
+     "f": 178,
+     "ms": 0.78
+    }
+   ],
+   [
+    "n5-exit-open",
+    {
+     "f": 214,
+     "ms": 0.97
+    }
+   ],
+   [
+    "n6-exit-cutin",
+    {
+     "f": 295,
+     "ms": 0.82
+    }
+   ],
+   [
+    "n7-tunnel-arrive",
+    {
+     "f": 357,
+     "ms": 0.33
+    }
+   ]
+  ]
+ },
+ "after": {
+  "area": 3,
+  "ms": 21.88,
+  "enemies": 6
+ },
+ "errors": []
+}

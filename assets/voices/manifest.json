@@ -1,5 +1,5 @@
 {
-  "version": "3.8.0",
+  "version": "3.41.0",
   "engine": "Kokoro-82M (Apache-2.0, local synthesis) + Theatrical 2-Stage Prosody, NCC-PSOLA Pitch Contouring & Studio Mastering",
   "language": "en-US",
   "profiles": {
@@ -13,7 +13,7 @@
         "heavy0": "Cut deep!",
         "heavy1": "Strike true!",
         "jump": "Hup!",
-        "dash": "Here I come!",
+        "dash": "Hah!",
         "hurt0": "Ack!",
         "hurt1": "Ugh!",
         "throw": "Got you!",
@@ -26,7 +26,7 @@
         "win": "Hmph! A duel well fought!",
         "ko": "No... my flame... fades...",
         "grabbed": "What?!",
-        "throw_release": "Out of my sight!",
+        "throw_release": "Oryah!",
         "thrown": "Damn you!",
         "throw_impact": "Gah!",
         "finish": "Your wicked flame ends here... By my blade!"
@@ -42,7 +42,7 @@
         "heavy0": "Eat this!",
         "heavy1": "Watch this, pal!",
         "jump": "Hup!",
-        "dash": "Too slow!",
+        "dash": "Hup!",
         "hurt0": "Ack!",
         "hurt1": "Gah!",
         "throw": "Gotcha!",
@@ -55,7 +55,7 @@
         "win": "Haha! Victory is mine, baby!",
         "ko": "No way... Seriously?!",
         "grabbed": "Uh oh!",
-        "throw_release": "See ya!",
+        "throw_release": "Horyah!",
         "thrown": "Whoa, hold on!",
         "throw_impact": "Oof!",
         "finish": "Lights out, punk! We're taking this city back!"
@@ -71,7 +71,7 @@
         "heavy0": "Freeze solid!",
         "heavy1": "Pierce through!",
         "jump": "Up!",
-        "dash": "Watch yourself!",
+        "dash": "Hah!",
         "hurt0": "Ah!",
         "hurt1": "Ugh!",
         "throw": "Right there!",
@@ -84,7 +84,7 @@
         "win": "Sleep softly... beneath the ice.",
         "ko": "No... How could this happen...",
         "grabbed": "What?!",
-        "throw_release": "Begone!",
+        "throw_release": "Soryah!",
         "thrown": "Let go of me!",
         "throw_impact": "Ah!",
         "finish": "Your tyranny... shatters in ice tonight!"
@@ -100,7 +100,7 @@
         "heavy0": "Crush them!",
         "heavy1": "Shatter!",
         "jump": "Hup!",
-        "dash": "Coming through!",
+        "dash": "Huh!",
         "hurt0": "Ack!",
         "hurt1": "Gah!",
         "throw": "Hold still!",
@@ -113,7 +113,7 @@
         "win": "Not bad! Come back when you're stronger!",
         "ko": "Gah... A worthy... battle...",
         "grabbed": "What?!",
-        "throw_release": "Fly!",
+        "throw_release": "Goryah!",
         "thrown": "Whoa! Curse you!",
         "throw_impact": "Oof!",
         "finish": "True strength... exists to protect the weak!"
@@ -129,7 +129,7 @@
         "heavy0": "Right there!",
         "heavy1": "Dance for me!",
         "jump": "Hop!",
-        "dash": "Over here!",
+        "dash": "Yah!",
         "hurt0": "Ow!",
         "hurt1": "Oh! Ah!",
         "throw": "Caught you!",
@@ -142,7 +142,7 @@
         "win": "The curtain falls... on our little dance.",
         "ko": "Ugh... How careless... of me...",
         "grabbed": "Whoa?!",
-        "throw_release": "Off you go!",
+        "throw_release": "Toryah!",
         "thrown": "Ah! Let go!",
         "throw_impact": "Oof!",
         "finish": "Wicked blossoms... scatter into nothingness!"
@@ -158,7 +158,7 @@
         "heavy0": "Right there!",
         "heavy1": "I pierce you!",
         "jump": "Hup!",
-        "dash": "Pardon me!",
+        "dash": "Hup!",
         "hurt0": "Ah!",
         "hurt1": "No!",
         "throw": "Got you!",
@@ -171,7 +171,7 @@
         "win": "Magnificent! What a glorious match.",
         "ko": "Ah... I concede... defeat...",
         "grabbed": "Oh?!",
-        "throw_release": "Away with you!",
+        "throw_release": "Eiyah!",
         "thrown": "Unhand me!",
         "throw_impact": "Ugh!",
         "finish": "Curtain call! Victory... belongs to me!"
@@ -231,30 +231,77 @@
       "voice": "VOICEVOX:玄野武宏 / VOICEVOX:麒ヶ島宗麟 / VOICEVOX:白上虎太郎",
       "credit": "VOICEVOX:玄野武宏, VOICEVOX:麒ヶ島宗麟, VOICEVOX:白上虎太郎",
       "speakers": {
-        "ko0": { "credit": "VOICEVOX:玄野武宏", "style": "ツンギレ", "styleId": 40 },
-        "ko1": { "credit": "VOICEVOX:麒ヶ島宗麟", "style": "ノーマル", "styleId": 53 },
-        "ko2": { "credit": "VOICEVOX:白上虎太郎", "style": "おこ", "styleId": 34 },
-        "ko3": { "credit": "VOICEVOX:玄野武宏", "style": "ツンギレ", "styleId": 40 }
+        "ko0": {
+          "credit": "VOICEVOX:玄野武宏",
+          "style": "ツンギレ",
+          "styleId": 40
+        },
+        "ko1": {
+          "credit": "VOICEVOX:麒ヶ島宗麟",
+          "style": "ノーマル",
+          "styleId": 53
+        },
+        "ko2": {
+          "credit": "VOICEVOX:白上虎太郎",
+          "style": "おこ",
+          "styleId": 34
+        },
+        "ko3": {
+          "credit": "VOICEVOX:玄野武宏",
+          "style": "ツンギレ",
+          "styleId": 40
+        }
       },
       "lines": {
-        "ko0": "ぎゃああああっ！",
-        "ko1": "ぐわあああっ！",
-        "ko2": "うっ！",
-        "ko3": "ぐっ！"
+        "ko0": "ぎゃあああああっ！",
+        "ko1": "ぐわああああっ！",
+        "ko2": "うぎゃああっ！",
+        "ko3": "ぐはあああっ！"
       }
     },
     "mook_f": {
       "voice": "VOICEVOX:四国めたん / VOICEVOX:中国うさぎ / VOICEVOX:九州そら",
       "credit": "VOICEVOX:四国めたん, VOICEVOX:中国うさぎ, VOICEVOX:九州そら",
       "speakers": {
-        "ko0": { "credit": "VOICEVOX:四国めたん", "style": "ツンツン", "styleId": 6 },
-        "ko1": { "credit": "VOICEVOX:中国うさぎ", "style": "おどろき", "styleId": 62 },
-        "ko2": { "credit": "VOICEVOX:九州そら", "style": "ツンツン", "styleId": 18 }
+        "ko0": {
+          "credit": "VOICEVOX:四国めたん",
+          "style": "ツンツン",
+          "styleId": 6
+        },
+        "ko1": {
+          "credit": "VOICEVOX:中国うさぎ",
+          "style": "おどろき",
+          "styleId": 62
+        },
+        "ko2": {
+          "credit": "VOICEVOX:九州そら",
+          "style": "ツンツン",
+          "styleId": 18
+        }
       },
       "lines": {
-        "ko0": "きゃああああっ！",
-        "ko1": "きゃあっ！",
-        "ko2": "あっ！"
+        "ko0": "きゃあああああっ！",
+        "ko1": "ひゃあああっ！",
+        "ko2": "きゃああっ！"
+      }
+    },
+    "yard_owner": {
+      "voice": "Kokoro:am_puck",
+      "neuralVoice": "am_puck",
+      "credit": "Kokoro-82M (am_puck)",
+      "lines": {
+        "ohmygod": "OH MY GOD!!!!!!"
+      }
+    },
+    "warden": {
+      "voice": "Kokoro:bm_george",
+      "neuralVoice": "bm_george",
+      "credit": "Kokoro-82M (bm_george)",
+      "lines": {
+        "intro": "Welcome to Blackgate! No one leaves this prison alive!",
+        "gatling": "Eat lead! Mow them down!",
+        "robots": "Deploy the automatons! Crush the intruder!",
+        "defeat": "Impossible! My empire... my fortress!"
       }
     }
   }

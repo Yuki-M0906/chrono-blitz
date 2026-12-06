@@ -2,11 +2,13 @@
 // Coordinates: x = street distance, y = floor depth, z = height above that floor.
 // Fixed 60 Hz simulation. Draw methods must not change simulation or consume random values.
 const STREET = {
-  version: '3.34.0',
+  version: '3.47.0',
   risingInput: { window: 14, buffer: 6 },
   // v3.31.0 presentation constants.
   introFrames: 360, // story briefing before a stage (was 150: too short to read); Enter / Space skips it after 25 frames
   bossIntroSkip: 60, // a boss entrance can be skipped with Enter / Space after this many frames
+  bossSuperFreeze: 36,   // v3.38.1 frames the game waits for a super-move banner
+  bossPlanReach: { slamX: 230, slamY: 90, laneY: 65 }, // v3.38.1 see bossPlanReaches
   // v3.30.0 balance constants.
   dive: { cooldown: 70, invuln: 12 }, // Blue Flame Dive Kick: frames before the next one / invulnerable frames from its start (a dive lasts 20-28)
   bossGrabImmune: 110, // frames after a throw; outlasts flight + knockdown + wake-up (about 75), so no instant re-throw
@@ -102,19 +104,60 @@ const STREET = {
       ]
     },
     {
-      chapter: 'FINAL CHAPTER  /  SKYHOOK ASCENT',
-      briefing: 'シンジケート最終計画「軌道エレベーター・スカイフック」。成層圏へ昇る巨獣女王 VESPER を撃ち落とせ！',
+      chapter: 'CHAPTER 05  /  SKYHOOK ASCENT',
+      briefing: 'シンジケートの切り札「軌道エレベーター・スカイフック」。成層圏へ昇る巨獣女王 VESPER を撃ち落とせ！',
       quotes: {
-        kagura: '「これが最後の戦いだ。俺たちの未来は、この拳で掴み取る！」',
+        kagura: '「空の上で決着をつける。俺たちの未来は、この拳で掴み取る！」',
         volt: '「成層圏まで一直線だ！最高出力で決着をつけてやるぜ！」',
-        freya: '「すべてを終わらせる時が来た…いざ、最終決戦へ！」',
+        freya: '「女王を止める時が来た…いざ、成層圏の決戦へ！」',
         titan: '「空の上だろうが関係ねえ！伝説になる一撃を叩き込んでやる！」',
-        ayame: '「長かった戦いもこれで最後。見事に舞い納めてみせるわ！」',
-        celine: '「フィナーレに相応しい舞台ね。最高の勝利を飾りましょう！」'
+        ayame: '「長かった戦いも大詰めね。見事に舞ってみせるわ！」',
+        celine: '「空の上とは華やかな舞台ね。最高の勝利を飾りましょう！」'
       },
       radio: []
+    },
+    {
+      chapter: 'FINAL CHAPTER  /  BLACKGATE PENITENTIARY',
+      briefing: '最果ての絶海に建つ劣悪な重警備刑務所「ブラックゲート」。極悪看守と凶悪犯、新生した双子執行官、そして悪の組織と繋がる所長を撃破せよ！',
+      quotes: {
+        kagura: '「ここが組織の闇の終着点か…所長もロボット軍団も斬り伏せてやる！」',
+        volt: '「最果ての刑務所だと？看守も囚人もまとめて電撃でぶっ飛ばすぜ！」',
+        freya: '「腐敗した刑務所と悪の組織の癒着…私の氷刃で断罪します。」',
+        titan: '「重装ロボにガトリングか！上等だ、鉄くずの山にしてやるぜ！」',
+        ayame: '「ルカとミーシャまで囚人執行官として立ち塞がるなんて…容赦しないわ。」',
+        celine: '「劣悪な牢獄にこそ悪の根源が潜むもの。今こそ終止符を打ちますわ！」'
+      },
+      radio: [
+        null,
+        'INTERCEPT // D棟雑居房へ突入！収容中の凶悪犯と極悪看守が入り乱れて襲ってくるぞ！',
+        'INTERCEPT // 刑務所食堂で大規模暴動が発生！厨房の回復アイテムを確保しつつ突破せよ！',
+        'ALERT // 地下独房区画に到達――あの双子 LUKA & MISHA が組織の新武装で待ち伏せている！',
+        'INTERCEPT // 双子執行官を突破！豪雨の中庭へ出た。監視塔の探照灯と重装囚人に警戒せよ！',
+        'INTERCEPT // 地下に隠されたロボット兵器工場を発見！所長直轄の戦闘ロボ軍団が起動している！',
+        'ALERT // 処刑塔・所長指令室に到達！極悪所長 WARDEN MALAKOV がガトリング砲とロボ軍団で迎撃してくる！'
+      ]
     }
   ],
+  // v3.41.1 [STAGE6-318] Where the painted muzzles are on screen (sheet cell 4, measured): the bullets, the aiming
+  // line and the shell casings all use it, so a round leaves the barrel instead of the knees.
+  prisonProps: [
+    [['crate', 'food'],     ['oil_drum', 'pipe'],     ['crate', 'knife']],
+    [['locker', 'knife'],   ['crate', 'drink'],       ['locker', 'overdrive']],
+    [['crate', 'ramen'],    ['barrel', 'bat'],        ['crate', 'gold']],
+    [['locker', 'katana'],  ['crate', 'food'],        ['locker', 'crowbar']],
+    [['oil_drum', 'crowbar'], ['crate', 'drink'],     ['oil_drum', 'bat']],
+    [['oil_drum', 'knife'], ['locker', 'overdrive'],  ['oil_drum', 'katana']],
+    [['locker', 'gold'],    ['crate', 'steak'],       ['crate', 'food']]
+  ],
+  prisonMuzzle: { height: 130, warden: 150, robot: 104 },
+  // v3.47.0 [STAGE6-378] How far a Stage 6 enemy's blow reaches, where the painted weapon or fist goes further than
+  // the 95 px of its role (the tip in the hit cell is at 131 / 134 / 114 / 132 px on screen).
+  prisonReach: { enforcer: 124, chainbrute: 122, inmate: 104, heavybot: 122 },
+  // v3.47.0 [STAGE6-379] Extra distance of a held Stage 6 enemy per hero, on top of BeltArt.prisonGrabBack: the
+  // hands of the six heroes are not at the same distance in the hold cell.
+  prisonGrabHero: { kagura: 0, ayame: 0, celine: -24, freya: 0, titan: 10, volt: 0 },
+  prisonTwinCalls: ['CROSS FANG','CHAKRAM PINCER','CELL BREAK','CRIMSON SHOCKWAVE','BLACKGATE ECLIPSE CROSS'],
+  interlude: 'VESPER 撃墜。だが残骸の通信記録は、組織の黒幕が絶海の監獄「BLACKGATE」にいると告げていた。',
   epilogue: 'CHRONO SYNDICATE 完全壊滅。夜明けの光がネオン都市を照らし、伝説の反逆者たちの名が街に刻まれた――。',
   // v2.6.0 hit detection tuning. One table so the feel can be adjusted without hunting through the methods.
   // Rule of thumb: the player's attacks are generous (wide lane, several active frames), enemy attacks are honest
@@ -185,15 +228,18 @@ const STREET = {
     { left: 4960, right: 6200, name: '05 / THE IRON GATE', jp: '鉄門の処刑場', waves: [['boss', 'raven', 'viper']] }
   ],
   enemies: {
-    punk: { char: 1, name: 'RAZOR', hp: 122, speed: 2.45, damage: 26, hue: 138, score: 300 },
-    knife: { char: 0, name: 'SHIV', hp: 106, speed: 2.9, damage: 32, hue: 175, score: 400 },
-    brute: { char: 3, name: 'BRICK', hp: 232, speed: 1.55, damage: 43, hue: 310, score: 650 },
-    sable: { char: 2, name: 'SABLE', role: 'knife', hp: 106, speed: 2.9, damage: 32, hue: 145, score: 400 },
-    raven: { char: 4, name: 'RAVEN', role: 'punk', hp: 122, speed: 2.45, damage: 26, hue: 150, score: 300 },
-    viper: { char: 5, name: 'VIPER', role: 'knife', hp: 106, speed: 2.9, damage: 32, hue: 190, score: 400 },
-    ghost: { char: 0, name: 'GHOST', role: 'knife', hp: 106, speed: 2.9, damage: 32, hue: 265, score: 400 },
-    surge: { char: 1, name: 'SURGE', role: 'punk', hp: 122, speed: 2.45, damage: 26, hue: 285, score: 300 },
-    goliath: { char: 3, name: 'GOLIATH', role: 'brute', hp: 232, speed: 1.55, damage: 43, hue: 170, tint: [25, 135, 155], score: 650 },
+    // v3.35.0 `mook`: the enemy has a body of its own (assets/sprites/mooks-v3350). `mookHue` moves its main colour
+    // (the vest) to that hue; without it the body is drawn as painted. `char` stays: voice, size and the fallback
+    // pictures when the sheets are missing.
+    punk: { char: 1, name: 'RAZOR', hp: 122, speed: 2.45, damage: 26, hue: 138, score: 300, mook: 'mook-punk-m' },
+    knife: { char: 0, name: 'SHIV', hp: 106, speed: 2.9, damage: 32, hue: 175, score: 400, mook: 'mook-knife-m' },
+    brute: { char: 3, name: 'BRICK', hp: 232, speed: 1.55, damage: 43, hue: 310, score: 650, mook: 'mook-brute-m' },
+    sable: { char: 2, name: 'SABLE', role: 'knife', hp: 106, speed: 2.9, damage: 32, hue: 145, score: 400, mook: 'mook-knife-f' },
+    raven: { char: 4, name: 'RAVEN', role: 'punk', hp: 122, speed: 2.45, damage: 26, hue: 150, score: 300, mook: 'mook-punk-f' },
+    viper: { char: 5, name: 'VIPER', role: 'knife', hp: 106, speed: 2.9, damage: 32, hue: 190, score: 400, mook: 'mook-knife-f', mookHue: 95 },
+    ghost: { char: 0, name: 'GHOST', role: 'knife', hp: 106, speed: 2.9, damage: 32, hue: 265, score: 400, mook: 'mook-knife-m', mookHue: 0 },
+    surge: { char: 1, name: 'SURGE', role: 'punk', hp: 122, speed: 2.45, damage: 26, hue: 285, score: 300, mook: 'mook-punk-m', mookHue: 215 },
+    goliath: { char: 3, name: 'GOLIATH', role: 'brute', hp: 232, speed: 1.55, damage: 43, hue: 170, tint: [25, 135, 155], score: 650, mook: 'mook-brute-m', mookHue: 188 },
     boss: { char: 3, name: 'IRON VOSS', hp: 1500, speed: 2.05, damage: 62, hue: 345, score: 6000 }
   },
   clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -395,23 +441,104 @@ const METRO_AREAS=[
  ['04 / FORBIDDEN TRACKS','廃線の先の賭博場',[[1,7,8,14,19,22],[3,5,10,12,16,21],[0,6,11,15,18,23]]],
  ['05 / IRON SHOGUN','満員の地下闘技場',[['boss',3,14,21]]]
 ].map(([name,jp,waves],i)=>({left:i*1920,right:(i+1)*1920,name,jp,waves:waves.map((w,wi)=>w.map((k,ki)=>typeof k==='number'?'metro'+(Math.floor(k/4)*16+(k%4+i*3+wi*5+ki*2)%16):k))}));
+const PRISON_ENEMIES = {
+  guard:      { char: 0, name: 'RIOT GUARD',       role: 'knife', hp: 168, speed: 2.7,  damage: 36, hue: 222, score: 520,  mook: 'mook-knife-m', mookHue: 222, prisonRole: 'guard' },
+  enforcer:   { char: 3, name: 'WARDEN ENFORCER',  role: 'brute', hp: 270, speed: 1.85, damage: 46, hue: 228, score: 820,  mook: 'mook-brute-m', mookHue: 228, prisonRole: 'guard' },
+  inmate:     { char: 1, name: 'DEATH-ROW INMATE', role: 'punk',  hp: 162, speed: 2.75, damage: 35, hue: 26,  score: 480,  mook: 'mook-punk-m',  mookHue: 26,  prisonRole: 'inmate' },
+  shanker:    { char: 2, name: 'CELLBLOCK SHANKER',role: 'knife', hp: 154, speed: 3.1,  damage: 39, hue: 28,  score: 560,  mook: 'mook-knife-f', mookHue: 28,  prisonRole: 'inmate' },
+  chainbrute: { char: 3, name: 'CHAIN BREAKER',    role: 'brute', hp: 300, speed: 1.78, damage: 50, hue: 24,  score: 880,  mook: 'mook-brute-m', mookHue: 24,  prisonRole: 'inmate' },
+  automaton:  { char: 1, name: 'AUTOMATON-09',     role: 'punk',  hp: 205, speed: 2.45, damage: 40, hue: 355, score: 720,  mook: 'mook-punk-m',  mookHue: 355, prisonRole: 'robot', robot: true },
+  gunbot:     { char: 0, name: 'SENTINEL GUNBOT',  role: 'knife', hp: 185, speed: 2.25, damage: 38, hue: 348, score: 780,  mook: 'mook-knife-m', mookHue: 348, prisonRole: 'robot', robot: true, shooter: true },
+  heavybot:   { char: 3, name: 'TITAN AUTOMATON',  role: 'brute', hp: 325, speed: 1.65, damage: 54, hue: 204, score: 1050, mook: 'mook-brute-m', mookHue: 204, prisonRole: 'robot', robot: true },
+  bg_luka:    { char: 2, name: 'BLACKGATE LUKA',   resort: 'luka',  role: 'knife', hp: 1950, speed: 3.45, damage: 52, hue: 'blackgate_luka',  score: 12000, twin: 'luka',  midboss: true, prisonRole: 'blackgate_luka' },
+  bg_misha:   { char: 5, name: 'BLACKGATE MISHA',  resort: 'misha', role: 'knife', hp: 1850, speed: 3.25, damage: 48, hue: 'blackgate_misha', score: 12000, twin: 'misha', midboss: true, prisonRole: 'blackgate_misha' }
+};
+// v3.41.1 [BALANCE-321] Cell block, mess hall and foundry are two waves each; the twins and the warden start
+// without escorts (the warden calls his robots himself).
+const PRISON_AREAS = [
+  ['01 / REEF CAUSEWAY',     '絶海の嵐の桟橋・鉄門',       [['guard','inmate','guard'], ['enforcer','guard','inmate','shanker']]],
+  ['02 / IRON CELLBLOCK D',  '劣悪な雑居房・D 棟通路',     [['inmate','shanker','chainbrute'], ['chainbrute','enforcer','inmate','shanker']]],
+  ['03 / MESS HALL RIOT',    '暴動の刑務所食堂',           [['inmate','guard','shanker','inmate'], ['enforcer','chainbrute','inmate','guard']]],
+  ['04 / MAXIMUM SOLITARY',  '地下独房・新生双子執行官',   [['bg_luka','bg_misha']]],
+  ['05 / RAIN-SOAKED YARD',  '有刺鉄線と探照灯の中庭',     [['guard','enforcer','chainbrute'], ['automaton','guard','inmate','shanker'], ['automaton','gunbot','enforcer','chainbrute']]],
+  ['06 / AUTOMATON FOUNDRY', '所長直轄のロボット兵器工場', [['automaton','gunbot','automaton'], ['heavybot','gunbot','gunbot','automaton']]],
+  ['07 / WARDEN\'S SANCTUM', '最果ての処刑塔・所長指令室', [['boss']]]
+].map(([name, jp, waves], i) => ({ left: i * 2480, right: (i + 1) * 2480, name, jp, waves }));
 const STREET_STAGES = [
  {title:'BLACK VEIN',jp:'法の消えた街。鉄門の首領、IRON VOSSを倒せ。',areas:STREET.areas,boss:'voss',bossName:'IRON VOSS',music:5},
  {title:'INFERNAL WORKS',jp:'闇に沈む廃工場。炉心に潜む巨大な怪物を倒せ。',areas:FACTORY_AREAS,boss:'maw',bossName:'FURNACE MAW',music:1},
  {title:'AZURE MIRAGE',jp:'真昼の海辺を支配する双子、ルカとミーシャを倒せ。',areas:RESORT_AREAS,boss:'luka',bossName:'LUKA & MISHA',music:4},
  {title:'DEADLINE EXPRESS',jp:'廃地下鉄の先、地下闘技場の巨漢を倒せ。',areas:METRO_AREAS,boss:'voss',bossName:'OSWALD / IRON SHOGUN',music:3},
- Skyhook.stage
+ Skyhook.stage,
+ {title:'BLACKGATE PENITENTIARY',jp:'最果ての絶海監獄。極悪看守・凶悪犯・新生双子・そしてロボット軍団を操る所長を倒せ。',areas:PRISON_AREAS,boss:'warden',bossName:'WARDEN MALAKOV',music:1}
 ];
 
 const STREET_STARTS = [...STREET_STAGES.map((stage,index)=>({id:index,label:'STAGE '+(index+1),title:stage.title})),
   {id:'bonus',label:'BONUS',title:BreakerYard.stage.title}];
 const StreetPalettes = {
   cache: new Map(),
+  // v3.35.0 An enemy with a body of its own. As painted, the sheets are used directly (no copy). With mookHue the
+  // main colour is moved: pixels whose hue is within mookBand degrees of the painted main colour and that are
+  // saturated enough take the new hue; skin, hair, bandages, trousers and boots are outside that band and stay.
+  mookMain: { 'mook-punk-m': 145, 'mook-punk-f': 274, 'mook-knife-m': 175, 'mook-knife-f': 19, 'mook-brute-m': 339 },
+  mookBand: 48,
+  // The orange of mook-knife-f and the crimson of mook-brute-m are within the band of skin hues; only the strongly
+  // saturated pixels are the clothes.
+  mookSat: { 'mook-knife-f': .62, 'mook-brute-m': .62 },
+  mook(spec) {
+    const result = new Map(), have = new Set();
+    for (const [n, suffix] of ['', '-motion', '-throw', '-locomotion'].entries()) {
+      const source = BeltArt.mookSheets.get(spec.mook + suffix);
+      if (!source) continue;
+      for (const cell of source.cells) have.add(n * 24 + cell);
+      if (spec.mookHue === undefined) { result.set(suffix, source); continue; }
+      const atlas = document.createElement('canvas');
+      atlas.width = source.atlas.width; atlas.height = source.atlas.height;
+      const c = atlas.getContext('2d', { willReadFrequently: true });
+      c.drawImage(source.atlas, 0, 0);
+      const image = c.getImageData(0, 0, atlas.width, atlas.height), d = image.data, from = this.mookMain[spec.mook], band = this.mookBand, sat = this.mookSat[spec.mook] || .18;
+      for (let i = 0; i < d.length; i += 4) {
+        if (!d[i + 3]) continue;
+        const r = d[i], g = d[i + 1], b = d[i + 2], max = Math.max(r, g, b), min = Math.min(r, g, b), span = max - min;
+        if (span < 14 || span < max * sat) continue;
+        let h = max === r ? ((g - b) / span) % 6 : max === g ? (b - r) / span + 2 : (r - g) / span + 4;
+        h = (h * 60 + 360) % 360;
+        const off = ((h - from + 540) % 360) - 180;
+        if (Math.abs(off) > band) continue;
+        const nh = ((spec.mookHue + off * .5) % 360 + 360) % 360, x = span * (1 - Math.abs((nh / 60) % 2 - 1));
+        const [nr, ng, nb] = nh < 60 ? [span, x, 0] : nh < 120 ? [x, span, 0] : nh < 180 ? [0, span, x] : nh < 240 ? [0, x, span] : nh < 300 ? [x, 0, span] : [span, 0, x];
+        d[i] = nr + min; d[i + 1] = ng + min; d[i + 2] = nb + min;
+      }
+      c.putImageData(image, 0, 0);
+      let made = null;
+      result.set(suffix, { atlas, cells: source.cells, get ghost() {
+        if (made) return made;
+        made = document.createElement('canvas'); made.width = atlas.width; made.height = atlas.height;
+        const g = made.getContext('2d'); g.drawImage(atlas, 0, 0); g.globalCompositeOperation = 'source-in';
+        g.fillStyle = '#ff5a6a'; g.fillRect(0, 0, made.width, made.height);
+        return made;
+      } });
+    }
+    if (!result.has('')) return null;
+    // Cells the body does not have: in-betweens fall back to their base cell (the table of FighterSprites.draw),
+    // the run cells to the walk, anything else to the standing cell.
+    const base = [0,1,1,0,2,3,4,5,8,9,8,10,11,7,7,16,16,6,21,18,14,8,17,6];
+    result.mook = spec.mook;
+    result.remap = (frame) => {
+      if (have.has(frame)) return frame;
+      if (frame >= 72) { const walk = 72 + (frame - 72) % 8; return have.has(walk) ? walk : 0; }
+      if (frame >= 48) return have.has(frame - 48) ? frame - 48 : 0;
+      if (frame >= 24) { const b = base[frame - 24]; return have.has(b) ? b : 0; }
+      return frame === 9 && have.has(10) ? 10 : frame === 6 && have.has(41) ? 41 : 0;
+    };
+    return result;
+  },
   get(kind) {
     if (this.cache.has(kind)) return this.cache.get(kind);
-    const spec = STREET.enemies[kind] || METRO_ENEMIES[kind],
+    const spec = STREET.enemies[kind] || METRO_ENEMIES[kind] || PRISON_ENEMIES[kind],
       id = CHARACTERS[spec.char].id,
       result = new Map();
+    if (spec.mook && BeltArt.mookSheets.has(spec.mook)) { const own = this.mook(spec); this.cache.set(kind, own); return own; }
     for (const suffix of ['', '-motion', '-throw', '-locomotion']) {
       const source = FighterSprites.sheets.get(id + suffix);
       if (!source && suffix === '-locomotion') continue; // optional sheet (v3.21.0)
@@ -470,6 +597,7 @@ const StreetPrep={
   kinds(stage){
     const i=this.index(stage),out=new Set();
     if(i===0||i===1)for(const area of STREET_STAGES[i].areas)for(const wave of area.waves)for(const kind of wave)if(kind!=='boss'&&STREET.enemies[kind])out.add(kind);
+    if(i===5)for(const area of STREET_STAGES[5].areas)for(const wave of area.waves)for(const kind of wave)if(kind!=='boss'&&PRISON_ENEMIES[kind]&&!PRISON_ENEMIES[kind].resort)out.add(kind);
     if(i===0||i===1){out.add('punk');out.add('knife');} // the two helpers an enraged boss calls
     return out;
   },
@@ -478,6 +606,8 @@ const StreetPrep={
     for(const kind of this.kinds(stage))if(!StreetPalettes.cache.has(kind))jobs.push(()=>StreetPalettes.get(kind));
     if(i===2)for(const spec of Object.values(RESORT_ENEMIES))if(spec.hue)for(const suffix of ['','-life','-walk'])
       if(!BeltArt.beachPalettes.has(spec.resort+suffix+':'+spec.hue))jobs.push(()=>{try{BeltArt.beachPalette(spec.resort+suffix,spec.hue);}catch(error){BeltArt.errors.push('palette '+spec.name+': '+error.message);}});
+    if(i===5)for(const spec of [PRISON_ENEMIES.bg_luka,PRISON_ENEMIES.bg_misha])for(const suffix of ['','-life','-motion','-walk'])
+      if(BeltArt.beachSheets.has(spec.resort+suffix)&&!BeltArt.beachPalettes.has(spec.resort+suffix+':'+spec.hue))jobs.push(()=>{try{BeltArt.beachPalette(spec.resort+suffix,spec.hue);}catch(error){BeltArt.errors.push('palette '+spec.name+': '+error.message);}});
     return jobs;
   },
   // What the stage does not use is dropped. Only called when a stage starts: nothing on screen still needs it.
@@ -485,7 +615,7 @@ const StreetPrep={
     const i=this.index(stage),keep=this.kinds(stage),metro=i===3||i===4;
     for(const kind of [...StreetPalettes.cache.keys()])if(kind.startsWith('metro')?!metro:!keep.has(kind))StreetPalettes.cache.delete(kind);
     if(!metro)FighterSprites.metroCells.clear();
-    if(i!==2)BeltArt.beachPalettes.clear();
+    if(i!==2&&i!==5)BeltArt.beachPalettes.clear();
   },
   pending(stage){return this.jobs(stage).length;},
   ensure(stage){this.token++;this.evict(stage);for(const job of this.jobs(stage))job();},
@@ -605,7 +735,7 @@ class StreetActor extends Fighter {
     this.team = team;
     this.uid = id;
     this.kind = kind;
-    this.role = (STREET.enemies[kind] || RESORT_ENEMIES[kind] || METRO_ENEMIES[kind])?.role || kind;
+    this.role = (STREET.enemies[kind] || RESORT_ENEMIES[kind] || METRO_ENEMIES[kind] || PRISON_ENEMIES[kind])?.role || kind;
     this.dead = false;
     this.cooldown = team === 0 ? 0 : 45 + (id % 4) * 16;
     this.attack = null;
@@ -645,7 +775,7 @@ class StreetActor extends Fighter {
       this.reach = data.weapon === 'greatsword' ? 116 : data.weapon === 'rapier' ? 108 : (data.weapon === 'katana' || data.weapon === 'fan') ? 104 : 96;
       this.grappleBonus = data.id === 'titan' ? 1.18 : 1;
     } else {
-      const spec = STREET.enemies[kind] || RESORT_ENEMIES[kind] || METRO_ENEMIES[kind];
+      const spec = STREET.enemies[kind] || RESORT_ENEMIES[kind] || METRO_ENEMIES[kind] || PRISON_ENEMIES[kind];
       Object.assign(this, {
         maxHp: spec.hp,
         hp: spec.hp,
@@ -655,9 +785,13 @@ class StreetActor extends Fighter {
         label: spec.name,
         value: spec.score
       });
-      if(spec.resort) { this.resort=spec.resort; this.resortHue=spec.hue; this.twin=spec.twin?kind:null; if(this.twin){this.kind='boss';this.scale=1.08;} }
+      if(spec.prisonRole) this.prisonRole = spec.prisonRole;
+      if(spec.robot) this.robot = true;
+      if(spec.shooter) this.shooter = true;
+      if(spec.midboss) this.midboss = true;
+      if(spec.resort) { this.resort=spec.resort; this.resortHue=spec.hue; this.twin=spec.twin?(typeof spec.twin==='string'?spec.twin:kind):null; if(this.twin){this.kind=spec.midboss?'midboss':'boss';this.scale=spec.midboss?1.12:1.08;} }
       else if(kind.startsWith('metro')){this.metroHue=spec.hue;this.metroSaturation=spec.saturation;}
-      else this.streetPalette = StreetPalettes.get(kind);
+      else { this.streetPalette = StreetPalettes.get(kind); this.mook = this.streetPalette && this.streetPalette.mook ? (spec.role || kind) : null; }
     }
     this.hudHp = this.hp;
     this.hudHold = 0;
@@ -667,8 +801,10 @@ class StreetActor extends Fighter {
     this.f = 0;
     this.attack = null;
   }
-  poseNudge(id, suffix, frame, state) { return BeltArt.heroNudge(id, suffix, frame, state); }
-  walkCell(back) { return BeltArt.heroWalkCell(this.data.id, this.gait, back, BeltArt.walkHold + (this.data.id === 'titan' ? 1 : 0)); }
+  // v3.35.0 A body of its own is painted on the standard sole line with the hips on the pivot: no per-cell correction,
+  // and a walk pace of its own (BeltArt.mookWalkHold).
+  poseNudge(id, suffix, frame, state) { return this.mook ? null : BeltArt.heroNudge(id, suffix, frame, state); }
+  walkCell(back) { return this.mook ? BeltArt.mookWalkCell(this.mook, this.gait, back) : BeltArt.heroWalkCell(this.data.id, this.gait, back, BeltArt.walkHold + (this.data.id === 'titan' ? 1 : 0)); }
   walkTo(nextX, nextY, rushing = false) {
     const stride = Math.hypot(nextX-this.x, (nextY-this.y)/.64);
     const moving = stride > .01;
@@ -687,10 +823,15 @@ class StreetActor extends Fighter {
     }
     // v3.28.0 Regular non-boss enemies ONLY emit pure Japanese death screams (male: ぎゃあーっ/ぐわぁーっ/うっ/ぐっ,
     // female: きゃあーっ/きゃあっ/あっ) — ZERO spoken dialogue lines. Bosses (kind === 'boss') & heroes are unchanged.
+    // v3.41.1 [AUDIO-317] Stage 6: a machine does not scream (metal and a power-down tone instead), and the warden
+    // has his own lines ('warden' robots / gatling / defeat), so he never borrows TITAN's voice.
+    if (this.robot) { if (event === 'ko') sound.playRobotDown?.(0); return; }
+    if (this.warden) return;
     if (this.team === 1 && this.kind !== 'boss') {
       if (event !== 'ko') return;
       if (!this.monster && !this.alien) {
-        const female = ['freya', 'ayame', 'celine'].includes(this.data.id) || !!this.resort;
+        // The prison cast is drawn from its own sheets (all men except the twins), whatever skeleton it borrows.
+        const female = !!this.resort || (!this.prisonRole && ['freya', 'ayame', 'celine'].includes(this.data.id));
         // v3.32.0 Through the cry pool: three screams can overlap, none is cut, and bosses keep their own channel.
         fighterVoice.playCry(female ? 'mook_f' : 'mook_m', female ? 3 : 4, this.uid);
       }
@@ -756,14 +897,23 @@ class StreetActor extends Fighter {
     c.restore();
   }
   render(c) {
+    // v3.45.0 [STAGE6-356] A reinforcement robot is inside its drop pod until the pod has opened.
+    if (this.robot && (this.podHide > 0 || (this.state === 'DROP' && BeltArt.prisonSheets.has('fx-droppod')))) return;
+    // The lying pictures (and only those) get the long shadow and the low bed of flames; the wreck and defeat
+    // sequences of v3.45.0 stand for their first cells.
+    const prisonFlat = !!this.prisonRole && this.z === 0 && (this.dead || this.state === 'KNOCKDOWN' || this.state === 'DEAD') && BeltArt.prisonCell(this).lying;
+    const fadeAt = this.defeatSeq ? Infinity : 30; // [BOSS-353] the fallen warden stays through the slow motion and the victory line
     c.save();
     c.translate(Math.round(this.x), Math.round(this.y));
-    if (this.dead && this.f > 30) c.globalAlpha = Math.max(0, 1 - (this.f - 30) / 40);
+    if (this.dead && this.f > fadeAt) c.globalAlpha = Math.max(0, 1 - (this.f - fadeAt) / 40);
     if (!(this.state === 'DROP' && this.dropDelay > 0)) {
       const sScale = Math.max(0.25, 1 - this.z / 700);
       c.fillStyle = 'rgba(0,0,0,.46)';
       c.beginPath();
-      c.ellipse(0, 0, (this.alien ? 63 : 34) * this.scale * sScale, (this.alien ? 13 : 9) * this.scale * sScale, 0, 0, Math.PI * 2);
+      // v3.44.0 [STAGE6-341] A Stage 6 body on the floor casts a shadow as long as itself; the round one of a standing
+      // figure left head and feet hanging over bare floor.
+      const flat = prisonFlat;
+      c.ellipse(0, flat ? 4 : 0, (this.alien ? 63 : flat ? 70 : 34) * this.scale * sScale, (this.alien ? 13 : flat ? 12 : 9) * this.scale * sScale, 0, 0, Math.PI * 2);
       c.fill();
       if (this.team === 0 && !this.dead) {
         c.strokeStyle = this.overdriveTicks > 0 ? '#ffd858' : this.diveKick ? '#38e6ff' : (this.data.color || '#6ce8ff');
@@ -772,7 +922,7 @@ class StreetActor extends Fighter {
         c.beginPath();
         c.ellipse(0, 0, 38 * sScale, 10.5 * sScale, 0, 0, Math.PI * 2);
         c.stroke();
-        c.globalAlpha = this.dead && this.f > 30 ? Math.max(0, 1 - (this.f - 30) / 40) : 1;
+        c.globalAlpha = this.dead && this.f > fadeAt ? Math.max(0, 1 - (this.f - fadeAt) / 40) : 1;
       }
     }
     c.translate(0, -this.z);
@@ -791,7 +941,8 @@ class StreetActor extends Fighter {
       c.fill();
       c.restore();
     }
-    const breathY = this.state === 'IDLE' && !this.dead && !this.alien ? 1 + Math.sin(this.animTick * 0.085) * 0.012 : 1;
+    // v3.45.0 [STAGE6-357] not on top of the painted breathing cells of Stage 6
+    const breathY = this.state === 'IDLE' && !this.dead && !this.alien && !BeltArt.prisonBreathes(this) ? 1 + Math.sin(this.animTick * 0.085) * 0.012 : 1;
     c.scale(this.scale, this.scale * breathY);
     const state =
       this.state === 'HOLD'
@@ -800,7 +951,7 @@ class StreetActor extends Fighter {
           ? 'KNOCKDOWN'
           : this.state === 'HIT_STAND' && this.z > 0
             ? 'HIT_AIR'
-          : this.state === 'WINDUP'
+          : this.state === 'WINDUP' || this.state === 'GATLING_AIM' || this.state === 'GATLING_FIRE' || this.state === 'GATLING_SWEEP'
             ? 'ATK_H'
             : this.state === 'CHARGE'
               ? 'DASH_F'
@@ -818,11 +969,13 @@ class StreetActor extends Fighter {
     if (!drewWeaponAtk && !drewWeaponHold && !(this.alien && Skyhook.creature(this,c)) && !BeltArt.drawBurn(this, c) &&
         !(this.team === 0 && BeltArt.drawRising(this, c)) &&
         !(this.team === 0 && BeltArt.drawDash(this, c)) &&
+        !(this.prisonRole && BeltArt.drawPrisonSheet(this, c)) &&
         !(this.resort && BeltArt.drawResortActor(this,c)) &&
         !(this.kind === 'boss' && BeltArt.drawBoss(this, c, state, poseFrame)))
       this.drawBody(c, 0, 0, this.facing, this.state === 'WALK_F' && this.walkBack ? 'WALK_B' : this.state === 'STREET_DASH' ? 'DASH_F' :
         this.state === 'DASH_ATTACK' ? 'ATK_H' : state, poseFrame, false);
     c.filter = 'none';
+    if (this.prisonRole) BeltArt.drawPrisonOverlay(this, c);
     if (this.team === 0) { if (this.attack?.rose) this.drawRoseRush(c); else BeltArt.drawFlameDash(this, c); }
     // v3.31.0 Dive kick: the flame itself is drawn behind the body (drawDiveFlame, before the body). In front there is
     // only a small glow at the kicking foot, so the hero stays readable.
@@ -838,27 +991,39 @@ class StreetActor extends Fighter {
       c.restore();
     }
     // v3.27.0 Blazing blue flames engulfing enemies scorched by Blue Flame Dive Kick
-    if (this.blueBurnTicks > 0) {
+    // v3.44.0 [STAGE6-340] The Stage 6 cast keeps its own picture while burning, so the orange fire is drawn here too,
+    // and over a body on the floor the flames spread along it.
+    const prisonFire = this.prisonRole && this.burnTicks > 0 && ['HIT_AIR', 'KNOCKDOWN', 'DEAD'].includes(this.state);
+    if (this.blueBurnTicks > 0 || prisonFire) {
+      const blue = this.blueBurnTicks > 0, ticks = blue ? this.blueBurnTicks : this.burnTicks;
+      const flat = prisonFlat;
+      const hot = blue ? ['180,250,255', '30,190,255', '12,72,220', '165,250,255', '30,175,255'] : ['255,240,170', '255,140,30', '200,40,0', '255,220,120', '255,110,20'];
       c.save();
       c.globalCompositeOperation = 'lighter';
-      const fade = Math.min(1, this.blueBurnTicks / 24);
-      const bg = c.createRadialGradient(0, -82, 8, 0, -86, 86);
-      bg.addColorStop(0, 'rgba(180,250,255,' + (0.48 * fade) + ')');
-      bg.addColorStop(0.45, 'rgba(30,190,255,' + (0.36 * fade) + ')');
-      bg.addColorStop(1, 'rgba(12,72,220,0)');
+      const fade = Math.min(1, ticks / 24);
+      // Standing or in the air: a column of fire around the body. On the floor: a low bed of fire along it.
+      const cx = 0, cy = flat ? -24 : -84, rx = flat ? 104 : 62, ry = flat ? 40 : 92;
+      c.save(); c.translate(cx, cy); c.scale(rx / 86, ry / 86);
+      const bg = c.createRadialGradient(0, 0, 8, 0, 0, 86);
+      bg.addColorStop(0, 'rgba(' + hot[0] + ',' + (0.48 * fade) + ')');
+      bg.addColorStop(0.45, 'rgba(' + hot[1] + ',' + (0.36 * fade) + ')');
+      bg.addColorStop(1, 'rgba(' + hot[2] + ',0)');
       c.fillStyle = bg;
-      c.beginPath();
-      c.ellipse(0, -84, 62, 92, 0, 0, Math.PI * 2);
-      c.fill();
-      for (let i = 0; i < 5; i++) {
+      c.beginPath(); c.arc(0, 0, 86, 0, Math.PI * 2); c.fill();
+      c.restore();
+      const tongues = flat ? 11 : 5;
+      if (flat) c.filter = 'blur(3.5px)'; // soft tongues: sharp ones read as spikes on a still body
+      for (let i = 0; i < tongues; i++) {
         const phase = (this.animTick * 0.25 + i * 1.37) % 1;
-        const fx = Math.sin(this.animTick * 0.19 + i * 2.1) * 28;
-        const fy = -20 - phase * 115;
-        const r = (1 - phase) * 14 + 4;
-        c.fillStyle = i % 2 ? 'rgba(165,250,255,' + ((1 - phase) * 0.85 * fade) + ')' : 'rgba(30,175,255,' + ((1 - phase) * 0.72 * fade) + ')';
+        const fx = flat ? ((i * 0.618) % 1 - 0.5) * 170 + Math.sin(this.animTick * 0.19 + i * 2.1) * 8 : Math.sin(this.animTick * 0.19 + i * 2.1) * 28;
+        const fy = flat ? -20 - phase * 46 : -20 - phase * 115;
+        const r = (1 - phase) * (flat ? 15 : 14) + (flat ? 7 : 4);
+        c.fillStyle = i % 2 ? 'rgba(' + hot[3] + ',' + ((1 - phase) * 0.85 * fade) + ')' : 'rgba(' + hot[4] + ',' + ((1 - phase) * 0.72 * fade) + ')';
         c.beginPath();
         c.moveTo(fx - r * 0.7, fy + r);
-        c.quadraticCurveTo(fx, fy - r * 2.1, fx + r * 0.7, fy + r);
+        c.quadraticCurveTo(fx - r * 0.5, fy - r * 0.6, fx + Math.sin(this.animTick * 0.4 + i) * 3, fy - r * 2.1);
+        c.quadraticCurveTo(fx + r * 0.5, fy - r * 0.6, fx + r * 0.7, fy + r);
+        c.quadraticCurveTo(fx, fy + r * 1.5, fx - r * 0.7, fy + r);
         c.fill();
       }
       c.restore();
@@ -903,6 +1068,7 @@ class NeonUprising {
     this.lostWeapons = [];
     this.bloodMarks = [];
     this.hitSparks = [];
+    this.prisonScars = []; // v3.47.0 [STAGE6-376] cracks, dust and scorch marks of fx-slam / fx-plasma
     this.heroProjectiles = [];
     this.storyBanner = null;
     this.burstFlash = 0;
@@ -921,6 +1087,20 @@ class NeonUprising {
     this.intro = STREET.introFrames;
     this.bossIntro = 0;
     this.bossIntroAge = 0;
+    this.bossPhase = 1;
+    this.bossPhaseBlend = 0;
+    this.bossPhaseAnim = 0;
+    this.bossPhaseFlash = 0;
+    this.bossCutIn = null;
+    this.bossSuperFreeze = 0;
+    this.bossCraters = [];
+    this.bossHazards = [];
+    this.bossBeams = [];
+    this.prisonBullets = [];
+    this.prisonTracers = []; // v3.44.0 [BOSS-345] tracers for the eye only: they never hit
+    this.prisonImpacts = []; // v3.45.0 [BOSS-355] painted sparks where a round ends
+    this.prisonCasings = []; // v3.45.0 [BOSS-355] painted brass thrown from the gun
+    this.prisonPods = [];    // v3.45.0 [STAGE6-356] drop pods standing where a reinforcement landed
     this.finale = null;
     this.result = null;
     this.resultTick = 0;
@@ -939,19 +1119,23 @@ class NeonUprising {
       [['crate','food'],['locker','knife'],['vending','drink'],['oil_drum','bat'],['locker','katana'],['safe','gold'],['oil_drum','ramen'],['locker','crowbar'],['vending','steak'],['safe','overdrive']]
     ];
     const table = areaLoot[this.stageIndex] || areaLoot[0];
-    for (let i = 0; !this.bonus && !this.lift && i < 5; i++) {
+    // v3.41.1 [STAGE6-319] The prison has its own list: crates, lockers and drums (no vending machine on a storm
+    // causeway, no safe in a cell block), and nothing stands on top of anything else.
+    const prison = this.stageIndex === 5 && !this.lift && !this.bonus ? STREET.prisonProps : null;
+    const areaCount = this.stage.areas ? this.stage.areas.length : 5;
+    for (let i = 0; !this.bonus && !this.lift && i < areaCount; i++) {
       const area = this.stage.areas[i], base = area.left, span = area.right - area.left;
-      const [t0, l0] = i === 0 ? ['crate', 'food'] : table[(i * 2) % table.length];
-      const [t1, l1] = table[(i * 2 + 1) % table.length];
+      const [t0, l0] = prison ? prison[i][0] : i === 0 ? ['crate', 'food'] : table[(i * 2) % table.length];
+      const [t1, l1] = prison ? prison[i][1] : table[(i * 2 + 1) % table.length];
       this.props.push(
         { x: base + 465, y: 470, hp: 48, type: t0, loot: l0, id: 'box' + i },
         { x: base + Math.min(960, Math.round(span * 0.72)), y: 603, hp: t1 === 'safe' ? 68 : 48, type: t1, loot: l1, id: 'barrel' + i }
       );
-      if (span >= 1240 && i < 4) {
+      if (span >= 1240 && i < areaCount - 1) {
         const extraTypes = ['oil_drum', 'vending', 'locker', 'safe'];
         const extraLoots = ['knife', 'overdrive', 'bat', 'katana'];
-        const et = extraTypes[(i + this.stageIndex) % extraTypes.length];
-        const el = extraLoots[(i + this.stageIndex) % extraLoots.length];
+        const et = prison ? prison[i][2][0] : extraTypes[(i + this.stageIndex) % extraTypes.length];
+        const el = prison ? prison[i][2][1] : extraLoots[(i + this.stageIndex) % extraLoots.length];
         this.props.push({
           x: base + Math.round(span * 0.56),
           y: i % 2 === 0 ? 592 : 478,
@@ -966,6 +1150,11 @@ class NeonUprising {
     if (this.stageIndex === 3 && !this.lift && !this.bonus) for (const [i, loot] of [[1, 'food'], [2, 'ramen']]) {
       const area = this.stage.areas[i];
       this.props.push({ x: area.left + Math.round((area.right - area.left) * 0.36), y: 598, hp: 48, type: 'crate', loot, id: 'ration' + i });
+    }
+    // v3.41.0 Stage 6 is a 7-area prison gauntlet: place healing rations before Mid-Boss (Area 2), Yard (Area 4), and Final Boss (Area 5).
+    if (this.stageIndex === 5 && !this.lift && !this.bonus) for (const [i, loot] of [[2, 'steak'], [4, 'ramen'], [5, 'steak']]) {
+      const area = this.stage.areas[i];
+      if (area) this.props.push({ x: area.left + 250, y: 600, hp: 48, type: 'crate', loot, id: 'prison_ration' + i });
     }
     if (carry) { this.score=carry.score; this.kills=carry.kills; this.lives=carry.lives; this.extended=carry.extended; this.extendTier=carry.extendTier||(carry.extended?1:0); }
     if(this.stageIndex===2) for(const prop of this.props) if(prop.type==='crate'||prop.type==='barrel') prop.resort=true;
@@ -1128,51 +1317,328 @@ class NeonUprising {
     if(!r||!image)return;
     const speed=this.metroTrainSpeed(),left=e.fromArea*1920;
     c.save();c.translate(-Math.round(this.camera),0);c.beginPath();c.rect(left+180,40,1740,406);c.clip();
-    // Headlight on the tunnel wall before the train is in sight, growing as it comes.
-    if(e.f>12&&e.f<e.stopAt&&r.x>left+1500){
-      const k=STREET.clamp((e.f-12)/(e.enter+20),0,1),g=c.createLinearGradient(left+1920,0,left+1920-900*k,0);
-      g.addColorStop(0,'rgba(255,236,190,'+(.34*k)+')');g.addColorStop(1,'rgba(255,236,190,0)');
-      c.fillStyle=g;c.fillRect(left+1020,150,900,296);
-    }
-    const a=frames[0],b=frames[1];c.drawImage(image,a.x,a.y,a.w,a.h,r.x,r.y,r.w,r.h);
-    const half=r.w*.075*r.open,doorX=e.doorWorld+(r.x-r.rest),doorTop=r.y+r.h*.19,doorH=r.h*.61;
-    if(r.open>0){c.save();c.beginPath();c.rect(doorX-half,doorTop,half*2,doorH);c.clip();c.drawImage(image,b.x,b.y,b.w,b.h,r.x,r.y,r.w,r.h);
-      // Once aboard the hero stands inside the car: behind the door leaves, and carried along when the train leaves.
-      if(e.boarded){c.translate(r.x-r.rest,0);this.player.render(c);c.fillStyle='rgba(24,14,6,.22)';c.fillRect(e.doorWorld-half-2,doorTop,half*2+4,doorH);}
-      c.restore();}
-    // Headlight of the moving train: a glow at its nose and a beam along the track ahead of it.
-    if(speed>.3){
-      const nx=r.x+34,ny=r.y+r.h*.66,k=Math.min(1,speed/8);
+    // 1. Blinding volumetric tunnel headlight sweep on the tiled wall BEFORE the train enters!
+    if(e.f>8&&e.f<e.stopAt&&r.x>left+1300){
+      const k=STREET.clamp((e.f-8)/(e.enter+24),0,1);
       c.save();c.globalCompositeOperation='lighter';
-      const beam=c.createLinearGradient(nx,0,nx-620,0);beam.addColorStop(0,'rgba(255,232,180,'+(.3*k)+')');beam.addColorStop(1,'rgba(255,232,180,0)');
-      c.fillStyle=beam;c.beginPath();c.moveTo(nx,ny-14);c.lineTo(nx-620,ny-110);c.lineTo(nx-620,ny+70);c.lineTo(nx,ny+14);c.fill();
-      const glow=c.createRadialGradient(nx,ny,2,nx,ny,120);glow.addColorStop(0,'rgba(255,244,214,'+(.75*k)+')');glow.addColorStop(1,'rgba(255,244,214,0)');
-      c.fillStyle=glow;c.fillRect(nx-120,ny-120,240,240);c.restore();
+      const g=c.createLinearGradient(left+1920,0,left+1920-1150*k,0);
+      g.addColorStop(0,'rgba(255,236,185,'+(.48*k)+')');g.addColorStop(0.55,'rgba(175,228,255,'+(.18*k)+')');g.addColorStop(1,'rgba(255,236,190,0)');
+      c.fillStyle=g;c.fillRect(left+770,120,1150,326);
+      c.restore();
+    }
+    // 2. Full 3-Car Articulated Subway Train (Lead Cab + 2 Coupled Mid-Cars with accordion gangways!)
+    const a=frames[0],b=frames[1];
+    const midImg=BeltArt.images.get('v3380-train-midcar'),midBox=BeltArt.metroMidFrames?.[0];
+    if(midImg&&midBox){
+      const mh=r.h,mw=Math.round(midBox.w/midBox.h*mh);
+      for(let car=1;car<=2;car++){
+        const cx=r.x+r.w-16+(car-1)*(mw-12);
+        if(cx<left+1920+200&&cx+mw>left){
+          c.drawImage(midImg,midBox.x,midBox.y,midBox.w,midBox.h,cx,r.y,mw,mh);
+          // Glowing red tail marker lamps on the rear of Car 3
+          if(car===2){
+            c.save();c.globalCompositeOperation='lighter';
+            const rx=cx+mw-36,ry=r.y+r.h*0.24;
+            const tg=c.createRadialGradient(rx,ry,2,rx,ry,42);
+            tg.addColorStop(0,'#ffe5dc');tg.addColorStop(0.35,'rgba(255,48,36,0.85)');tg.addColorStop(1,'rgba(255,25,20,0)');
+            c.fillStyle=tg;c.beginPath();c.arc(rx,ry,42,0,Math.PI*2);c.fill();
+            c.restore();
+          }
+        }
+      }
+    }
+    c.drawImage(image,a.x,a.y,a.w,a.h,r.x,r.y,r.w,r.h);
+    // Subtle destination indicator lamp on lead cab flank
+    const half=r.w*.075*r.open,doorX=e.doorWorld+(r.x-r.rest),doorTop=r.y+r.h*.19,doorH=r.h*.61;
+    // 3. Doorway status indicator beacon above sliding doors (emerald=OPEN, flashing crimson=CLOSING!)
+    if(e.f>=e.chimeAt&&e.f<e.departAt+20){
+      const closing=e.f>=e.closeAt-16;
+      const blink=!closing||Math.floor(e.f/4)%2===0;
+      if(blink){
+        c.save();c.globalCompositeOperation='lighter';
+        const lx=doorX,ly=doorTop-14;
+        const dg=c.createRadialGradient(lx,ly,2,lx,ly,34);
+        dg.addColorStop(0,'#ffffff');
+        dg.addColorStop(0.35,closing?'rgba(255,55,42,0.92)':'rgba(64,255,155,0.88)');
+        dg.addColorStop(1,'rgba(0,0,0,0)');
+        c.fillStyle=dg;c.beginPath();c.arc(lx,ly,34,0,Math.PI*2);c.fill();
+        c.restore();
+      }
+    }
+    if(r.open>0){
+      c.save();c.beginPath();c.rect(doorX-half,doorTop,half*2,doorH);c.clip();
+      c.drawImage(image,b.x,b.y,b.w,b.h,r.x,r.y,r.w,r.h);
+      // Warm interior golden cabin light radiating strictly inside the open doorway opening!
+      c.save();c.globalCompositeOperation='lighter';
+      const innerHalf=half*0.64;
+      const ig=c.createLinearGradient(0,doorTop,0,doorTop+doorH);
+      ig.addColorStop(0,'rgba(255,218,128,0.28)');ig.addColorStop(1,'rgba(255,180,82,0.08)');
+      c.fillStyle=ig;c.fillRect(doorX-innerHalf,doorTop+4,innerHalf*2,doorH-4);
+      c.restore();
+      // Once aboard the hero stands inside the car: behind the door leaves, and carried along when the train leaves.
+      if(e.boarded){c.translate(r.x-r.rest,0);this.player.render(c);c.fillStyle='rgba(24,14,6,.18)';c.fillRect(e.doorWorld-half-2,doorTop,half*2+4,doorH);}
+      c.restore();
+    } else if(e.boarded){
+      // Once the sliding doors close, clip hero strictly inside the TWO door glass panes (never over the metal doorposts)!
+      c.save();
+      c.beginPath();
+      c.rect(doorX-58,doorTop+14,42,102);
+      c.rect(doorX+16,doorTop+14,42,102);
+      c.clip();
+      c.globalAlpha=0.52;c.translate(r.x-r.rest,0);this.player.render(c);
+      c.fillStyle='rgba(26,38,48,0.34)';c.fillRect(e.doorWorld-70,doorTop+10,140,115);
+      c.restore();
+    }
+    // 4. Blazing volumetric headlights + horizontal anamorphic cyan-amber lens flare on Lead Car nose!
+    if(speed>.25||e.f>=e.departAt-12){
+      const nx=r.x+34,ny=r.y+r.h*.66,k=Math.min(1,Math.max(speed/7,e.f>=e.departAt-12?0.75:0));
+      c.save();c.globalCompositeOperation='lighter';
+      const beam=c.createLinearGradient(nx,0,nx-760,0);
+      beam.addColorStop(0,'rgba(255,234,178,'+(.42*k)+')');beam.addColorStop(0.6,'rgba(255,210,135,'+(.15*k)+')');beam.addColorStop(1,'rgba(255,232,180,0)');
+      c.fillStyle=beam;c.beginPath();c.moveTo(nx,ny-18);c.lineTo(nx-760,ny-130);c.lineTo(nx-760,ny+82);c.lineTo(nx,ny+18);c.fill();
+      const glow=c.createRadialGradient(nx,ny,3,nx,ny,145);
+      glow.addColorStop(0,'rgba(255,250,230,'+(.92*k)+')');glow.addColorStop(0.35,'rgba(255,215,130,'+(.55*k)+')');glow.addColorStop(1,'rgba(255,215,130,0)');
+      c.fillStyle=glow;c.fillRect(nx-145,ny-145,290,290);
+      // Cinema horizontal anamorphic lens flare streak!
+      const flare=c.createLinearGradient(nx-340,ny,nx+220,ny);
+      flare.addColorStop(0,'rgba(120,230,255,0)');flare.addColorStop(0.55,'rgba(175,242,255,'+(.72*k)+')');flare.addColorStop(0.66,'rgba(255,252,235,'+(.95*k)+')');flare.addColorStop(1,'rgba(120,230,255,0)');
+      c.fillStyle=flare;c.fillRect(nx-340,ny-6,560,12);
+      c.restore();
+    }
+    // 5. Violent rail-grinding brake sparks spraying backward from wheel bogies across ALL cars!
+    if(e.f>=e.enter&&e.f<e.stopAt&&speed>1.4){
+      const k=Math.min(1,speed/12);
+      c.save();c.globalCompositeOperation='lighter';
+      const bogies=[0.16,0.28,0.74,0.86,1.16,1.28,1.74,1.86];
+      for(let bi=0;bi<bogies.length;bi++){
+        const bx=r.x+r.w*bogies[bi],by=438;
+        if(bx<left+150||bx>left+1960)continue;
+        const sg=c.createRadialGradient(bx,by,2,bx,by,34*k+10);
+        sg.addColorStop(0,'rgba(255,248,210,'+(.75*k)+')');sg.addColorStop(0.45,'rgba(255,140,42,'+(.45*k)+')');sg.addColorStop(1,'rgba(255,80,20,0)');
+        c.fillStyle=sg;c.beginPath();c.arc(bx,by,34*k+10,0,Math.PI*2);c.fill();
+        for(let sp=0;sp<5;sp++){
+          const ph=((e.f*11+bi*29+sp*17)%100)/100;
+          const sx=bx+ph*(75+speed*7);
+          const sy=by-Math.sin(ph*Math.PI)*(14+((bi+sp)%3)*12);
+          c.strokeStyle=sp%2?'#fff6cc':'#ff9d35';c.lineWidth=sp%2?2.2:1.5;
+          c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+14+speed*1.1,sy-4+(sp%3)*2);c.stroke();
+        }
+      }
+      c.restore();
+    }
+    // 6. High-voltage blue-white third-rail electrical arc flash when traction motors engage on departure!
+    if(e.f>=e.departAt&&e.f<e.departAt+34&&e.f%3!==2){
+      c.save();c.globalCompositeOperation='lighter';
+      for(const u of [0.22,0.52,0.80,1.22]){
+        const ax=r.x+r.w*u,ay=436;
+        if(ax<left+180||ax>left+1920)continue;
+        const ag=c.createRadialGradient(ax,ay,3,ax,ay,78);
+        ag.addColorStop(0,'#ffffff');ag.addColorStop(0.32,'rgba(115,232,255,0.92)');ag.addColorStop(1,'rgba(40,145,255,0)');
+        c.fillStyle=ag;c.beginPath();c.arc(ax,ay,78,0,Math.PI*2);c.fill();
+        c.strokeStyle='#e0fbff';c.lineWidth=2.8;
+        c.beginPath();c.moveTo(ax-22,ay);c.lineTo(ax-6,ay-22);c.lineTo(ax+8,ay-10);c.lineTo(ax+26,ay-28);c.stroke();
+      }
+      c.restore();
+    }
+    // 7. Pneumatic air-brake volumetric steam blast billowing under the bogies on full stop!
+    if(e.f>=e.stopAt&&e.f<e.openEnd+25){
+      const age=e.f-e.stopAt,u=STREET.clamp(age/75,0,1);
+      const aSteam=Math.sin(Math.min(1,u*1.4)*Math.PI)*0.68*(1-u*0.45);
+      for(let k=0;k<6;k++){
+        const sx=r.x+r.w*(0.14+k*0.18)+((k%2?1:-1)*age*1.4);
+        const sy=434-age*0.55-(k%3)*8;
+        BeltArt.drawMetroSignage(c,2,sx,sy,150+age*2.2,76+age*1.1,0,aSteam);
+      }
     }
     c.restore();
-    // Restore near platform edge over the wheels: the train remains behind the platform.
+    // Restore near platform edge over the wheels: the train remains strictly behind the platform (y >= 446 bit-pure!).
     const board=BeltArt.metroBoards.get(0);if(board)c.drawImage(board,0,446,1920,195,-Math.round(this.camera),446,1920,195);
-    // Draught of the passing train: dust carried along the platform, as fast and as dense as the train is fast.
-    if(speed>1.5){
-      c.save();c.strokeStyle='rgba(226,216,196,'+Math.min(.34,speed/50)+')';c.lineWidth=2;c.beginPath();
-      for(let n=0;n<16;n++){
-        const x=((n*211.7-e.wind)%1500+1500)%1500-110,y=452+(n*47.3)%150,len=6+speed*1.5;
-        c.moveTo(x,y);c.lineTo(x+len,y-(n%3-1));
-      }
-      c.stroke();c.restore();
-    }
   }
   drawMetroEvent(c){const e=this.metroEvent;if(!e)return;
+    // === ACT 1 & 2 FOREGROUND: Arrival Platform Reflections, Aerodynamic Wind, Flying Newspapers & Cut-In ===
+    if(e.kind==='arrival'&&!e.swapped){
+      const r=this.metroTrainLayout(),speed=this.metroTrainSpeed();
+      if(r){
+        // Dynamic wet-tile reflection of the 3-car train's lit windows & headlights sliding across the platform floor!
+        c.save();c.globalCompositeOperation='lighter';
+        const rx0=r.x-Math.round(this.camera);
+        if(speed>.3){
+          const hRef=c.createRadialGradient(rx0+34,492,8,rx0+34,492,190);
+          hRef.addColorStop(0,'rgba(255,226,155,'+Math.min(0.32,speed/22*0.32)+')');
+          hRef.addColorStop(1,'rgba(255,210,120,0)');
+          c.fillStyle=hRef;c.fillRect(rx0-160,448,380,115);
+        }
+        for(let w=0;w<10;w++){
+          const wx=rx0+290+w*220;
+          if(wx<-220||wx>W+220)continue;
+          const wg=c.createRadialGradient(wx,468,6,wx,492,108);
+          wg.addColorStop(0,'rgba(255,202,115,0.16)');wg.addColorStop(0.55,'rgba(255,185,95,0.06)');wg.addColorStop(1,'rgba(255,180,85,0)');
+          c.fillStyle=wg;c.fillRect(wx-108,448,216,105);
+        }
+        // Warm golden floor light pool spilling out of the open boarding doors!
+        if(r.open>0.05){
+          const dx=e.doorWorld+(r.x-r.rest)-Math.round(this.camera);
+          const dg=c.createLinearGradient(0,444,0,560);
+          dg.addColorStop(0,'rgba(255,218,125,'+(0.38*r.open)+')');
+          dg.addColorStop(1,'rgba(255,180,80,0)');
+          c.fillStyle=dg;
+          c.beginPath();c.moveTo(dx-55*r.open,444);c.lineTo(dx+55*r.open,444);c.lineTo(dx+125*r.open,560);c.lineTo(dx-125*r.open,560);c.closePath();c.fill();
+        }
+        c.restore();
+      }
+      // Aerodynamic wind-tunnel streaks & tumbling painted newspapers whipped across the platform!
+      if(speed>1.2){
+        c.save();
+        c.strokeStyle='rgba(226,216,196,'+Math.min(.38,speed/40)+')';c.lineWidth=2;c.beginPath();
+        for(let n=0;n<24;n++){
+          const x=((n*183.7-e.wind*1.25)%1500+1500)%1500-110,y=452+(n*47.3)%165,len=12+speed*2.2;
+          c.moveTo(x,y);c.lineTo(x+len,y-(n%3-1)*1.5);
+        }
+        c.stroke();
+        // Tumbling weathered subway newspapers swept by the train's bow wave!
+        for(let p=0;p<6;p++){
+          const px=((p*289-e.wind*1.35)%1560+1560)%1560-120;
+          const py=468+((p*59)%125)+Math.sin(e.f*0.18+p*2)*16;
+          const rot=e.f*(0.14+(p%3)*0.05)+p;
+          BeltArt.drawMetroSignage(c,3,px,py,38+(p%3)*8,30+(p%2)*6,rot,Math.min(0.92,speed/6));
+        }
+        c.restore();
+      }
+      // Subtle foreground pneumatic steam drifting past the platform edge on full stop!
+      if(e.f>=e.hissAt&&e.f<e.hissAt+56){
+        const u=(e.f-e.hissAt)/56,a=Math.sin(u*Math.PI)*0.48;
+        for(let k=0;k<4;k++){
+          const sx=180+k*310+(k%2?1:-1)*u*85;
+          BeltArt.drawMetroSignage(c,2,sx,458-u*24,220+u*90,96+u*40,0,a);
+        }
+      }
+      // Snappy Anime Cinema Cut-In right as the horn sounds & train rockets out of tunnel!
+      if(e.f>=6&&e.f<=58){
+        BeltArt.drawMetroCutIn(c,0,'LINE 09 / EXPRESS APPROACHING','DEADLINE EXPRESS','廃線特急・緊急入線','#ffb84d',(e.f-6)/52);
+      }
+    }
+    // === ACT 3 & 4 FOREGROUND: Emergency Brake Chaos, Skid Sparks, Brake Smoke, Flash & Cut-Ins ===
     if(e.kind==='stop'&&!e.swapped){
       const v=this.metroBrakeSpeed(),braking=e.f>=e.brakeAt&&e.f<e.stopAt;
-      // Car lights flicker while the brakes bite, then settle to the dim red emergency lighting.
-      if(braking){const n=Math.floor(e.f/3),h=Math.sin(n*12.9898)*43758.5453,r=h-Math.floor(h);if(r>.58){c.fillStyle='rgba(4,6,10,'+(.1+.2*v)+')';c.fillRect(0,0,W,641);}}
-      if(e.f<e.recover+30){c.fillStyle='rgba(255,55,25,'+(.05+.04*Math.sin(e.f*.4))+')';c.fillRect(0,0,W,641);}
+      // Car fluorescent tubes violently flicker during braking, then drop to pulsing dim crimson emergency lighting!
+      if(braking){
+        const n=Math.floor(e.f/3),h=Math.sin(n*12.9898)*43758.5453,r=h-Math.floor(h);
+        if(r>.52){c.fillStyle='rgba(4,6,10,'+(.14+.26*v)+')';c.fillRect(0,0,W,641);}
+        // Violent cabin floor skid sparks, dust & flying newspapers whipped left by braking G-force!
+        c.save();c.globalCompositeOperation='lighter';
+        for(let sp=0;sp<26;sp++){
+          const sx=((W-(e.f*(14+24*v)+sp*137)%W)+W)%W;
+          const sy=455+(sp*53)%155;
+          const ln=18+36*v;
+          c.strokeStyle=sp%3===0?'#fff7d6':'#ff9c38';c.lineWidth=sp%3===0?2.4:1.6;
+          c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+ln,sy-4+(sp%3)*3);c.stroke();
+        }
+        c.restore();
+        for(let p=0;p<7;p++){
+          const px=((W-(e.f*(9+15*v)+p*211)%(W+220))+(W+220))%(W+220)-110;
+          const py=430+(p*67)%175+Math.sin(e.f*0.22+p)*18;
+          BeltArt.drawMetroSignage(c,3,px,py,40+(p%3)*7,32+(p%2)*6,e.f*0.18+p,0.88);
+        }
+      }
+      // Blinding crimson-white dead-stop impact flash at e.stopAt!
+      if(e.f>=e.stopAt&&e.f<e.stopAt+14){
+        const fa=1-(e.f-e.stopAt)/14;
+        c.fillStyle='rgba(255,215,180,'+(0.55*fa)+')';c.fillRect(0,0,W,641);
+      }
+      // Billowing painted brake smoke rolling across the lower cabin after dead-stop hiss!
+      if(e.f>=e.stopAt-10&&e.f<e.fade+10){
+        const age=Math.max(0,e.f-(e.stopAt-10)),sm=Math.min(1,age/28)*Math.max(0.25,1-age/170);
+        for(let k=0;k<5;k++){
+          const sx=140+k*260-age*0.65;
+          BeltArt.drawMetroSignage(c,2,sx,580-sm*26+(k%2)*14,290+age*0.9,128+age*0.4,0,0.44*sm);
+        }
+      }
+      // Pulsing crimson emergency wash + vignette
+      if(e.f<e.fade){
+        const pulse=0.07+0.07*Math.sin(e.f*.38);
+        c.fillStyle='rgba(255,42,24,'+pulse+')';c.fillRect(0,0,W,641);
+      }
+      // Snappy Emergency Brake Anime Cut-In right as alarm shrieks!
+      if(e.f>=2&&e.f<=50){
+        BeltArt.drawMetroCutIn(c,1,'WARNING / 異常発生','EMERGENCY BRAKE','緊急制動発動・衝撃に備えろ','#ff453a',(e.f-2)/48);
+      }
+      // Brief Disembark Transition Cut-In right before fade into Area 3 DISUSED TUNNEL!
+      if(e.f>=e.fade-36&&e.f<=e.fade+4){
+        BeltArt.drawMetroCutIn(c,2,'EMERGENCY EXIT / 非常口脱出','DISUSED TUNNEL','廃線トンネルへ下車・鉄闘技場へ','#ffae42',(e.f-(e.fade-36))/40);
+      }
     }
-    const bar=Math.min(1,e.f/20,(e.total-e.f)/20)*48;c.fillStyle='#050910';c.fillRect(0,0,W,bar);c.fillRect(0,641-bar,W,bar);
-    const title=e.kind==='arrival'?(e.f<e.stopAt?'DEADLINE EXPRESS / ARRIVING':e.f<e.closeAt?'BOARD THE TRAIN':e.f<e.departAt?'DOORS CLOSING':'DEPARTING'):e.kind==='stop'?(e.f<e.recover?'EMERGENCY BRAKE':'EXIT TO THE TRACKS'):e.kind==='resort'?'AZURE MIRAGE / '+this.stage.areas[Math.min(e.fromArea+1,4)].name:e.fromArea===1?'THROUGH THE GANGWAY':'ENTER THE IRON PIT';
-    c.save();c.globalAlpha=STREET.clamp(bar/48,0,1);STREET.text(c,title,W/2,622,17,'#e6d7b3','center');c.restore();
-    const alpha=this.metroFade();if(alpha){c.fillStyle='rgba(3,6,10,'+alpha+')';c.fillRect(0,0,W,641);}
+    // === ACT 4 FOREGROUND (e.swapped on Area 3): Steam parting as hero steps down from parked smoking train! ===
+    if(e.kind==='stop'&&e.swapped){
+      const u=STREET.clamp((e.f-e.cut)/(e.total-e.cut),0,1);
+      const a=Math.sin(u*Math.PI)*0.55;
+      for(let k=0;k<4;k++){
+        BeltArt.drawMetroSignage(c,2,120+k*115+u*75,515-u*35+(k%2)*24,210+u*85,105+u*35,0,a);
+      }
+    }
+
+    // === UPGRADED CINEMA LETTERBOX BARS + HAZARD CAUTION STRIPES + LIVE DIGITAL SPEEDOMETER ===
+    const bar=Math.min(1,e.f/20,(e.total-e.f)/20)*50;
+    c.fillStyle='#050910';c.fillRect(0,0,W,bar);c.fillRect(0,641-bar,W,bar);
+    const barAlpha=STREET.clamp(bar/50,0,1);
+    if(barAlpha>0.05){
+      c.save();c.globalAlpha=barAlpha;
+      const isEmergency=e.kind==='stop'&&!e.swapped&&e.f<e.recover+20;
+      const accent=isEmergency?'#ff453a':e.kind==='arrival'?'#ffb84d':'#52d8ff';
+      // Crisp glowing accent trim lines along both cinema bars
+      c.fillStyle=accent;
+      c.fillRect(0,bar-2.5,W,2.5);
+      c.fillRect(0,641-bar,W,2.5);
+      // Pulsing diagonal yellow/black hazard caution stripes on BOTH bars during EMERGENCY BRAKE!
+      if(isEmergency){
+        const shift=(e.f*2.5)%36;
+        c.fillStyle='rgba(245,186,42,0.85)';
+        for(let sx=-36+shift;sx<W+36;sx+=36){
+          c.beginPath();c.moveTo(sx,bar-9);c.lineTo(sx+16,bar-9);c.lineTo(sx+10,bar-2.5);c.lineTo(sx-6,bar-2.5);c.closePath();c.fill();
+          c.beginPath();c.moveTo(sx,641-bar+2.5);c.lineTo(sx+16,641-bar+2.5);c.lineTo(sx+10,641-bar+9);c.lineTo(sx-6,641-bar+9);c.closePath();c.fill();
+        }
+      }
+      // Dynamic status title in bottom cinema bar (bilingual JP/EN!)
+      const title=e.kind==='arrival'
+        ?(e.swapped?'CAR 01 // SUBWAY IN TRANSIT  —  列車走行中'
+          :e.f<e.stopAt?'DEADLINE EXPRESS // ARRIVING  —  廃線特急 接近中'
+          :e.f<e.closeAt?'BOARD THE TRAIN  —  乗車'
+          :e.f<e.departAt?'DOORS CLOSING  —  ドアが閉まります'
+          :'DEPARTING  —  発車')
+        :e.kind==='stop'
+          ?(e.swapped?'AREA 04 // DISUSED TUNNEL  —  廃線へ下車'
+            :e.f<e.recover?'⚠ EMERGENCY BRAKE  —  緊急停止 ⚠'
+            :'EMERGENCY EXIT  —  非常口より下車')
+        :e.kind==='resort'?'AZURE MIRAGE / '+this.stage.areas[Math.min(e.fromArea+1,4)].name
+        :e.fromArea===1?'THROUGH THE GANGWAY  —  連結部突破':'ENTER THE IRON PIT  —  地下闘技場へ';
+      STREET.text(c,title,W/2,624,16,isEmergency?'#ffd875':'#f2e5c4','center','900',true);
+      // Live Digital Telemetry & Speedometer HUD in top cinema bar!
+      if(e.kind==='arrival'||e.kind==='stop'){
+        const kmh=e.kind==='stop'
+          ?(e.swapped?0:Math.round(this.metroBrakeSpeed()*112))
+          :(e.swapped?94:Math.round(Math.min(118,this.metroTrainSpeed()*4.6)));
+        const spdLabel=String(kmh).padStart(3,'0')+' KM/H';
+        const status=isEmergency?(kmh>0?'BRAKE LOCK':'DEAD STOP'):(e.kind==='arrival'&&!e.swapped&&kmh===0?'STATION HOLD':'LINE 09');
+        STREET.text(c,'DEADLINE EXPRESS // '+status,32,29,14,accent,'left','900',true);
+        STREET.text(c,'SPEED  '+spdLabel,W-32,29,15,kmh===0&&isEmergency?'#ff6858':'#a8f4ff','right','900',true);
+      }
+      c.restore();
+    }
+
+    // === SCENE SWAP TRANSITION FADE (with subtle high-speed subterranean tunnel rush lines!) ===
+    const alpha=this.metroFade();
+    if(alpha){
+      c.fillStyle='rgba(3,6,10,'+alpha+')';c.fillRect(0,0,W,641);
+      if(alpha>0.35&&(e.kind==='arrival'||e.kind==='stop'||e.kind==='passage')){
+        c.save();c.globalAlpha=(alpha-0.35)*0.65;c.globalCompositeOperation='lighter';
+        const col=e.kind==='stop'?'rgba(255,145,65,0.55)':'rgba(105,225,255,0.55)';
+        c.strokeStyle=col;c.lineWidth=2;
+        for(let k=0;k<18;k++){
+          const sy=78+k*29,sx=((e.f*48+k*173)%(W+400))-200;
+          c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+180+(k%4)*60,sy);c.stroke();
+        }
+        c.restore();
+      }
+    }
   }
   areaData() {
     return this.stage.areas[this.area];
@@ -1206,24 +1672,45 @@ class NeonUprising {
         e.facing = e.entering.dir;
       }
     });
-    if (types.includes('luka')) {
+    if (types.includes('bg_luka')) {
+      this.bossPhase = 1; this.bossPhaseBlend = 0;
+      this.startTwinIntro(); sound.playBGM(6); sound.playCue('boss'); sound.playPrisonSiren();
+      this.triggerBossCutIn(6, 'WARNING / STAGE 06 MID-BOSS', 'BLACKGATE LUKA & MISHA', '悪の組織・新生双子執行官（極強）', '#ff3898', 110);
+    } else if (types.includes('luka')) {
       this.startTwinIntro(); sound.playBGM(6); sound.playCue('boss');
+      this.triggerBossCutIn(2, 'WARNING / STAGE 03 BOSS', 'LUKA & MISHA', '真昼の海辺を支配する双子', '#ff78b8', 110);
     } else if (types.includes('boss')) {
+      this.bossPhase = 1; this.bossPhaseBlend = 0;
       this.bossIntro = this.voiceFrames(this.stage.boss, 'intro', 4);
       fighterVoice.stopAll();
       fighterVoice.play(this.stage.boss, 'intro', 1, 150);
       sound.playBGM(6);
       sound.playCue('boss');
-      // Entrance name and threat are shown in the fixed dialogue panel.
+      if (this.stageIndex === 5) sound.playPrisonSiren();
+      const introMeta = [
+        ['WARNING / STAGE 01 BOSS', 'IRON VOSS', '鉄門の処刑場・紅蓮の首領', '#ff6448'],
+        ['WARNING / STAGE 02 BOSS', 'FURNACE MAW', '闇に潜む炉心の怪物', '#ff9d3b'],
+        ['WARNING / STAGE 03 BOSS', 'LUKA & MISHA', '海辺を支配する双子', '#ff78b8'],
+        ['WARNING / STAGE 04 BOSS', 'IRON SHOGUN', '満員の地下闘技場・鉄将軍', '#ffd254'],
+        ['WARNING / STAGE 05 BOSS', 'VESPER MATRIARCH', '軌道エレベーターの巨獣女王', '#bdfa5f'],
+        ['WARNING / STAGE 06 FINAL BOSS', 'WARDEN MALAKOV', '絶海監獄の極悪所長・ガトリング＆ロボ軍団', '#ff3648']
+      ][this.stageIndex] || ['WARNING / BOSS', this.stage.bossName, '', '#ff7b52'];
+      this.triggerBossCutIn(this.stageIndex, introMeta[0], introMeta[1], introMeta[2], introMeta[3], 110);
     }
   }
   spawnEnemy(kind, x, y) {
-    const e = new StreetActor(CHARACTERS[(STREET.enemies[kind] || RESORT_ENEMIES[kind] || METRO_ENEMIES[kind]).char], x, y, 1, this.nextId++, kind);
+    const spec = STREET.enemies[kind] || RESORT_ENEMIES[kind] || METRO_ENEMIES[kind] || PRISON_ENEMIES[kind];
+    const e = new StreetActor(CHARACTERS[spec.char], x, y, 1, this.nextId++, kind);
     if (kind === 'boss' && this.stageIndex === 1) {
       e.monster=true; e.label=this.stage.bossName; e.scale=1.85;
       e.hp=e.maxHp=e.hudHp=2300; e.damage=70; e.speed=1.7; e.value=10000;
     }
     if(kind==='boss'&&this.stageIndex===3){e.armored=true;e.resort='warlord';e.streetPalette=null;e.label=this.stage.bossName;e.scale=1.55;e.hp=e.maxHp=e.hudHp=2700;e.damage=78;e.value=14000;}
+    if (kind === 'boss' && this.stageIndex === 5) {
+      e.warden = true; e.armored = true; e.prisonRole = 'warden';
+      e.label = 'WARDEN MALAKOV'; e.scale = 1.48;
+      e.hp = e.maxHp = e.hudHp = 3600; e.damage = 74; e.speed = 2.05; e.value = 20000;
+    }
     if(e.twin)this.twins.push(e);
     this.enemies.push(e);
     return e;
@@ -1277,6 +1764,8 @@ class NeonUprising {
     this.shockwaves = this.shockwaves.filter((sw) => sw.age < sw.maxAge);
     for (const sp of this.hitSparks) sp.age++;
     this.hitSparks = this.hitSparks.filter((sp) => sp.age < sp.maxAge);
+    for (const q of this.prisonScars) q.age++;
+    this.prisonScars = this.prisonScars.filter((q) => q.age < q.maxAge);
     for (const bm of this.bloodMarks) bm.age++;
     this.bloodMarks = this.bloodMarks.filter((bm) => bm.age < bm.maxAge);
   }
@@ -1286,9 +1775,49 @@ class NeonUprising {
     for (const p of this.popups) { p.y -= 0.35; p.life--; }
     this.popups = this.popups.filter((p) => p.life > 0);
   }
+  // v3.47.0 [STAGE6-376] A blow on the floor of Stage 6: the crack (burning, then cold) and the dust of fx-slam.png.
+  addPrisonSlam(x, y, size = 1) {
+    if (this.stageIndex !== 5 || !BeltArt.prisonSheets.has('fx-slam')) return;
+    this.prisonScars.push({ kind: 'crack', x, y, size, age: 0, maxAge: 150 }, { kind: 'dust', x, y, size, age: 0, maxAge: 18 });
+  }
+  drawPrisonScars(c) {
+    const slam = BeltArt.prisonSheets.get('fx-slam'), plasma = BeltArt.prisonSheets.get('fx-plasma');
+    for (const q of this.prisonScars) {
+      c.save(); c.translate(Math.round(q.x), Math.round(q.y)); c.scale(0.62 * q.size, 0.62 * q.size);
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      if (q.kind === 'crack' && slam) {
+        // cells 4 (edges still burning) and 5 (cold), centre (192, 300)
+        c.globalAlpha = Math.min(1, (q.maxAge - q.age) / 40);
+        c.drawImage(slam, 384, 384, 384, 384, -192, -300, 384, 384);
+        if (q.age < 24) { c.globalAlpha = 1 - q.age / 24; c.drawImage(slam, 0, 384, 384, 384, -192, -300, 384, 384); }
+      } else if (q.kind === 'dust' && slam) {
+        // cells 6 and 7, standing on the floor line (y 358 in the cell)
+        c.globalAlpha = Math.min(1, (q.maxAge - q.age) / 8);
+        c.drawImage(slam, q.age < 7 ? 768 : 1152, 384, 384, 384, -192, -346, 384, 384);
+      } else if (q.kind === 'scorch' && plasma) {
+        // fx-plasma cell 7, centre (192, 300)
+        c.globalAlpha = Math.min(0.9, (q.maxAge - q.age) / 30);
+        c.drawImage(plasma, 1152, 384, 384, 384, -192, -300, 384, 384);
+      }
+      c.restore();
+    }
+  }
   drawShockwaves(c) {
+    // v3.47.0 [STAGE6-376] In Stage 6 the rings of the floor blows marked `fx` are the four painted rings of
+    // fx-slam.png (78 / 179 / 279 / 359 px wide, centre (192, 299)), scaled to the radius the ring has in play.
+    const slam = this.stageIndex === 5 ? BeltArt.prisonSheets.get('fx-slam') : null;
+    if (slam) this.drawPrisonScars(c);
     for (const sw of this.shockwaves) {
       const t = sw.age / sw.maxAge;
+      if (slam && sw.fx) {
+        const n = Math.min(3, Math.floor(t * 4)), k = sw.r * 2 / [78, 179, 279, 359][n];
+        c.save(); c.globalAlpha = Math.min(1, (1 - t) * 2.2);
+        c.translate(Math.round(sw.x), Math.round(sw.y)); c.scale(k, k);
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        c.drawImage(slam, n * 384, 0, 384, 384, -192, -299, 384, 384);
+        c.restore();
+        continue;
+      }
       c.save();
       c.globalAlpha = (1 - t) * 0.78;
       c.strokeStyle = sw.color;
@@ -1308,7 +1837,9 @@ class NeonUprising {
     this.rising = null;
   }
   spawnHitSpark(x, y, color = '#fff2b0', style = 'star', dir = 1) {
-    this.hitSparks.push({ x, y, color, style, dir, age: 0, maxAge: style === 'slash' ? 11 : 10 });
+    // v3.47.0 [STAGE6-376] In Stage 6 a blow that lands on a robot throws metal sparks (fx-hit.png cells 8-11).
+    const metal = this.stageIndex === 5 && style !== 'slash' && this.enemies.some((o) => o.robot && Math.abs(o.x - x) < 70 && Math.abs(o.y - y) < 230);
+    this.hitSparks.push({ x, y, color, style, dir, metal, age: 0, maxAge: style === 'slash' ? 11 : 10 });
   }
   triggerStoryRadio(areaIdx) {
     const ch = STREET.story[this.stageIndex];
@@ -1326,7 +1857,7 @@ class NeonUprising {
   detonateDrum(prop) {
     this.effects(prop.x, prop.y - 46, '#ff8e38', 32);
     this.effects(prop.x, prop.y - 54, '#ffe878', 18);
-    this.shockwaves.push({ x: prop.x, y: prop.y, r: 24, maxR: 195, age: 0, maxAge: 22, color: '#ff7b36' });
+    this.shockwaves.push({ x: prop.x, y: prop.y, r: 24, maxR: 195, age: 0, maxAge: 22, color: '#ff7b36', fx: true });
     this.spawnHitSpark(prop.x, prop.y - 55, '#ffbe55', 'star', 1);
     sound.playFlame('hit');
     sound.playGrapple('impact');
@@ -1445,10 +1976,11 @@ class NeonUprising {
     if (this.result) {
       this.resultTick++;
       // v3.33.0 The pictures of the next stage are made while this screen is up (one per task, see StreetPrep).
-      const next = this.result === 'clear' ? (this.stageIndex===3?'bonus':this.stageIndex+1) : this.stageIndex;
-      if (this.resultTick === 2 && !(this.result==='clear' && this.lift)) StreetPrep.prepare(next);
-      if (this.resultTick > 45 && STREET.press('Enter', 'KeyJ', 'KeyZ', 'Space')){
-        if(this.result==='clear' && this.lift)this.owner.openHub();
+      const isFinalStage = this.stageIndex === STREET_STAGES.length - 1;
+      const next = this.result === 'clear' ? (this.stageIndex === 3 ? 'bonus' : this.stageIndex + 1) : this.stageIndex;
+      if (this.resultTick === 2 && !(this.result === 'clear' && isFinalStage)) StreetPrep.prepare(next);
+      if (this.resultTick > 45 && STREET.press('Enter', 'KeyJ', 'KeyZ', 'Space')) {
+        if (this.result === 'clear' && isFinalStage) this.owner.openHub();
         else this.owner.startStreet(this.character, next, this.result === 'clear' ? this : null);
       }
       return;
@@ -1463,16 +1995,42 @@ class NeonUprising {
       return;
     }
     if (this.bossIntro > 0) {
+      if (this.bossCutIn) { this.bossCutIn.age++; if (this.bossCutIn.age >= this.bossCutIn.maxAge) this.bossCutIn = null; }
       // v3.31.0 Enter / Space ends the entrance (and its voice) once it has been on screen for a second.
       if (++this.bossIntroAge > STREET.bossIntroSkip && STREET.press('Enter', 'Space')) {
-        this.bossIntro = 0; this.bossIntroAge = 0; fighterVoice.stopAll(); input.just = {};
+        this.bossIntro = 0; this.bossIntroAge = 0; this.bossCutIn = null; fighterVoice.stopAll(); input.just = {};
         return;
       }
       this.bossIntro--;
-      if (this.bossIntro <= 0) this.bossIntroAge = 0;
-      if(this.stageIndex===2 && this.bossIntro===this.twinMishaAt) { this.twinIntroSpeaker='misha'; fighterVoice.play('misha','intro',1,150); }
+      if (this.bossIntro <= 0) { this.bossIntroAge = 0; this.bossCutIn = null; }
+      if((this.stageIndex===2 || (this.stageIndex===5 && this.twins.length)) && this.bossIntro===this.twinMishaAt) { this.twinIntroSpeaker='misha'; fighterVoice.play('misha','intro',1,150); }
       return;
     }
+    if (this.bossPhaseAnim > 0) {
+      this.bossPhaseAnim--;
+      this.bossPhaseBlend = Math.min(1, this.bossPhaseBlend + 0.036);
+      if (this.bossPhaseFlash > 0) this.bossPhaseFlash--;
+      if (this.bossCutIn) { this.bossCutIn.age++; if (this.bossCutIn.age >= this.bossCutIn.maxAge) this.bossCutIn = null; }
+      if (this.shake > 0) this.shake *= 0.88;
+      this.ageImpactEffects();
+      this.ageParticles();
+      return;
+    }
+    // v3.38.1 [BOSS-295] A super-move banner darkens the screen and covers the fighters' upper bodies. Until v3.38.0
+    // the fight went on underneath it, exactly while the attack was being telegraphed. Now everything waits for
+    // the banner (STREET.bossSuperFreeze frames), like the phase-2 transformation above, and the telegraph follows.
+    if (this.bossSuperFreeze > 0) {
+      this.bossSuperFreeze--;
+      if (this.bossCutIn) { this.bossCutIn.age++; if (this.bossCutIn.age >= this.bossCutIn.maxAge) this.bossCutIn = null; }
+      if (this.bossSuperFreeze <= 0) this.bossCutIn = null;
+      if (this.shake > 0) this.shake *= 0.88;
+      this.ageImpactEffects();
+      this.ageParticles();
+      return;
+    }
+    if (this.bossPhase >= 2 && this.bossPhaseBlend < 1) this.bossPhaseBlend = Math.min(1, this.bossPhaseBlend + 0.025);
+    if (this.bossPhaseFlash > 0) this.bossPhaseFlash--;
+    if (this.bossCutIn) { this.bossCutIn.age++; if (this.bossCutIn.age >= this.bossCutIn.maxAge) this.bossCutIn = null; }
     if (this.hitstop > 0) {
       this.hitstop--;
       return;
@@ -1527,17 +2085,26 @@ class NeonUprising {
     if (!this.player.dead) this.playerInput();
     if (this.finale) return;
     for (const e of this.enemies) if (!e.dead) this.enemyAI(e);
-    if(this.stageIndex===2) { this.updateTwinProjectiles(); this.coordinateTwins(); }
+    if(this.stageIndex===2 || (this.stageIndex===5 && this.twins.length)) { this.updateTwinProjectiles(); this.coordinateTwins(); }
+    if(this.stageIndex===5) this.updatePrisonCombat();
     if(this.lift)this.lift.projectiles(this);
+    this.updateBossClimax();
     this.resolveBodies();
     if (this.player.dead && this.player.f >= 100) this.respawn();
-    if (!this.alive().length && this.locked) {
+    if (!this.alive().length && this.locked && !this.areaPan) {
       if (++this.wait >= 75) {
         this.wait = 0;
         this.wave++;
         if (this.wave < this.areaData().waves.length) this.spawnWave();
-        else if (this.area === 4 || this.lift) this.finish(true);
+        else if (this.area === this.stage.areas.length - 1 || this.lift) this.finish(true);
         else {
+          // Stage 6 Area 3 Mid-Boss Twins defeated: drop a full-heal steak, clear twin state & resume prison BGM!
+          if (this.stageIndex === 5 && this.area === 3 && this.twins.length) {
+            this.twins = []; this.twinVolley = []; this.bossPhase = 1; this.bossPhaseBlend = 0;
+            this.items.push({ type: 'steak', x: STREET.clamp(this.player.x + 110, this.backWall + 60, this.gate - 60), y: 540, age: 0 });
+            sound.playBGM(this.stage.music);
+            this.announce('MID-BOSS DEFEATED!  STEAK DROP!', '#ff98c8');
+          }
           this.locked = false;
           this.gate = this.areaData().right + 300;
           if (!(this.stageIndex === 3 && this.area === 0)) {
@@ -1553,22 +2120,35 @@ class NeonUprising {
     if(this.stageIndex===3&&!this.locked&&!this.player.dead&&this.area<4){
       if(this.area===0||(this.area===2&&this.player.x>=this.areaData().right-480)||this.player.x>=this.areaData().right-230){this.beginMetroEvent(this.area===0?'arrival':this.area===2?'stop':'passage');return;}
     }
-    if (this.stageIndex<2 && !this.locked && this.player.x >= this.areaData().right + 110) {
+    if ((this.stageIndex < 2 || this.stageIndex === 5) && !this.locked && this.player.x >= this.areaData().right + 110) {
       this.area++;
       this.wave = 0;
       this.backWall = this.areaData().left + 45;
       this.gate = this.areaData().right - 65;
       this.timer = 150 * 60;
-      this.spawnWave();
-      this.triggerStoryRadio(this.area);
+      // Roll past the threshold before spawning the next prison wave.
+      if (this.stageIndex === 5) { this.areaPan = this.areaData().left + 30; this.locked = true; }
+      else { this.spawnWave(); this.triggerStoryRadio(this.area); }
+    }
+    if (this.areaPan) {
+      const left = this.areaPan - this.camera;
+      if (left > 1) {
+        this.areaPanSpeed = Math.min((this.areaPanSpeed || 0) + 0.75, 13, Math.sqrt(1.5 * left));
+        this.camera += Math.min(left, this.areaPanSpeed);
+      }
+      if (this.areaPan - this.camera <= 1) {
+        this.camera = this.areaPan; this.areaPan = 0; this.areaPanSpeed = 0;
+        this.spawnWave(); this.triggerStoryRadio(this.area);
+      }
     }
     // Resort and metro use world-anchored rooms; camera and floor always move together.
-    if(this.stageIndex>=2){
+    if(this.stageIndex===2||this.stageIndex===3){
       const target=STREET.clamp(this.player.x-450,this.areaData().left,this.areaData().right-W);
       const delta=Math.max(0,target-this.camera);this.camera+=Math.min(delta,Math.max(.2,delta*.16));
     }else{
       const cap=this.areaData().right-W+70;
-      this.camera=Math.max(this.camera,STREET.clamp(this.player.x-450,0,Math.max(0,this.locked?cap:STREET.width-W)));
+      const worldW = this.stage.areas ? this.stage.areas[this.stage.areas.length - 1].right : STREET.width;
+      this.camera=Math.max(this.camera,STREET.clamp(this.player.x-450,0,Math.max(0,this.locked?cap:worldW-W)));
     }
     // The camera only moves right, so the left wall follows it in every stage. (Stage 4 used to keep the wall at the
     // end of the car: walking back took the hero and the enemies out of the picture.)
@@ -1582,7 +2162,7 @@ class NeonUprising {
     else a.hudHp = Math.max(a.hp, a.hudHp - a.maxHp / 65);
     a.f++;
     a.animTick++;
-    if(a.state==='DROP'){this.lift.descend(this,a);return;}
+    if(a.state==='DROP'){if(this.lift)this.lift.descend(this,a);return;}
     a.vy = a.z > 0 ? -a.vz : 0;
     if (a.invuln > 0) a.invuln--;
     if (a.cooldown > 0) a.cooldown--;
@@ -1946,11 +2526,12 @@ class NeonUprising {
         if (next === p.x) p.pose('IDLE');
         p.x = next;
         p.y = STREET.clamp(p.y + dy * p.speed * 0.4 * spdMult, STREET.top, STREET.bottom);
-        this.autoEquipWeapon();
+        this.autoCollect();
         return;
       }
     }
     if (!STREET.ready(p)) return;
+    this.autoCollect(); // v3.36.0 standing or walking: whatever lies at the hero's feet (not weapons) is collected first
     if (dashTap && !jump && !thr) {
       p.pose('STREET_DASH');
       p.chain = 0;
@@ -1981,7 +2562,9 @@ class NeonUprising {
       return;
     }
     if (attack) {
-      if (this.pickup()) return;
+      // v3.36.0 [ITEM-287] The attack button lifts weapons only (food, drinks and valuables are collected by
+      // touching them, see autoCollect), and not while an enemy stands within reach in front: then it attacks.
+      if (!this.enemyInReach() && this.pickup('weapon')) return;
       this.attack(p);
       return;
     }
@@ -1995,7 +2578,6 @@ class NeonUprising {
       if (dx) p.facing = dx;
       p.walkTo(STREET.clamp(p.x+dx*p.speed*norm*spdMult,this.backWall+8,this.gate-8),
         STREET.clamp(p.y+dy*p.speed*.64*norm*spdMult,STREET.top,STREET.bottom));
-      this.autoEquipWeapon();
       // Walking on either axis can grab the nearest eligible enemy ahead.
       const e = this.grabbable(80, STREET.hit.grabDepth, p.facing);
       if (e) this.beginGrab(e);
@@ -2157,19 +2739,18 @@ class NeonUprising {
     this.announce(wp.name + ' / ' + p.weapon + ' HITS', wp.color);
     sound.playPickup('pipe');
   }
-  autoEquipWeapon() {
+  // v3.36.0 [ITEM-287] Until v3.35.0 an unarmed hero equipped any weapon he walked past (autoEquipWeapon), while
+  // food had to be lifted with the attack button, which took whichever item came first in the list. Now the other
+  // way round: everything except weapons is collected on touch (walking, running or standing), nearest first;
+  // weapons need the attack button. Food stays on the ground while the life bar is full, as before.
+  autoCollect() {
     const p = this.player;
-    if (p.weapon > 0 || p.dead || p.z > 0) return false;
-    const idx = this.items.findIndex((it) =>
-      STREET.isWeapon(it.type) &&
-      Math.abs(it.x - p.x) < STREET.hit.pickupRange &&
-      Math.abs(it.y - p.y) < STREET.hit.pickupDepth
-    );
-    if (idx < 0) return false;
-    const it = this.items.splice(idx, 1)[0];
-    this.equipWeapon(it);
-    this.effects(p.x, p.y - 60, (STREET.weapons[it.type]?.color) || '#cdeeff', 10);
-    return true;
+    if (p.dead || p.z > 0 || !['IDLE', 'WALK_F', 'STREET_DASH'].includes(p.state)) return false;
+    return this.pickup('touch');
+  }
+  enemyInReach() {
+    const p = this.player, reach = (p.reach || 80) + 24;
+    return this.alive().some((e) => (e.x - p.x) * p.facing > -20 && Math.abs(e.x - p.x) < reach && Math.abs(e.y - p.y) < STREET.hit.playerDepth && e.z < 115);
   }
   grabbable(range, depth = STREET.hit.grabDepth, facing = 0) {
     const p = this.player;
@@ -2474,9 +3055,16 @@ class NeonUprising {
     const armor =
       a.kind === 'boss' &&
       (['CHARGE', 'SLAM', 'BREATH', 'TWIN_ATTACK'].includes(a.state) || (a.state === 'ALIEN_STRIKE' && a.plan === 'ram')) &&
-      ['strike', 'upper', 'blueDive'].includes(source);
+      ['strike', 'upper', 'blueDive'].includes(source)
+      // v3.41.1 [BOSS-320] The warden keeps firing through light hits; knockdown blows and throws still stop him.
+      || (!!a.warden && !knock && ['GATLING_FIRE', 'GATLING_SWEEP'].includes(a.state));
     // Facing turns toward the attacker only when the hit actually staggers. An armored boss keeps its committed lane.
-    if (a.hp <= 0 || (!armor && knock)) {
+    if (a.hp <= 0 && a.robot && a.z <= 0 && source !== 'rising' && source !== 'body' && a.state !== 'GRABBED' && BeltArt.prisonSheets.has('wreck-robot')) {
+      // v3.45.0 [STAGE6-352] A robot destroyed on its feet breaks down where it stands (wreck-robot.png) instead of
+      // flying off like a man. Launched or thrown robots still fly and land as a wreck.
+      a.facing = -dir;
+      this.kill(a);
+    } else if (a.hp <= 0 || (!armor && knock)) {
       a.facing = -dir;
       a.pose('HIT_AIR');
       a.z = Math.max(10, a.z);
@@ -2489,6 +3077,7 @@ class NeonUprising {
     } else if (!armor) {
       a.facing = -dir;
       a.pose('HIT_STAND');
+      a.hitVariant = a.hitVariant ? 0 : 1; // v3.46.0 [STAGE6-368] the two painted hit cells alternate
       a.knockX = dir * 3;
     }
     if (a.team === 1 && damage > 0) this.addScore(Math.min(100, Math.round(damage)));
@@ -2553,6 +3142,7 @@ class NeonUprising {
       e.x = STREET.clamp(p.x + p.facing * holdGap, this.backWall + 8, this.gate - 8);
       e.y = STREET.clamp(p.y + 1, STREET.top, STREET.bottom);
       e.facing = -p.facing;
+      e.grabBy = p.data.id; // v3.47.0 [STAGE6-379] the picture of a held Stage 6 enemy is set to this hero's hands
       p.throwFrame = g.rest > 10 ? 52 : 50;
       e.throwFrame = g.rest > 10 ? 61 : 60;
       if (g.t >= (e.kind === 'boss' ? 135 : 180)) this.breakGrab();
@@ -2565,6 +3155,11 @@ class NeonUprising {
     e.y = STREET.clamp(p.y + 1, STREET.top, STREET.bottom);
     e.z = Math.max(0, -sample.dy * 0.42);
     e.facing = -g.dir;
+    if (g.t === g.duration - 8 && !g.releaseSpoken) {
+      // v3.39.0 Fire the hero's throwing kiai ("Oryah!") right on the heave apex so it peaks dead-on release!
+      g.releaseSpoken = true;
+      p.speak('throw_release', 82);
+    }
     if (g.t >= g.duration) {
       this.grapple = null;
       p.pose('THROW_RECOVER');
@@ -2579,7 +3174,7 @@ class NeonUprising {
       e.knockX = g.dir * 18;
       e.jumpHits.clear();
       if (!(e.kind === 'boss' && e.hp <= 0)) e.speak('thrown', 84);
-      p.speak('throw_release', 82);
+      if (!g.releaseSpoken) p.speak('throw_release', 82);
       sound.playGrapple('release');
       this.combo++; this.comboTime = 90;
       this.addScore(80);
@@ -2621,18 +3216,25 @@ class NeonUprising {
     this.shake = 12;
     this.hitstop = 7;
   }
-  pickup() {
-    const p = this.player,
-      index = this.items.findIndex((it) => {
-        if (Math.abs(it.x - p.x) >= STREET.hit.pickupRange || Math.abs(it.y - p.y) >= STREET.hit.pickupDepth) return false;
-        if (['food', 'ramen', 'steak'].includes(it.type) && p.hp >= p.maxHp) return false;
-        if (it.dropped && p.weapon > 0) return false;
-        if (STREET.isWeapon(it.type) && p.weapon > 0 && (p.weaponType || 'pipe') === it.type && p.weapon >= (it.uses || STREET.weapons[it.type].uses)) return false;
-        return true;
-      });
+  // kind: undefined = any item (direct calls), 'weapon' = weapons only (attack button), 'touch' = everything but
+  // weapons (autoCollect; does not interrupt the walk or the run). The nearest eligible item is taken.
+  pickup(kind) {
+    const p = this.player;
+    let index = -1, best = Infinity;
+    this.items.forEach((it, i) => {
+      const weapon = STREET.isWeapon(it.type);
+      if (kind === 'weapon' && !weapon || kind === 'touch' && weapon) return;
+      if (Math.abs(it.x - p.x) >= STREET.hit.pickupRange || Math.abs(it.y - p.y) >= STREET.hit.pickupDepth) return;
+      if (['food', 'ramen', 'steak'].includes(it.type) && p.hp >= p.maxHp) return;
+      if (it.dropped && p.weapon > 0) return;
+      if (weapon && p.weapon > 0 && (p.weaponType || 'pipe') === it.type && p.weapon >= (it.uses || STREET.weapons[it.type].uses)) return;
+      const d = Math.abs(it.x - p.x) + Math.abs(it.y - p.y) * 1.4;
+      if (d < best) { best = d; index = i; }
+    });
     if (index < 0) return false;
+    const touch = kind === 'touch';
     const it = this.items.splice(index, 1)[0];
-    p.invuln = Math.max(p.invuln, 14);
+    if (!touch) p.invuln = Math.max(p.invuln, 14);
     if (it.type === 'food') {
       const old = p.hp;
       p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.36));
@@ -2670,8 +3272,10 @@ class NeonUprising {
       p.attack = { active: -1, end: 14, hit: new Set() };
       return true;
     }
-    p.pose('CROUCH');
-    p.attack = { active: -1, end: 14, hit: new Set() };
+    if (!touch) {
+      p.pose('CROUCH');
+      p.attack = { active: -1, end: 14, hit: new Set() };
+    }
     sound.playPickup(['food', 'ramen', 'steak', 'drink'].includes(it.type) ? 'food' : 'cash');
     return true;
   }
@@ -2683,16 +3287,39 @@ class NeonUprising {
   }
   coordinateTwins() {
     const living=this.twins.filter(e=>!e.dead&&e.hp>0);
-    if(this.player.dead || this.finale || this.tick<this.twinNext || living.length!==2 ||
+    if(living.length && this.bossPhase<2) {
+      const totalHp=this.twins.reduce((s,e)=>s+Math.max(0,e.hp),0);
+      const maxHp=this.twins.reduce((s,e)=>s+e.maxHp,0)||1;
+      if(living.length===1 || totalHp<maxHp*0.55) this.triggerBossPhase2(living[0]);
+    }
+    if(this.player.dead || this.finale || this.bossPhaseAnim>0 || this.tick<this.twinNext || living.length!==2 ||
       living.some(e=>!STREET.ready(e)||e.cooldown>0))return;
-    const pattern=this.twinRound++%3;
-    this.twinCall=['CROSS TIDE','PARASOL PINCER','CROWN BREAK'][pattern];this.twinCallUntil=this.tick+110;
-    for(const e of living) {
-      const mode=e.twin==='luka'?(pattern===1?'tonfa':'spear'):(pattern===0?'rings':'parasol');
-      this.beginTwinAttack(e,mode,pattern===1?60:48,pattern);
+    const seq = this.bossPhase>=2 ? [0, 3, 1, 4, 2] : [0, 1, 3, 2];
+    const pattern=seq[this.twinRound++%seq.length];
+    // v3.41.1 [STAGE6-316] The beach names stay in stage 3; the prison has its own.
+    this.twinCall=(this.stageIndex===5?STREET.prisonTwinCalls:['CROSS TIDE','PARASOL PINCER','CROWN BREAK','CRIMSON TSUNAMI','TWIN ECLIPSE CROSS'])[pattern];
+    this.twinCallUntil=this.tick+115;
+    if(pattern===3){
+      // Giant painted tsunami surging across the player's lane + Misha 3-ring cover!
+      this.spawnBossTsunami(this.player.y, living[0].x>=this.player.x?-1:1, this.bossPhase>=2?56:46);
+      for(const e of living) this.beginTwinAttack(e, e.twin==='luka'?'spear':'rings', 44, 0);
+    } else if(pattern===4){
+      // Phase-2 Cut-In Super: TWIN ECLIPSE CROSS (Stage 6: BLACKGATE ECLIPSE CROSS!)
+      const isBG=this.stageIndex===5;
+      this.triggerBossSuper(isBG?6:2,isBG?'BLACKGATE SUPER / 双極奥義・極':'TWIN SUPER / 双極奥義',isBG?'BLACKGATE ECLIPSE CROSS':'TWIN ECLIPSE CROSS',isBG?'漆黒紅紫交差閃・獄震波':'紅蒼交差閃・大津波',isBG?'#ff3898':'#ff68b4');
+      sound.playCue('enraged');
+      this.spawnTwinEclipseCross(this.player.x, this.player.y);
+      this.spawnBossTsunami(STREET.clamp(this.player.y+(this.twinRound%2?55:-55),STREET.top+16,STREET.bottom-16), -1, isBG?62:52);
+      for(const e of living) this.beginTwinAttack(e, e.twin==='luka'?'tonfa':'parasol', isBG?46:56, 1);
+    } else {
+      for(const e of living) {
+        const mode=e.twin==='luka'?(pattern===1?'tonfa':'spear'):(pattern===0?'rings':'parasol');
+        this.beginTwinAttack(e,mode,(pattern===1?60:48)-(this.stageIndex===5?8:0),pattern);
+      }
     }
     fighterVoice.play(pattern%2?'misha':'luka','combo',1,90);
-    this.twinNext=this.tick+230;
+    const fast = this.stageIndex===5;
+    this.twinNext=this.tick+(this.bossPhase>=2?(fast?132:190):(fast?164:225));
   }
   beginTwinAttack(e,mode,windup,pattern=-1) {
     e.twinMode=mode;e.twinPattern=pattern;e.windup=windup;e.twinHits=new Set();
@@ -2723,6 +3350,11 @@ class NeonUprising {
       if(mode==='parasol'&&f>=12&&f<36)e.x=STREET.clamp(e.x+e.facing*3,this.backWall+25,this.gate-25);
       if(mode==='rings' && [8,22,36].includes(f)) {
         this.twinVolley.push({owner:e,x:e.x+e.facing*35,y:e.twinLane,dir:e.facing,age:0,hit:false});
+        if(this.bossPhase>=2 && f===22){
+          // Phase-2 Mirage Chakram Fan: extra upper & lower sparkling water rings!
+          this.twinVolley.push({owner:e,x:e.x+e.facing*35,y:STREET.clamp(e.twinLane-44,STREET.top,STREET.bottom),dir:e.facing,age:0,hit:false});
+          this.twinVolley.push({owner:e,x:e.x+e.facing*35,y:STREET.clamp(e.twinLane+44,STREET.top,STREET.bottom),dir:e.facing,age:0,hit:false});
+        }
         sound.playSwing(false);
       }
       const active=mode==='tonfa'?[12,26]:mode==='spear'?[16,32]:mode==='parasol'?[16,30]:[];
@@ -2742,6 +3374,10 @@ class NeonUprising {
     e.facing=p.x>=e.x?1:-1;
     if(!partner&&e.cooldown<=0&&Math.abs(p.x-e.x)<600) {
       e.soloTurn=(e.soloTurn||0)+1;
+      if(e.soloTurn%3===0){
+        this.spawnBossTsunami(p.y, e.x>=p.x?-1:1, 52);
+        this.twinCall=this.stageIndex===5?STREET.prisonTwinCalls[3]:'CRIMSON TSUNAMI';this.twinCallUntil=this.tick+95;
+      }
       // Pattern 2 selects the second motion row. Hits and travel stay on the mode.
       this.beginTwinAttack(e,e.twin==='luka'?(e.soloTurn%2?'spear':'tonfa'):(e.soloTurn%2?'rings':'parasol'),42,e.soloTurn%4>=2?2:-1);
       return;
@@ -2760,16 +3396,254 @@ class NeonUprising {
   updateTwinProjectiles() {
     const p=this.player;
     for(const q of this.twinVolley) {
-      q.age++;q.x+=q.dir*(q.age<35?10:-10);
+      q.age++;q.x+=q.dir*(q.age<35?(this.stageIndex===5?12.5:10):(this.stageIndex===5?-12.5:-10));
       if(q.age<70&&!q.hit&&!p.dead&&Math.abs(p.x-q.x)<32&&Math.abs(p.y-q.y)<26&&p.z<100) {
-        q.hit=this.hurt(p,32,q.age<35?q.dir:-q.dir,true,'twinRing');if(q.hit)sound.playHit('heavy');
+        q.hit=this.hurt(p,this.stageIndex===5?42:32,q.age<35?q.dir:-q.dir,true,'twinRing');if(q.hit)sound.playHit('heavy');
       }
     }
     this.twinVolley=this.twinVolley.filter(q=>q.age<70&&q.owner.hp>0&&!q.owner.dead);
   }
   drawTwinRing(c,q) {
-    c.save();c.translate(q.x,q.y-85);c.rotate(q.age*.4);c.strokeStyle='#f0ffff';c.shadowColor='#1699ea';c.shadowBlur=9;c.lineWidth=5;
-    c.beginPath();c.ellipse(0,0,21,10,0,0,Math.PI*1.8);c.stroke();c.restore();
+    const isBG = this.stageIndex === 5;
+    c.save();c.translate(q.x,q.y-85);c.rotate(q.age*.4);
+    c.strokeStyle=isBG?'#f4d4ff':'#f0ffff';c.shadowColor=isBG?'#b038ff':'#1699ea';c.shadowBlur=11;c.lineWidth=5;
+    c.beginPath();c.ellipse(0,0,22,11,0,0,Math.PI*1.8);c.stroke();c.restore();
+  }
+  // === v3.41.0 STAGE 6 BLACKGATE: Warden Malakov Gatling Bullets, Robot Gunfire & Drop-Pod Summons ===
+  firePrisonBullet(x, y, vx, vy, damage, color = '#ffda66', isPlasma = false, knock = false) {
+    this.prisonBullets.push({ x, y, vx, vy, damage, color, isPlasma, knock, age: 0, maxAge: 95, hit: false });
+  }
+  deployWardenRobots(warden, count = 2) {
+    const liveMinions = this.alive().filter(o => o !== warden).length;
+    const room = Math.max(0, 3 - liveMinions);
+    const n = Math.min(count, room);
+    if (!n) return 0;
+    fighterVoice.play('warden', 'robots', 0.6, 130);
+    for (let i = 0; i < n; i++) {
+      const kind = (this.tick + i) % 2 === 0 ? 'gunbot' : 'automaton';
+      const rx = STREET.clamp(this.player.x + (i === 0 ? 220 : -220), this.backWall + 60, this.gate - 60);
+      const ry = STREET.clamp(490 + i * 76, STREET.top + 16, STREET.bottom - 16);
+      const bot = this.spawnEnemy(kind, rx, ry);
+      bot.z = 520; bot.vz = -18; bot.pose('DROP'); bot.cooldown = 45;
+      this.shockwaves.push({ x: rx, y: ry, r: 16, maxR: 115, age: 0, maxAge: 18, color: '#ff4858' }); // the drawn target ring: nothing has struck the floor yet
+    }
+    sound.playRobotDeploy(0);
+    this.announce('AUTOMATONS DEPLOYED!', '#ff6b6b');
+    return n;
+  }
+  updatePrisonCombat() {
+    const p = this.player;
+    for (const e of this.enemies) { if (e.muzzleFlash > 0) e.muzzleFlash--; if (e.podHide > 0) e.podHide--; }
+    // v3.45.0 [BOSS-355] [STAGE6-356] sparks, brass and pods: pictures only, nothing here can hit
+    for (const t of this.prisonTracers) if (t.age + 1 >= t.maxAge) this.prisonImpacts.push({ x: t.x + t.vx, y: t.y + t.vy, age: 0, floor: true });
+    for (const q of this.prisonImpacts) q.age++;
+    this.prisonImpacts = this.prisonImpacts.filter(q => q.age < 9);
+    for (const q of this.prisonCasings) {
+      q.age++; q.x += q.vx; q.h += q.vh; q.vh -= 0.62; q.rot += q.vr;
+      if (q.h <= 0) { q.h = 0; q.vh = q.vh < -2 ? -q.vh * 0.38 : 0; q.vx *= 0.45; q.vr *= 0.4; }
+    }
+    this.prisonCasings = this.prisonCasings.filter(q => q.age < 46);
+    for (const q of this.prisonPods) q.age++;
+    this.prisonPods = this.prisonPods.filter(q => q.age < 170);
+    for (const t of this.prisonTracers) { t.age++; t.x += t.vx; t.y += t.vy; }
+    this.prisonTracers = this.prisonTracers.filter(t => t.age < t.maxAge);
+    for (const b of this.prisonBullets) {
+      b.age++;
+      b.x += b.vx; b.y += b.vy;
+      if (!b.hit && !p.dead && Math.abs(p.x - b.x) < 28 && Math.abs(p.y - b.y) < 24 && p.z < 92) {
+        b.hit = this.hurt(p, b.damage, b.vx >= 0 ? 1 : -1, !!b.knock, 'gun');
+        if (b.hit) {
+          sound.playHit('heavy'); this.effects(b.x, b.y - STREET.prisonMuzzle.height + 20, b.color, 8);
+          if (!b.isPlasma) this.prisonImpacts.push({ x: b.x, y: b.y - STREET.prisonMuzzle.height + 12, age: 0, floor: false });
+          else if (BeltArt.prisonSheets.has('fx-plasma')) {
+            // v3.47.0 [STAGE6-376] a plasma bolt bursts on the target and leaves a scorch mark under it
+            this.prisonImpacts.push({ x: b.x, y: b.y - STREET.prisonMuzzle.height, age: 0, plasma: true });
+            this.prisonScars.push({ kind: 'scorch', x: p.x, y: p.y, size: 1, age: 0, maxAge: 120 });
+          }
+        }
+      }
+    }
+    this.prisonBullets = this.prisonBullets.filter(b => !b.hit && b.age < b.maxAge && b.x > this.camera - 120 && b.x < this.camera + W + 120);
+    // Drop-pod robot landings
+    for (const e of this.enemies) {
+      if (!e.dead && e.robot && e.state === 'DROP') {
+        e.z = Math.max(0, e.z + (e.vz || -16));
+        if (e.z <= 0) {
+          e.z = 0; e.vz = 0; e.pose('IDLE');
+          if (BeltArt.prisonSheets.has('fx-droppod')) { this.prisonPods.push({ x: e.x, y: e.y, age: 0 }); e.podHide = 8; }
+          this.shockwaves.push({ x: e.x, y: e.y, r: 18, maxR: 110, age: 0, maxAge: 16, color: '#ff6644', fx: true });
+          this.addPrisonSlam(e.x, e.y, 0.7);
+          this.shake = Math.max(this.shake, 7);
+          sound.playGrapple('impact');
+        }
+      }
+    }
+  }
+  drawPrisonCombat(c) {
+    // Draw Warden laser sight telegraphs during GATLING_AIM & Robot plasma sights
+    for (const e of this.enemies) {
+      if (e.dead || e.hp <= 0) continue;
+      if (e.state === 'GATLING_AIM') {
+        c.save();
+        const flash = 0.45 + 0.45 * Math.sin(this.tick * 0.65);
+        c.strokeStyle = 'rgba(255,40,56,' + flash + ')';
+        c.lineWidth = 3; c.setLineDash([16, 10]);
+        const gy = e.y - STREET.prisonMuzzle.height;
+        const angles = (e.plan === 'gatling_sweep' || e.plan === 'super_warden') ? [-0.14, 0, 0.14] : [0];
+        for (const ang of angles) {
+          c.beginPath(); c.moveTo(e.x + e.facing * STREET.prisonMuzzle.warden, gy);
+          c.lineTo(e.x + e.facing * 840, gy + ang * 760); c.stroke();
+        }
+        c.setLineDash([]);
+        STREET.text(c, '⚠ GATLING LOCK', e.x + e.facing * 230, gy - 18, 13, '#ff6874', 'center', '900', true);
+        c.restore();
+      }
+      if (e.robot && e.state === 'DROP' && e.z > 0) {
+        c.save();
+        c.strokeStyle = 'rgba(255,68,84,0.65)'; c.lineWidth = 2.5;
+        c.beginPath(); c.ellipse(e.x, e.y, 44, 14, 0, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = 'rgba(255,60,72,0.16)'; c.fillRect(e.x - 16, e.y - e.z - 120, 32, e.z + 120);
+        c.restore();
+        // v3.45.0 [STAGE6-356] the falling pod, thrusters lit (fx-droppod cell 0)
+        this.drawPrisonPod(c, 0, e.x, e.y - e.z, 1);
+      }
+    }
+    // Landed pods: closed for eight frames, then the opened shell, which fades out after two seconds.
+    for (const q of this.prisonPods) this.drawPrisonPod(c, q.age < 8 ? 1 : 2, q.x, q.y, Math.min(1, (170 - q.age) / 40));
+    const fx = BeltArt.prisonSheets.get('fx-gatling');
+    if (fx) {
+      // v3.45.0 [BOSS-355] brass on the floor and in the air (fx-gatling cell 7 holds three casings)
+      for (const q of this.prisonCasings) {
+        c.save(); c.globalAlpha = Math.min(1, (46 - q.age) / 10);
+        c.translate(q.x, q.y - q.h); c.rotate(q.rot);
+        c.drawImage(fx, 1152 + [97, 158, 219][q.i], 384 + 173, 61, 39, -9, -6, 18, 12);
+        c.restore();
+      }
+    }
+    // v3.44.0 [BOSS-345] The warden's muzzle while he fires: a flickering blast of light in front of the barrels and
+    // its glow on the floor. The painted flash of the firing cell alone was a still picture.
+    for (const e of this.enemies) {
+      if (e.dead || !e.warden || !(e.muzzleFlash > 0) || !(e.state === 'GATLING_FIRE' || e.state === 'GATLING_SWEEP')) continue;
+      const mx = e.x + e.facing * STREET.prisonMuzzle.warden, my = e.y - STREET.prisonMuzzle.height, k = e.muzzleFlash / 4, flick = 0.75 + 0.25 * Math.sin(this.tick * 2.3);
+      c.save(); c.globalCompositeOperation = 'lighter';
+      const g = c.createRadialGradient(mx, my, 4, mx, my, 120 * flick);
+      g.addColorStop(0, 'rgba(255,250,215,' + 0.95 * k + ')'); g.addColorStop(0.3, 'rgba(255,180,60,' + 0.6 * k + ')'); g.addColorStop(1, 'rgba(255,90,10,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(mx, my, 120 * flick, 0, Math.PI * 2); c.fill();
+      // v3.45.0 [BOSS-355] The painted muzzle fire (fx-gatling cells 0-3, one per frame after a round) replaces the
+      // drawn star. In Phase 2 the firing cell carries its own large flash, so the two biggest cells are left out.
+      const cellNo = 4 - e.muzzleFlash;
+      // v3.46.0 [BOSS-360] Phase 2 fires from cells with a small painted flash like Phase 1, so it gets all four.
+      if (fx && !(e.enraged && cellNo < 2 && !BeltArt.prisonSheets.has('fire-warden-p2'))) {
+        c.globalCompositeOperation = 'source-over';
+        c.translate(mx - e.facing * 6, my); c.scale(e.facing * 0.62, 0.62);
+        c.drawImage(fx, cellNo * 384, 0, 384, 384, -22, -186, 384, 384);
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.restore(); c.save(); c.globalCompositeOperation = 'lighter';
+      }
+      c.fillStyle = 'rgba(255,236,170,' + 0.9 * k + ')';
+      if (!fx) for (let i = 0; i < 5; i++) { // star-shaped blast, longest forward
+        const ang = (i - 2) * 0.42, len = (i === 2 ? 150 : 70 - Math.abs(i - 2) * 8) * flick;
+        c.beginPath(); c.moveTo(mx, my - 7); c.lineTo(mx + e.facing * Math.cos(ang) * len, my + Math.sin(ang) * len); c.lineTo(mx, my + 7); c.fill();
+      }
+      const fl = c.createRadialGradient(mx + e.facing * 60, e.y + 6, 4, mx + e.facing * 60, e.y + 6, 190);
+      fl.addColorStop(0, 'rgba(255,170,60,' + 0.34 * k + ')'); fl.addColorStop(1, 'rgba(255,120,20,0)');
+      c.fillStyle = fl; c.beginPath(); c.ellipse(mx + e.facing * 60, e.y + 6, 190, 30, 0, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    // v3.47.0 [STAGE6-376] The light at the muzzle of a robot that has just fired (fx-plasma cells 0 and 1).
+    const plasmaFx = BeltArt.prisonSheets.get('fx-plasma');
+    if (plasmaFx) for (const e of this.enemies) {
+      if (e.dead || !e.shooter || e.state !== 'ATK_H' || e.plan !== 'robot_shot' || e.attack || e.f >= 6) continue;
+      c.save(); c.translate(Math.round(e.x + e.facing * STREET.prisonMuzzle.robot), e.y - STREET.prisonMuzzle.height); c.scale(e.facing * 0.7, 0.7);
+      c.drawImage(plasmaFx, (e.f < 3 ? 0 : 1) * 384, 0, 384, 384, -150, -192, 384, 384);
+      c.restore();
+    }
+    // Glowing high-velocity Gatling tracer bullets & Sentinel Gunbot plasma bolts!
+    // v3.44.0 [BOSS-345] A round is a long burning tracer with a halo and a streak of light on the floor under it
+    // (it was a 30 px orange line).
+    for (const b of this.prisonTracers.concat(this.prisonBullets)) {
+      c.save();
+      const by = b.y - STREET.prisonMuzzle.height, tail = b.isPlasma ? 2.6 : Math.min(5.2, 1.2 + b.age * 0.9);
+      if (b.isPlasma && plasmaFx) {
+        // v3.47.0 [STAGE6-376] the painted bolt (fx-plasma cells 2 and 3 in turn, centre (192, 192), painted flying right)
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = 'rgba(70,220,255,0.2)'; c.beginPath(); c.ellipse(b.x - b.vx * 1.2, b.y + 4, 42, 5, 0, 0, Math.PI * 2); c.fill();
+        c.globalCompositeOperation = 'source-over';
+        c.translate(Math.round(b.x), by); c.rotate(Math.atan2(b.vy, b.vx)); c.scale(0.72, 0.72);
+        c.drawImage(plasmaFx, (2 + (b.age >> 1) % 2) * 384, 0, 384, 384, -236, -192, 384, 384);
+        c.restore();
+        continue;
+      }
+      c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+      c.strokeStyle = b.isPlasma ? 'rgba(255,40,90,0.3)' : 'rgba(255,150,30,0.28)';
+      c.lineWidth = b.isPlasma ? 20 : 16;
+      c.beginPath(); c.moveTo(b.x, by); c.lineTo(b.x - b.vx * tail, by - b.vy * tail); c.stroke();
+      if (fx && !b.isPlasma) {
+        // v3.45.0 [BOSS-355] the painted tracer (fx-gatling cell 4), its tip on the round, turned along the flight
+        const len = Math.max(46, Math.hypot(b.vx, b.vy) * tail * 1.15);
+        c.save(); c.translate(b.x, by); c.rotate(Math.atan2(b.vy, b.vx));
+        c.drawImage(fx, 51, 384 + 177, 289, 30, -len, -8, len, 16);
+        c.restore();
+      } else {
+      c.strokeStyle = b.isPlasma ? '#ff3858' : '#ffae30';
+      c.lineWidth = b.isPlasma ? 8 : 6;
+      c.beginPath(); c.moveTo(b.x, by); c.lineTo(b.x - b.vx * tail, by - b.vy * tail); c.stroke();
+      c.strokeStyle = '#fffce0'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(b.x, by); c.lineTo(b.x - b.vx * tail * 0.55, by - b.vy * tail * 0.55); c.stroke();
+      }
+      c.fillStyle = b.isPlasma ? 'rgba(255,60,100,0.22)' : 'rgba(255,170,60,0.2)';
+      c.beginPath(); c.ellipse(b.x - b.vx * tail * 0.4, b.y + 4, Math.abs(b.vx) * tail * 0.6, 5, 0, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    // v3.45.0 [BOSS-355] Where a round ends: sparks off the floor (cell 5) or a burst on the target (cell 6).
+    for (const q of this.prisonImpacts) if (q.plasma && plasmaFx) {
+      // v3.47.0 [STAGE6-376] the burst of a plasma bolt (fx-plasma cells 4-6, 60 / 110 / 150 px across)
+      c.save(); c.globalAlpha = q.age < 6 ? 1 : 1 - (q.age - 6) / 3;
+      c.translate(Math.round(q.x), Math.round(q.y)); c.scale(0.72, 0.72);
+      c.drawImage(plasmaFx, Math.min(2, Math.floor(q.age / 3)) * 384, 384, 384, 384, -192, -192, 384, 384);
+      c.restore();
+    }
+    if (fx) for (const q of this.prisonImpacts) {
+      if (q.plasma) continue;
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - q.age / 9;
+      const k = 0.34 + q.age * 0.02;
+      c.translate(q.x, q.y); c.scale(k, k);
+      if (q.floor) c.drawImage(fx, 384, 384, 384, 384, -192, -356, 384, 384);
+      else c.drawImage(fx, 768, 384, 384, 384, -244, -178, 384, 384);
+      c.restore();
+    }
+  }
+  // v3.45.0 [STAGE6-356] One cell of fx-droppod.png (0 falling, 1 landed, 2 opened shell), its foot at (x, y).
+  drawPrisonPod(c, cell, x, y, alpha) {
+    const pod = BeltArt.prisonSheets.get('fx-droppod');
+    if (!pod || alpha <= 0) return;
+    c.save(); c.globalAlpha *= alpha;
+    c.translate(Math.round(x), Math.round(y)); c.scale(0.66, 0.66);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(pod, cell * 384, 0, 384, 384, -191, -358, 384, 384);
+    c.restore();
+  }
+  // v3.41.1 [STAGE6-316] The twins' lane attack in the prison: a standing crescent of crimson and violet force that
+  // runs along the floor. Same size and timing as the beach wave it replaces.
+  drawPrisonShockwave(c, h) {
+    const dir = h.dir, flick = 0.82 + 0.18 * Math.sin(h.age * 0.9);
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const floor = c.createRadialGradient(h.x, h.y, 6, h.x, h.y, 120);
+    floor.addColorStop(0, 'rgba(255,70,150,0.55)'); floor.addColorStop(1, 'rgba(120,20,200,0)');
+    c.fillStyle = floor; c.beginPath(); c.ellipse(h.x - dir * 30, h.y, 120, 22, 0, 0, Math.PI * 2); c.fill();
+    const from = dir > 0 ? -Math.PI / 2 : Math.PI / 2, to = from + Math.PI;
+    const rings = [['rgba(130,30,215,0.55)', 26, 64], ['rgba(255,50,140,0.8)', 15, 34], ['rgba(255,225,240,0.95)', 6, 10]];
+    for (const [color, width, back] of rings) {
+      c.strokeStyle = color; c.lineWidth = width * flick; c.lineCap = 'round';
+      c.beginPath(); c.ellipse(h.x - dir * back, h.y - 84, 46, 84, 0, from, to); c.stroke();
+    }
+    for (let i = 0; i < 9; i++) {
+      const k = (h.age * 7 + i * 37) % 120;
+      c.fillStyle = i % 2 ? 'rgba(255,120,190,' + (1 - k / 120) + ')' : 'rgba(190,110,255,' + (1 - k / 120) + ')';
+      c.fillRect(h.x - dir * (40 + k), h.y - 12 - ((i * 53) % 150), 14 - k * 0.08, 3);
+    }
+    c.restore();
   }
   drawTwinCombat(c) {
     for(const e of this.twins)if(e.hp>0&&e.state==='TWIN_WINDUP') {
@@ -2786,11 +3660,65 @@ class NeonUprising {
     if(e.twin) { this.twinAI(e); return; }
     if (e.state === 'WINDUP') {
       if (e.f >= e.windup) {
-        if (e.plan === 'charge') {
+        if (e.plan === 'charge' || e.plan === 'super_voss') {
           e.pose('CHARGE');
           e.chargeHit = false;
-        } else if (e.monster && e.plan === 'breath') {
+          e.superPass = e.plan === 'super_voss' ? 2 : 1;
+          if (e.plan === 'super_voss') sound.playFlame('launch');
+        } else if (e.monster && (e.plan === 'breath' || e.plan === 'super_maw')) {
           e.pose('BREATH'); e.breathHit=false;
+          if (e.plan === 'super_maw') {
+            this.spawnBossMeteorBarrage(0, 6, p.x, p.y, '#ff9832', 52, false);
+            this.shockwaves.push({ x: e.x, y: e.y, r: 28, maxR: 260, age: 0, maxAge: 24, color: '#ff8830' });
+            this.shake = 16;
+          }
+        } else if (e.plan === 'mortar') {
+          e.pose('SLAM'); e.slamHit = false;
+          this.spawnBossMeteorBarrage(1, e.enraged ? 6 : 4, p.x, p.y, '#ff5542', e.enraged ? 54 : 46, false);
+          sound.playFlame('launch'); this.shake = 10;
+        } else if (e.plan === 'quake') {
+          e.pose('SLAM'); e.slamHit = false;
+          this.spawnBossQuakeTriple(e.x, e.y, e.facing, e.enraged ? 50 : 42);
+        } else if (e.plan === 'meteors') {
+          e.pose('SLAM'); e.slamHit = false;
+          this.spawnBossMeteorBarrage(0, e.enraged ? 7 : 5, p.x, p.y, '#ff9832', e.enraged ? 54 : 44, false);
+          sound.playFlame('launch'); this.shake = 12;
+        } else if (e.plan === 'geyser') {
+          e.pose('SLAM'); e.slamHit = false;
+          this.spawnBossGeysers(e.x, e.y, e.facing, e.enraged ? 6 : 4, 48);
+          sound.playFlame('launch');
+        } else if (e.plan === 'crescent' || e.plan === 'super_oswald') {
+          e.pose(e.plan === 'super_oswald' ? 'CHARGE' : 'SLAM');
+          e.slamHit = false; e.chargeHit = false; e.superPass = 1;
+          this.spawnBossCrescentFan(e.x, e.y, e.facing, e.plan === 'super_oswald' ? 5 : 3, e.plan === 'super_oswald' ? 56 : 46);
+          if (e.plan === 'super_oswald') {
+            this.shockwaves.push({ x: e.x, y: e.y, r: 30, maxR: 260, age: 0, maxAge: 22, color: '#ffd254' });
+            this.addBossCrater(e.x, e.y, 1.1);
+          }
+          sound.playSwing(true); this.shake = 13;
+        } else if (e.plan === 'thunder') {
+          e.pose('SLAM'); e.slamHit = false;
+          this.spawnBossLightningPillars(e.enraged ? 6 : 4, p.x, '#ffd254', 52);
+          sound.playCue('enraged'); this.shake = 11;
+        } else if (e.warden && (e.plan === 'gatling_burst' || e.plan === 'gatling_sweep' || e.plan === 'super_warden')) {
+          e.pose('GATLING_AIM');
+          e.facing = p.x >= e.x ? 1 : -1;
+          e.gatlingShots = e.plan === 'super_warden' ? 18 : e.plan === 'gatling_sweep' ? 12 : 10;
+          e.gatlingAim = e.plan === 'super_warden' ? 32 : 36;
+          if (e.plan === 'super_warden') {
+            this.spawnBossLightningPillars(5, p.x, '#ff3848', 50);
+            this.deployWardenRobots(e, 2);
+          }
+        } else if (e.warden && e.plan === 'summon_robots') {
+          e.pose('SLAM'); e.slamHit = true;
+          this.deployWardenRobots(e, e.enraged ? 3 : 2);
+          this.shockwaves.push({ x: e.x, y: e.y, r: 22, maxR: 185, age: 0, maxAge: 20, color: '#ff4455' });
+          this.shake = 10;
+        } else if (e.shooter && e.plan === 'robot_shot') {
+          e.pose('ATK_H');
+          e.facing = p.x >= e.x ? 1 : -1;
+          this.firePrisonBullet(e.x + e.facing * STREET.prisonMuzzle.robot, e.y, e.facing * 12.5, 0, 28, '#ff4060', true);
+          sound.playGatling(e.x < this.camera + W / 2 ? -0.35 : 0.35);
         } else if (e.plan === 'slam') {
           e.pose('SLAM');
           e.slamHit = false;
@@ -2803,7 +3731,7 @@ class NeonUprising {
             active: 6,
             end: 32,
             damage: e.damage,
-            reach: e.role === 'knife' ? 115 : 95,
+            reach: (this.stageIndex === 5 && STREET.prisonReach[e.kind]) || (e.role === 'knife' ? 115 : 95),
             depth: STREET.hit.enemyDepth,
             rear: 6,
             zRange: 55,
@@ -2815,17 +3743,81 @@ class NeonUprising {
       }
       return;
     }
+    // v3.44.0 [STAGE6-343] A shot has no strike attached, and only a strike ended ATK_H: a robot that fired stayed in
+    // the firing picture, doing nothing, until it was hit. The shot now lasts 34 frames.
+    if (e.state === 'ATK_H' && !e.attack) {
+      if (e.f >= 34) e.pose('IDLE');
+      return;
+    }
+    if (e.warden && e.state === 'ENRAGE') {
+      if (e.f >= 36) { e.pose('IDLE'); e.cooldown = 18; }
+      return;
+    }
+    if (e.warden && e.state === 'GATLING_AIM') {
+      e.facing = p.x >= e.x ? 1 : -1;
+      if (e.f >= (e.gatlingAim || 34)) {
+        fighterVoice.play('warden', 'gatling', 0.6, 120);
+        e.pose(e.plan === 'gatling_sweep' || e.plan === 'super_warden' ? 'GATLING_SWEEP' : 'GATLING_FIRE');
+      }
+      return;
+    }
+    if (e.warden && (e.state === 'GATLING_FIRE' || e.state === 'GATLING_SWEEP')) {
+      const interval = e.plan === 'super_warden' ? 4 : 5;
+      if (e.f % interval === 1 && (e.gatlingShots || 0) > 0) {
+        e.gatlingShots--;
+        const sweep = e.state === 'GATLING_SWEEP';
+        const idx = e.gatlingShots % 3;
+        const vy = sweep ? (idx - 1) * 2.3 : ((e.gatlingShots % 3) - 1) * 0.45;
+        const spd = e.plan === 'super_warden' ? 16.5 : 14.5;
+        // The last three rounds of the super barrage knock down, so it is not weaker than a normal burst.
+        this.firePrisonBullet(e.x + e.facing * STREET.prisonMuzzle.warden, e.y, e.facing * spd, vy, e.enraged ? 30 : 24, '#ffd858', false, e.plan === 'super_warden' && e.gatlingShots < 3);
+        // Eject brass shell casing particle + muzzle sparks!
+        const brass = BeltArt.prisonSheets.has('fx-gatling');
+        if (brass) this.prisonCasings.push({ x: e.x + e.facing * 60, y: e.y + 6 + (e.gatlingShots % 3) * 5, h: STREET.prisonMuzzle.height + 8, vx: -e.facing * (2.4 + (e.f % 3)), vh: 5.5 + (e.f % 2), rot: e.f, vr: 0.5 * e.facing, age: 0, i: e.gatlingShots % 3 });
+        else this.particles.push({ x: e.x + e.facing * 60, y: e.y - STREET.prisonMuzzle.height - 8, vx: -e.facing * (3 + (e.f % 3)), vy: -5.5, life: 22, color: '#f5c84c', size: 4 });
+        // v3.44.0 [BOSS-345] Each round also throws sparks forward from the muzzle and a second casing; the barrage
+        // shakes the screen harder. Damage, count and timing of the rounds are unchanged.
+        const mx = e.x + e.facing * STREET.prisonMuzzle.warden, my = e.y - STREET.prisonMuzzle.height;
+        for (let i = 0; i < 4; i++) this.particles.push({ x: mx, y: my, vx: e.facing * (7 + i * 2.5), vy: (i - 1.5) * 2.2 - 1, life: 9 + i, color: i % 2 ? '#fff3b0' : '#ffae30', size: 3 });
+        if (!brass) this.particles.push({ x: e.x + e.facing * 52, y: my - 4, vx: -e.facing * (1.5 + (e.f % 4)), vy: -7, life: 26, color: '#d9a43a', size: 3 });
+        // Two more tracers a round, for the eye only (their own list): they hit nothing and vanish after a short flight.
+        for (let i = 1; i <= 2; i++) this.prisonTracers.push({ x: mx - e.facing * i * 26, y: e.y + (i === 1 ? -7 : 8), vx: e.facing * (spd + i * 1.5), vy: vy + (i === 1 ? -0.5 : 0.6), damage: 0, color: '#ffd858', isPlasma: false, knock: false, age: 0, maxAge: 26 + i * 6, hit: false, cosmetic: true });
+        e.muzzleFlash = 4;
+        this.shake = Math.max(this.shake, e.plan === 'super_warden' ? 8 : 6.5);
+        sound.playGatling(e.x < this.camera + W / 2 ? -0.4 : 0.4);
+      }
+      if ((e.gatlingShots || 0) <= 0 && e.f > 22) {
+        e.pose('IDLE');
+        e.cooldown = e.enraged ? 68 : 88;
+      }
+      return;
+    }
     if (e.state === 'CHARGE') {
-      e.x += e.facing * (e.enraged ? 18 : 14);
+      const spd = e.plan === 'super_voss' ? 21 : (e.enraged ? 18 : 14);
+      e.x += e.facing * spd;
       e.x = STREET.clamp(e.x, this.backWall + 35, this.gate - 35);
+      if ((e.plan === 'super_voss' || e.plan === 'super_oswald') && e.f % 6 === 0) {
+        this.effects(e.x - e.facing * 45, e.y - 30, e.plan === 'super_oswald' ? '#ffd254' : '#ff6840', 8);
+        if (e.plan === 'super_voss') {
+          this.bossHazards.push({ kind: 'geyser', x: e.x - e.facing * 35, y: e.y, age: 0, warn: 18, active: 22, end: 46, r: 54, damage: 42, hit: false, color: '#ff5a36' });
+        }
+      }
       const fwd = (p.x - e.x) * e.facing, hitR = e.armored ? 150 : 95;
       if (!e.chargeHit && fwd > -45 && fwd < hitR && Math.abs(p.y - e.y) < STREET.hit.chargeDepth && p.z < 55) {
         e.chargeHit = this.hurt(p, e.damage, e.facing, true, 'charge');
         if (e.chargeHit) { sound.playHit('heavy'); this.shake = 10; this.hitstop = 5; }
       }
       if (e.f >= 30) {
+        if ((e.superPass || 1) > 1) {
+          e.superPass--;
+          e.facing = p.x >= e.x ? 1 : -1;
+          e.chargeHit = false;
+          e.f = 0;
+          this.shake = 9; sound.playFlame('launch');
+          return;
+        }
         e.pose('IDLE');
-        e.cooldown = 90;
+        e.cooldown = e.enraged ? 72 : 90;
       }
       return;
     }
@@ -2848,7 +3840,9 @@ class NeonUprising {
         const rx = e.monster ? 210 : e.armored ? 205 : STREET.hit.slamRange;
         const ry = e.monster ? 82 : STREET.hit.slamDepth;
         this.effects(e.x, e.y, '#ffb862', 32);
-        this.shockwaves.push({ x: e.x, y: e.y, r: 24, maxR: rx, age: 0, maxAge: 20, color: '#ffad5c' });
+        this.shockwaves.push({ x: e.x, y: e.y, r: 24, maxR: rx, age: 0, maxAge: 20, color: '#ffad5c', fx: true });
+        this.addPrisonSlam(e.x, e.y, e.warden ? 1.25 : 1);
+        if (e.kind === 'boss') this.addBossCrater(e.x, e.y, e.monster ? 1.15 : 0.85);
         this.shake = 14;
         sound.playGrapple('impact');
         const nx = (p.x - e.x) / rx, ny = (p.y - e.y) / ry;
@@ -2858,29 +3852,72 @@ class NeonUprising {
       }
       if (e.f >= 53) {
         e.pose('IDLE');
-        e.cooldown = 95;
+        e.cooldown = e.enraged ? 72 : 92;
       }
       return;
     }
     if (!STREET.ready(e)) return;
-    if (e.kind === 'boss' && !e.enraged && e.hp < e.maxHp * 0.45) {
+    if (e.kind === 'boss' && !e.enraged && e.hp < e.maxHp * 0.55) {
       e.enraged = true;
-      this.announce(this.stage.bossName + ' IS ENRAGED', '#ff6c58');
-      sound.playCue('enraged');
-      const k1 = this.stageIndex === 3 ? 'metro' + ((3 + (this.metroPaletteOffset || 0)) % 16) : 'punk';
-      const k2 = this.stageIndex === 3 ? 'metro' + (16 + ((10 + (this.metroPaletteOffset || 0)) % 16)) : 'knife';
-      this.spawnEnemy(k1, Math.max(this.backWall + 50, e.x - 200), 465);
-      this.spawnEnemy(k2, Math.min(this.gate - 50, e.x + 180), 600);
+      this.triggerBossPhase2(e);
+      if (e.warden) {
+        sound.playPrisonSiren();
+        this.deployWardenRobots(e, 2);
+        // v3.46.0 [BOSS-366] He roars for 36 frames (enrage-warden.png) and cannot be hurt while he does.
+        if (BeltArt.prisonSheets.has('enrage-warden')) { e.pose('ENRAGE'); e.invuln = Math.max(e.invuln || 0, 38); e.knockX = 0; }
+      } else {
+        const k1 = this.stageIndex === 3 ? 'metro' + ((3 + (this.metroPaletteOffset || 0)) % 16) : 'punk';
+        const k2 = this.stageIndex === 3 ? 'metro' + (16 + ((10 + (this.metroPaletteOffset || 0)) % 16)) : 'knife';
+        this.spawnEnemy(k1, Math.max(this.backWall + 50, e.x - 200), 465);
+        this.spawnEnemy(k2, Math.min(this.gate - 50, e.x + 180), 600);
+      }
+      return;
     }
     const dx = p.x - e.x,
       dy = p.y - e.y;
     e.facing = dx >= 0 ? 1 : -1;
-    const busy = this.enemies.filter((o) => o !== e && ['WINDUP', 'ATK_H', 'CHARGE', 'SLAM', 'BREATH', 'TWIN_WINDUP', 'TWIN_ATTACK', 'ALIEN_READY', 'ALIEN_STRIKE'].includes(o.state)).length;
+    const busy = this.enemies.filter((o) => o !== e && ['WINDUP', 'ATK_H', 'CHARGE', 'SLAM', 'BREATH', 'GATLING_AIM', 'GATLING_FIRE', 'GATLING_SWEEP', 'TWIN_WINDUP', 'TWIN_ATTACK', 'ALIEN_READY', 'ALIEN_STRIKE'].includes(o.state)).length;
     if (e.cooldown <= 0 && busy < 2 && p.invuln < 15 && p.state !== 'THROWING') {
-      if (e.kind === 'boss' && Math.abs(dx) < 550 && Math.abs(dy) < 65) {
-        if(e.monster) e.monsterTurns = (e.monsterTurns || 0) + 1;
-        e.plan = e.monster && e.monsterTurns % 3 === 1 && Math.abs(dx)>120 ? 'breath' : Math.abs(dx) > 170 ? 'charge' : 'slam';
-        e.windup = e.plan==='breath' ? 60 : e.enraged ? 38 : 56;
+      if (e.shooter && Math.abs(dx) > 140 && Math.abs(dx) < 540 && Math.abs(dy) < 42) {
+        e.plan = 'robot_shot';
+        e.windup = 26;
+        e.pose('WINDUP');
+        return;
+      }
+      if (e.kind === 'boss' && Math.abs(dx) < 680 && Math.abs(dy) < 110) {
+        if (e.warden) {
+          // Stage 6: WARDEN MALAKOV — Gatling Barrage, Fan Sweep, Robot Drop-Pod Swarm, Heavy Slam & Super!
+          const seq = e.enraged
+            ? ['super_warden', 'gatling_sweep', 'summon_robots', 'gatling_burst', 'charge', 'slam']
+            : ['gatling_burst', 'summon_robots', 'gatling_sweep', 'charge', 'slam'];
+          e.plan = this.nextBossPlan(e, seq, dx, dy);
+        } else if (e.monster) {
+          // Stage 2: FURNACE MAW
+          const seq = e.enraged ? ['super_maw', 'meteors', 'geyser', 'breath', 'slam', 'charge'] : ['breath', 'meteors', 'slam', 'geyser', 'charge'];
+          e.plan = this.nextBossPlan(e, seq, dx, dy);
+        } else if (e.armored) {
+          // Stage 4: OSWALD / IRON SHOGUN
+          const seq = e.enraged ? ['super_oswald', 'crescent', 'thunder', 'charge', 'slam'] : ['crescent', 'slam', 'thunder', 'charge'];
+          e.plan = this.nextBossPlan(e, seq, dx, dy);
+        } else {
+          // Stage 1: IRON VOSS
+          const seq = e.enraged ? ['super_voss', 'mortar', 'quake', 'charge', 'slam'] : ['mortar', 'charge', 'quake', 'slam'];
+          e.plan = this.nextBossPlan(e, seq, dx, dy);
+        }
+        const isSuper = e.plan.startsWith('super_');
+        if (isSuper) {
+          const superMeta = {
+            super_voss:   [0, 'DESPERATION ART / 超必殺', 'CRIMSON OVERDRIVE', '紅蓮鉄拳連撃', '#ff5a42'],
+            super_maw:    [1, 'DESPERATION ART / 超必殺', 'MELTDOWN INFERNO', '炉心完全融解', '#ff9e32'],
+            super_oswald: [3, 'DESPERATION ART / 超必殺', 'IRON SHOGUN JUDGMENT', '鉄将軍・無双断', '#ffd254'],
+            super_warden: [5, 'DESPERATION ART / 所長超必殺', 'ANNIHILATION BARRAGE', '全自動掃射・ロボ軍団総攻撃', '#ff3448'],
+          }[e.plan];
+          if (superMeta) {
+            this.triggerBossSuper(superMeta[0], superMeta[1], superMeta[2], superMeta[3], superMeta[4]);
+            sound.playCue('enraged');
+          }
+        }
+        e.windup = isSuper ? 56 : (e.plan === 'breath' ? 58 : e.enraged ? 38 : 50);
         e.pose('WINDUP');
         return;
       }
@@ -2919,6 +3956,11 @@ class NeonUprising {
       this.breakGrab();
       this.cancelRising();
     }
+    // v3.45.0 Killed on its feet: the robot's wreck cells [STAGE6-352] and the warden's fall [BOSS-353] play from the
+    // start. After a flight the body is already down and only the last cell is shown.
+    const onFeet = a.z <= 0 && !['HIT_AIR', 'KNOCKDOWN'].includes(a.state);
+    a.wreckSeq = !!a.robot && onFeet;
+    a.defeatSeq = !!a.warden && onFeet;
     a.dead = true;
     a.pose('DEAD');
     a.z = 0;
@@ -3028,6 +4070,423 @@ class NeonUprising {
     }
     return VOICE_PROFILES[voiceId]?.lines?.[kind] || '';
   }
+  // === v3.37.0 BOSS CLIMAX OVERHAUL: Cut-ins, Phase-2 Arena Transformations & Signature Attacks ===
+  triggerBossCutIn(stage, kicker, title, sub, accent, maxAge = 68) {
+    this.bossCutIn = { stage, kicker, title, sub, accent, age: 0, maxAge };
+  }
+  // v3.38.1 [BOSS-295] Banner of a super move: the game stands still for as long as it is shown.
+  triggerBossSuper(stage, kicker, title, sub, accent) {
+    this.triggerBossCutIn(stage, kicker, title, sub, accent, STREET.bossSuperFreeze);
+    this.bossSuperFreeze = STREET.bossSuperFreeze;
+  }
+  // v3.38.1 [BOSS-296] Can this turn's move reach the hero at all? A slam only reaches around the boss, a charge
+  // and the fire breath only run along the boss's own lane. Everything else falls from above or fans out.
+  // The order of the moves is fixed (seq); a move that cannot reach the hero from here gives its turn to the next.
+  nextBossPlan(e, seq, dx, dy) {
+    for (let tries = 0; tries < seq.length; tries++) {
+      e.bossTurn = (e.bossTurn || 0) + 1;
+      const plan = seq[(e.bossTurn - 1) % seq.length];
+      if (this.bossPlanReaches(plan, dx, dy)) return plan;
+    }
+    return seq[(e.bossTurn - 1) % seq.length];
+  }
+  bossPlanReaches(plan, dx, dy) {
+    if (plan === 'slam') return Math.abs(dx) <= STREET.bossPlanReach.slamX && Math.abs(dy) <= STREET.bossPlanReach.slamY;
+    if (['charge', 'super_voss', 'breath', 'super_maw'].includes(plan)) return Math.abs(dy) <= STREET.bossPlanReach.laneY;
+    return true;
+  }
+  addBossCrater(x, y, scale = 1) {
+    // v3.38.1 [BOSS-297] The crater picture is molten rock: no place for it on the marble terrace of stage 3.
+    // On the hoist of stage 5 it is drawn in acid green (drawBossClimaxFloor).
+    if (this.stageIndex === 2) return;
+    this.bossCraters.push({ x, y, scale, age: 0, maxAge: 900 });
+    if (this.bossCraters.length > 8) this.bossCraters.shift();
+  }
+  triggerBossPhase2(boss) {
+    if (this.bossPhase >= 2) return;
+    this.bossPhase = 2;
+    this.bossPhaseAnim = 48;
+    this.bossPhaseFlash = 34;
+    this.shake = 22;
+    const isMidTwins = this.stageIndex === 5 && boss?.twin;
+    const cutStage = isMidTwins ? 6 : this.stageIndex;
+    const meta = isMidTwins
+      ? ['PHASE 2 / 漆黒双極・完全解放', 'BLACKGATE TWINS OVERDRIVE', '悪の組織執行官・本気モード', '#ff3898']
+      : ([
+          ['PHASE 2 / 鉄門炎上・紅蓮封鎖', 'IRON VOSS AWAKENED', '鉄門爆砕・紅蓮の処刑場', '#ff5a45'],
+          ['PHASE 2 / 炉心完全融解', 'CORE MELTDOWN', '溶岩決壊・灼熱メルトダウン', '#ff9c38'],
+          ['PHASE 2 / 紅蓮の日蝕・大津波', 'CRIMSON ECLIPSE', '真昼の海辺が紅蓮の嵐へ変貌', '#ff62b0'],
+          ['PHASE 2 / 地下闘技場・鉄将軍覚醒', 'SHOGUN INFERNO', '火柱噴出・無双の鉄将軍', '#ffd252'],
+          ['PHASE 2 / 高層嵐域・終末生体嵐', 'BIO-STORM SUPERCELL', '強酸雷雲・緊急警報発令', '#bdfa5f'],
+          ['PHASE 2 / 全館封鎖・処刑プロトコル', 'BLACKGATE LOCKDOWN', '絶海嵐大破・全自動ガトリング＆ロボ総攻撃', '#ff3448'],
+        ][this.stageIndex] || ['PHASE 2', this.stage.bossName + ' AWAKENED', '', '#ff6c58']);
+    this.triggerBossCutIn(cutStage, meta[0], meta[1], meta[2], meta[3], this.bossPhaseAnim); // v3.38.1: gone when the fight resumes
+    this.announce(meta[1], meta[3]);
+    sound.playCue('enraged');
+    sound.playGrapple('impact');
+    if (boss) {
+      boss.invuln = Math.max(boss.invuln || 0, 56);
+      this.shockwaves.push({ x: boss.x, y: boss.y, r: 30, maxR: 360, age: 0, maxAge: 28, color: meta[3] });
+      this.effects(boss.x, boss.y - 60, meta[3], 42);
+      this.addBossCrater(boss.x, boss.y, 1.25);
+    }
+    const base = this.areaData().left;
+    this.addBossCrater(base + 340, 515, 0.9);
+    this.addBossCrater(base + 920, 585, 0.95);
+  }
+  spawnBossMeteorBarrage(spriteIdx, count, focusX, focusY, color, damage, isAcid = false) {
+    const lo = this.backWall + 80, hi = this.gate - 80;
+    for (let i = 0; i < count; i++) {
+      const spread = (i - (count - 1) / 2) * 145 + ((this.tick * 37 + i * 91) % 60 - 30);
+      const tx = STREET.clamp(i === 0 ? focusX : focusX + spread, lo, hi);
+      const ty = STREET.clamp(i === 0 ? focusY : STREET.top + 18 + ((i * 57 + this.tick) % (STREET.bottom - STREET.top - 36)), STREET.top + 12, STREET.bottom - 12);
+      this.bossHazards.push({
+        kind: 'meteor', spriteIdx, x: tx, y: ty, color, damage, isAcid,
+        age: -i * 9, warn: 38, fall: 16, end: 112, hit: false, impacted: false,
+      });
+    }
+  }
+  spawnBossGeysers(bx, by, dir, count, damage) {
+    const lo = this.backWall + 60, hi = this.gate - 60;
+    for (let i = 0; i < count; i++) {
+      const tx = STREET.clamp(bx + dir * (110 + i * 118), lo, hi);
+      const ty = STREET.clamp(by + ((i % 2) ? 26 : -26), STREET.top + 14, STREET.bottom - 14);
+      this.bossHazards.push({
+        kind: 'geyser', x: tx, y: ty, age: -i * 10, warn: 34, active: 26, end: 68, r: 62, damage, hit: false, color: '#ff8a28',
+      });
+    }
+  }
+  spawnBossLightningPillars(count, focusX, color, damage) {
+    const lo = this.backWall + 85, hi = this.gate - 85;
+    for (let i = 0; i < count; i++) {
+      const tx = STREET.clamp(i === 0 ? focusX : lo + ((i * 239 + this.tick * 17) % Math.max(200, hi - lo)), lo, hi);
+      const ty = STREET.clamp(STREET.top + 24 + ((i * 63 + this.tick * 7) % (STREET.bottom - STREET.top - 48)), STREET.top + 16, STREET.bottom - 16);
+      this.bossHazards.push({
+        kind: 'lightning', x: tx, y: ty, age: -i * 8, warn: 36, active: 18, end: 62, r: 58, damage, hit: false, color,
+      });
+    }
+  }
+  spawnBossCrescentFan(bx, by, dir, count, damage) {
+    for (let i = 0; i < count; i++) {
+      const offY = (i - (count - 1) / 2) * 34;
+      this.bossHazards.push({
+        kind: 'crescent', x: bx + dir * 70, y: STREET.clamp(by + offY, STREET.top + 8, STREET.bottom - 8),
+        vx: dir * (11.5 - Math.abs(i - (count - 1) / 2) * 0.6), vy: offY * 0.032, dir,
+        age: 0, maxAge: 88, damage, hit: false,
+      });
+    }
+  }
+  spawnBossTsunami(laneY, dir, damage) {
+    const startX = dir > 0 ? this.backWall - 40 : this.gate + 40;
+    this.bossHazards.push({
+      kind: 'tsunami', x: startX, y: STREET.clamp(laneY, STREET.top + 20, STREET.bottom - 20),
+      vx: dir * 10.5, dir, age: 0, warn: 30, maxAge: 145, damage, hit: false,
+    });
+  }
+  spawnBossQuakeTriple(bx, by, dir, damage) {
+    for (let i = 0; i < 3; i++) {
+      this.bossHazards.push({
+        kind: 'quake', x: bx + dir * 55, y: by, vx: dir * 10.2, dir,
+        age: -i * 15, maxAge: 92, damage, hit: false, color: '#ff6442',
+      });
+    }
+  }
+  spawnTwinEclipseCross(tx, ty) {
+    // Giant crisscrossing Crimson (Luka) & Azure (Misha) energy X-beams carving through the terrace!
+    const y1 = STREET.top + 28;
+    const y2 = STREET.bottom - 24;
+    this.bossBeams.push({ x: this.backWall, y: y1, dir: 1, age: -28, maxAge: 34, color: '#ff307a', core: '#ffe6f2', damage: 54, hit: false, label: 'twinCross' });
+    this.bossBeams.push({ x: this.gate, y: y2, dir: -1, age: -34, maxAge: 34, color: '#18b8ff', core: '#e6f9ff', damage: 54, hit: false, label: 'twinCross' });
+  }
+  updateBossClimax() {
+    const p = this.player;
+    for (const cr of this.bossCraters) cr.age++;
+    this.bossCraters = this.bossCraters.filter(cr => cr.age < cr.maxAge);
+
+    for (const h of this.bossHazards) {
+      h.age++;
+      if (h.age < 0) continue;
+      if (h.kind === 'meteor') {
+        const impactAt = h.warn + h.fall;
+        if (h.age === impactAt && !h.impacted) {
+          h.impacted = true;
+          this.shake = Math.max(this.shake, 11);
+          this.effects(h.x, h.y, h.color, 26);
+          this.shockwaves.push({ x: h.x, y: h.y, r: 16, maxR: 112, age: 0, maxAge: 18, color: h.color });
+          this.addBossCrater(h.x, h.y, 0.72);
+          sound.playGrapple('impact');
+        }
+        if (h.age >= impactAt && h.age <= impactAt + 6 && !h.hit && !p.dead) {
+          if (Math.abs(p.x - h.x) < 68 && Math.abs(p.y - h.y) < 34 && p.z < 92) {
+            h.hit = this.hurt(p, h.damage, p.x >= h.x ? 1 : -1, true, h.isAcid ? 'alienAcid' : 'boss');
+            if (h.hit) { sound.playHit('heavy'); this.hitstop = 4; }
+          }
+        }
+      } else if (h.kind === 'geyser' || h.kind === 'lightning') {
+        if (h.age === h.warn) {
+          this.shake = Math.max(this.shake, 9);
+          this.effects(h.x, h.y, h.color, 20);
+          this.shockwaves.push({ x: h.x, y: h.y, r: 14, maxR: h.r * 1.45, age: 0, maxAge: 16, color: h.color });
+          sound.playFlame('launch');
+        }
+        if (h.age >= h.warn && h.age <= h.warn + h.active && !h.hit && !p.dead) {
+          if (Math.abs(p.x - h.x) < h.r && Math.abs(p.y - h.y) < 32 && p.z < 165) {
+            h.hit = this.hurt(p, h.damage, p.x >= h.x ? 1 : -1, true, 'boss');
+            if (h.hit) { sound.playHit('heavy'); this.hitstop = 4; }
+          }
+        }
+      } else if (h.kind === 'crescent') {
+        h.x += h.vx;
+        h.y = STREET.clamp(h.y + h.vy, STREET.top, STREET.bottom);
+        if (h.age % 5 === 0) this.particles.push({ x: h.x - h.dir * 20, y: h.y - 75, vx: -h.dir * 2, vy: -1, life: 12, color: '#ffd254', size: 4 });
+        if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 46 && Math.abs(p.y - h.y) < 30 && p.z < 115) {
+          h.hit = this.hurt(p, h.damage, h.dir, true, 'boss');
+          if (h.hit) { sound.playHit('heavy'); this.shake = 8; this.hitstop = 4; }
+        }
+      } else if (h.kind === 'tsunami') {
+        if (h.age === h.warn) { sound.playFlame('launch'); this.shake = 10; }
+        if (h.age >= h.warn) {
+          h.x += h.vx;
+          if (h.age % 3 === 0) this.particles.push({ x: h.x - h.dir * 30, y: h.y - 40 - (h.age % 5) * 14, vx: -h.dir * 2.5, vy: -2.2, life: 16, color: '#9ef5ff', size: 5 });
+          if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 62 && Math.abs(p.y - h.y) < 36 && p.z < 92) {
+            h.hit = this.hurt(p, h.damage, h.dir, true, 'twin');
+            if (h.hit) { sound.playHit('heavy'); this.shake = 9; this.hitstop = 5; }
+          }
+        }
+      } else if (h.kind === 'quake') {
+        if (h.age === 0) { sound.playGrapple('impact'); this.shake = 7; }
+        h.x += h.vx;
+        if (h.age % 4 === 0) this.effects(h.x, h.y, '#ff8645', 4);
+        if (!h.hit && !p.dead && Math.abs(p.x - h.x) < 42 && Math.abs(p.y - h.y) < 34 && p.z < 46) {
+          h.hit = this.hurt(p, h.damage, h.dir, true, 'boss');
+          if (h.hit) { sound.playHit('heavy'); this.shake = 8; this.hitstop = 4; }
+        }
+      }
+    }
+    this.bossHazards = this.bossHazards.filter(h => {
+      if (h.kind === 'meteor' || h.kind === 'geyser' || h.kind === 'lightning') return h.age < h.end;
+      return h.age < h.maxAge && h.x > this.backWall - 180 && h.x < this.gate + 180;
+    });
+
+    for (const b of this.bossBeams) {
+      b.age++;
+      if (b.age === 0) { sound.playFlame('launch'); this.shake = Math.max(this.shake, 13); }
+      if (b.age >= 2 && b.age <= b.maxAge - 8 && !b.hit && !p.dead) {
+        const fwd = (p.x - b.x) * b.dir;
+        if (fwd >= -20 && fwd <= 1180 && Math.abs(p.y - b.y) < 40 && p.z < 120) {
+          b.hit = this.hurt(p, b.damage, b.dir, true, b.label || 'boss');
+          if (b.hit) { sound.playHit('heavy'); this.shake = 12; this.hitstop = 5; }
+        }
+      }
+    }
+    this.bossBeams = this.bossBeams.filter(b => b.age < b.maxAge);
+  }
+  drawBossClimaxFloor(c) {
+    // 1. Persistent painted glowing scorch/lava craters on the combat deck!
+    for (const cr of this.bossCraters) {
+      const a = Math.min(1, cr.age / 8) * Math.min(1, (cr.maxAge - cr.age) / 60);
+      const acid = this.stageIndex === 4 ? BeltArt.acidCrater() : null;
+      if (acid) { c.save(); c.globalAlpha *= a * 0.88; c.drawImage(acid, Math.round(cr.x - 76 * cr.scale), Math.round(cr.y + 4 - 32 * cr.scale), Math.round(152 * cr.scale), Math.round(64 * cr.scale)); c.restore(); }
+      else BeltArt.drawBossFx(c, 5, cr.x, cr.y + 4, 152 * cr.scale, 64 * cr.scale, false, 0, a * 0.88);
+    }
+    // 2. Ground telegraphs & sizzling pools for all new v3.37.0 boss attacks!
+    for (const h of this.bossHazards) {
+      if (h.age < 0) continue;
+      c.save();
+      if (h.kind === 'meteor') {
+        const impactAt = h.warn + h.fall;
+        if (h.age < impactAt) {
+          const p = Math.min(1, h.age / impactAt);
+          c.fillStyle = h.isAcid ? 'rgba(155,255,65,' + (0.14 + 0.20 * p) + ')' : 'rgba(255,82,42,' + (0.14 + 0.22 * p) + ')';
+          c.strokeStyle = h.color; c.lineWidth = 2.5;
+          c.beginPath(); c.ellipse(h.x, h.y, 66, 24, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          // Shrinking lock-on ring
+          c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+          c.beginPath(); c.ellipse(h.x, h.y, 66 * (1 - p * 0.72), 24 * (1 - p * 0.72), 0, 0, Math.PI * 2); c.stroke();
+        } else {
+          // Sizzling residual magma/acid pool fade
+          const fade = Math.max(0, 1 - (h.age - impactAt) / Math.max(1, h.end - impactAt));
+          c.globalAlpha = fade * 0.65;
+          c.fillStyle = h.isAcid ? '#94f536' : '#ff6824';
+          c.beginPath(); c.ellipse(h.x, h.y, 58, 18, 0, 0, Math.PI * 2); c.fill();
+        }
+      } else if ((h.kind === 'geyser' || h.kind === 'lightning') && h.age < h.warn) {
+        const p = h.age / h.warn;
+        c.fillStyle = h.kind === 'lightning' ? 'rgba(255,220,90,' + (0.15 + 0.25 * p) + ')' : 'rgba(255,105,35,' + (0.15 + 0.25 * p) + ')';
+        c.strokeStyle = h.color; c.lineWidth = 2.5;
+        c.beginPath(); c.ellipse(h.x, h.y, h.r, h.r * 0.36, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.strokeStyle = '#fff5cc';
+        c.beginPath(); c.ellipse(h.x, h.y, h.r * p, h.r * 0.36 * p, 0, 0, Math.PI * 2); c.stroke();
+      } else if (h.kind === 'tsunami' && h.age < h.warn) {
+        const pulse = 0.14 + 0.14 * Math.sin(h.age * 0.45);
+        // v3.41.1 [STAGE6-316] No ocean in a dungeon: in stage 6 the same lane attack is a crimson shockwave.
+        const cell = this.stageIndex === 5;
+        c.fillStyle = (cell ? 'rgba(255,50,130,' : 'rgba(60,225,255,') + pulse + ')'; c.strokeStyle = cell ? '#ff8ec6' : '#8ef5ff'; c.lineWidth = 2;
+        c.fillRect(this.backWall, h.y - 34, this.gate - this.backWall, 68);
+        c.strokeRect(this.backWall, h.y - 34, this.gate - this.backWall, 68);
+        STREET.text(c, cell ? 'SHOCKWAVE!' : 'TSUNAMI WAVE!', (this.backWall + this.gate) / 2, h.y + 6, 17, cell ? '#ffe0f0' : '#d4ffff', 'center', '900', true);
+      } else if (h.kind === 'quake') {
+        // Advancing seismic crimson-gold volcanic wave (jumpable!) — layered painted fire + glowing fissure
+        c.globalCompositeOperation = 'lighter';
+        const rg = c.createRadialGradient(h.x, h.y, 4, h.x, h.y, 56);
+        rg.addColorStop(0, 'rgba(255,245,190,0.92)'); rg.addColorStop(0.45, 'rgba(255,95,30,0.68)'); rg.addColorStop(1, 'rgba(255,35,0,0)');
+        c.fillStyle = rg;
+        c.beginPath(); c.ellipse(h.x, h.y, 56, 20, 0, 0, Math.PI * 2); c.fill();
+        if (BeltArt.breathFx) {
+          const fr = 3 + (Math.floor(h.age / 2) % 6);
+          c.save(); c.translate(h.x, h.y - 24); c.scale(h.dir, 1); c.rotate(-0.45);
+          c.drawImage(BeltArt.breathFx, (fr % 3) * 512, Math.floor(fr / 3) * 256, 512, 256, -78, -56, 156, 112);
+          c.restore();
+        } else {
+          const g = c.createRadialGradient(h.x, h.y - 16, 4, h.x, h.y - 16, 48);
+          g.addColorStop(0, '#fff4c8'); g.addColorStop(0.45, '#ff6838'); g.addColorStop(1, 'rgba(255,40,10,0)');
+          c.fillStyle = g;
+          c.beginPath(); c.ellipse(h.x, h.y - 18, 44, 32, 0, 0, Math.PI * 2); c.fill();
+        }
+      }
+      c.restore();
+    }
+    // Pre-fire beam warning lanes
+    for (const b of this.bossBeams) {
+      if (b.age < 0) {
+        c.save();
+        const x0 = b.dir > 0 ? b.x : b.x - 1180;
+        c.fillStyle = 'rgba(255,255,255,' + (0.12 + 0.10 * Math.sin(b.age * 0.5)) + ')';
+        c.strokeStyle = b.color; c.lineWidth = 2.5;
+        c.fillRect(x0, b.y - 36, 1180, 72); c.strokeRect(x0, b.y - 36, 1180, 72);
+        c.restore();
+      }
+    }
+    // Glowing Phase-2 boss aura rings under enraged bosses!
+    if (this.bossPhase >= 2) {
+      const auraCol = ['#ff5a42', '#ff9830', '#ff68b8', '#ffd254', '#bdfa5f'][this.stageIndex] || '#ff6c58';
+      for (const e of this.alive()) if (e.kind === 'boss') {
+        const pulse = 0.5 + 0.5 * Math.sin(this.tick * 0.16);
+        c.save(); c.globalCompositeOperation = 'lighter';
+        const rg = c.createRadialGradient(e.x, e.y - 4, 12, e.x, e.y - 4, 96 + pulse * 20);
+        rg.addColorStop(0, auraCol); rg.addColorStop(1, 'rgba(0,0,0,0)');
+        c.globalAlpha = 0.34 + 0.16 * pulse;
+        c.fillStyle = rg;
+        c.beginPath(); c.ellipse(e.x, e.y, 96 + pulse * 20, 30 + pulse * 6, 0, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+    }
+  }
+  drawBossClimaxForeground(c) {
+    for (const h of this.bossHazards) {
+      if (h.age < 0) continue;
+      if (h.kind === 'meteor') {
+        const impactAt = h.warn + h.fall;
+        if (h.age >= h.warn && h.age <= impactAt) {
+          const t = (h.age - h.warn) / h.fall;
+          const z = (1 - t) * 560;
+          BeltArt.drawBossFx(c, h.spriteIdx, h.x, h.y - z - 44, 112, 165, false, 0, 1);
+        }
+      } else if (h.kind === 'geyser' && h.age >= h.warn && h.age <= h.warn + h.active) {
+        const p = (h.age - h.warn) / h.active;
+        const gh = Math.sin(Math.min(1, p * 2.4) * Math.PI * 0.5) * 320 * (1 - p * 0.35);
+        const alpha = Math.min(1, (1 - p) * 2.2);
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = alpha;
+        // Glowing molten eruption pool at ground level
+        const base = c.createRadialGradient(h.x, h.y, 6, h.x, h.y, h.r * 1.45);
+        base.addColorStop(0, '#fff7cf'); base.addColorStop(0.4, h.color); base.addColorStop(1, 'rgba(255,40,0,0)');
+        c.fillStyle = base;
+        c.beginPath(); c.ellipse(h.x, h.y, h.r * 1.45, h.r * 0.52, 0, 0, Math.PI * 2); c.fill();
+        if (BeltArt.breathFx) {
+          // Real painted cel-shaded flame plume rotated vertically for an authentic volcanic fire pillar!
+          const fr = 3 + (Math.floor((h.age - h.warn) / 2) % 6);
+          const fr2 = 3 + ((Math.floor((h.age - h.warn) / 2) + 3) % 6);
+          c.save(); c.translate(h.x, h.y + 12); c.rotate(-Math.PI / 2);
+          c.drawImage(BeltArt.breathFx, (fr % 3) * 512, Math.floor(fr / 3) * 256, 512, 256, 0, -92, gh + 40, 184);
+          c.globalAlpha = alpha * 0.72;
+          c.drawImage(BeltArt.breathFx, (fr2 % 3) * 512, Math.floor(fr2 / 3) * 256, 512, 256, 18, -68, gh * 0.88 + 20, 136);
+          c.restore();
+        } else {
+          const g = c.createRadialGradient(h.x, h.y - gh * 0.35, 8, h.x, h.y - gh * 0.35, gh * 0.65);
+          g.addColorStop(0, '#fff5cc'); g.addColorStop(0.45, h.color); g.addColorStop(1, 'rgba(255,40,10,0)');
+          c.fillStyle = g;
+          c.beginPath(); c.ellipse(h.x, h.y - gh * 0.4, h.r * 0.85, gh * 0.55, 0, 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+      } else if (h.kind === 'lightning' && h.age >= h.warn && h.age <= h.warn + h.active) {
+        const fade = Math.max(0, 1 - (h.age - h.warn) / h.active);
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade;
+        c.strokeStyle = h.color; c.lineWidth = 22 * fade + 6;
+        c.beginPath(); c.moveTo(h.x, 0);
+        for (let k = 1; k <= 9; k++) c.lineTo(h.x + Math.sin(k * 6.7 + h.age * 1.3) * 24, (h.y * k) / 9);
+        c.stroke();
+        c.strokeStyle = '#ffffff'; c.lineWidth = 7 * fade + 2; c.stroke();
+        const blast = c.createRadialGradient(h.x, h.y - 12, 4, h.x, h.y - 12, 85);
+        blast.addColorStop(0, '#ffffff'); blast.addColorStop(0.45, h.color); blast.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = blast; c.beginPath(); c.arc(h.x, h.y - 12, 85, 0, Math.PI * 2); c.fill();
+        c.restore();
+      } else if (h.kind === 'crescent') {
+        const bob = Math.sin(h.age * 0.35) * 4;
+        BeltArt.drawBossFx(c, 3, h.x, h.y - 82 + bob, 118, 146, h.dir < 0, 0, 0.96);
+      } else if (h.kind === 'tsunami' && h.age >= h.warn && this.stageIndex === 5) {
+        this.drawPrisonShockwave(c, h);
+      } else if (h.kind === 'tsunami' && h.age >= h.warn) {
+        BeltArt.drawBossFx(c, 2, h.x, h.y - 76, 178, 172, h.dir < 0, 0, 0.96);
+      }
+    }
+    // Massive active plasma bio-beams & twin eclipse cross-beams! (Vivid colored outer aura + crackling arcs + shock rings)
+    for (const b of this.bossBeams) {
+      if (b.age < 0) continue;
+      const t = b.age / b.maxAge;
+      const wScale = t < 0.15 ? t / 0.15 : t > 0.75 ? (1 - t) / 0.25 : 1;
+      const isTwin = b.label === 'twinCross';
+      const halfH = ((isTwin ? 20 : 28) + Math.sin(b.age * 0.9) * 4) * wScale;
+      const len = 1220;
+      const x0 = b.dir > 0 ? b.x : b.x - len;
+      const cy = b.y - 95;
+      c.save();
+      // Rich saturated outer plasma envelope (normal blend so pink/cyan/emerald stay vibrant without blowing out to white!)
+      const bg = c.createLinearGradient(0, cy - halfH * 1.9, 0, cy + halfH * 1.9);
+      bg.addColorStop(0, 'rgba(0,0,0,0)');
+      bg.addColorStop(0.24, b.color);
+      bg.addColorStop(0.5, b.core);
+      bg.addColorStop(0.76, b.color);
+      bg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalAlpha = 0.82 * wScale;
+      c.fillStyle = bg;
+      c.fillRect(x0, cy - halfH * 1.9, len, halfH * 3.8);
+      // Additive glowing inner core & crackling energy arcs!
+      c.globalCompositeOperation = 'lighter';
+      const cg = c.createLinearGradient(0, cy - halfH * 0.55, 0, cy + halfH * 0.55);
+      cg.addColorStop(0, 'rgba(255,255,255,0)');
+      cg.addColorStop(0.35, b.core);
+      cg.addColorStop(0.5, '#ffffff');
+      cg.addColorStop(0.65, b.core);
+      cg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.globalAlpha = 0.92 * wScale;
+      c.fillStyle = cg;
+      c.fillRect(x0, cy - halfH * 0.55, len, halfH * 1.1);
+      c.strokeStyle = '#ffffff'; c.lineWidth = 2.4; c.globalAlpha = 0.85 * wScale;
+      for (let strand = 0; strand < 2; strand++) {
+        c.beginPath();
+        for (let sx = 0; sx <= len; sx += 44) {
+          const px = b.x + b.dir * sx;
+          const py = cy + Math.sin(sx * 0.048 - b.age * 0.85 + strand * Math.PI) * halfH * 0.9;
+          if (sx === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.stroke();
+      }
+      // Expanding shockwave rings blasting forward from muzzle!
+      c.strokeStyle = b.core; c.lineWidth = 2.6;
+      for (let r = 0; r < 3; r++) {
+        const dist = ((b.age * 28 + r * 140) % 420);
+        const rx = b.x + b.dir * dist;
+        c.globalAlpha = (1 - dist / 420) * 0.72 * wScale;
+        c.beginPath(); c.ellipse(rx, cy, 12, halfH * (1.1 + dist / 420 * 0.4), 0, 0, Math.PI * 2); c.stroke();
+      }
+      // Blazing muzzle flare at beam origin
+      c.globalAlpha = wScale;
+      const fl = c.createRadialGradient(b.x, cy, 5, b.x, cy, (isTwin ? 64 : 84) * wScale + 10);
+      fl.addColorStop(0, '#ffffff'); fl.addColorStop(0.38, b.core); fl.addColorStop(0.7, b.color); fl.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = fl; c.beginPath(); c.arc(b.x, cy, (isTwin ? 64 : 84) * wScale + 10, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+  }
   beginFinale(boss) {
     if (this.finale || this.result) return;
     this.lift?.motor(false);
@@ -3039,6 +4498,9 @@ class NeonUprising {
     }
     if(boss.twin)this.twinVolley=[];
     if(this.lift)this.lift.acid=[];
+    this.bossHazards=[];
+    this.bossBeams=[];
+    this.bossCutIn=null;
     this.heroProjectiles=[]; // they are not advanced during the finale and would hang in the air
     this.reviveForClear();
     for (const e of this.alive()) if (e !== boss && !e.twin) { e.hp = 0; this.kill(e); }
@@ -3048,12 +4510,27 @@ class NeonUprising {
     this.popups = [];
     this.resetDashTap(); input.keys = {}; input.just = {};
     fighterVoice.stopAll(); fighterVoice.play(voiceId, 'defeat', 1, 150);
-    sound.playHit('heavy'); this.shake = 12;
+    sound.playHit('heavy'); sound.playGrapple('impact'); this.shake = 18;
+    this.shockwaves.push({ x: boss.x, y: boss.y, r: 24, maxR: 340, age: 0, maxAge: 28, color: '#ffe3ad' });
+    this.effects(boss.x, boss.y - 80, '#ffd480', 44);
+    // v3.45.0 [BOSS-353] The warden struck down on the floor does not fly: he staggers, drops to his knees and falls
+    // (defeat-warden.png, four cells in the slow motion). Thrown or launched from the air he lands as before.
+    if (boss.warden && !boss.dead && boss.z <= 12 && BeltArt.prisonSheets.has('defeat-warden')) {
+      boss.z = 0; boss.vz = 0; boss.knockX = 0; boss.pose('IDLE'); this.kill(boss);
+    }
   }
   updateFinale() {
     const f = this.finale; f.frame++;
     // 1/4-speed world motion; voice playback stays at its original pitch and duration.
     if (f.phase === 'slow') {
+      // v3.37.0 Dramatic chain-reaction boss defeat explosions during slow-motion climax!
+      if ([18, 42, 68, 96].includes(f.frame)) {
+        const ox = ((f.frame * 29) % 140) - 70, oy = -40 - ((f.frame * 17) % 110);
+        this.effects(f.boss.x + ox, f.boss.y + oy, f.frame % 2 ? '#ffe082' : '#ff6b45', 22);
+        this.shockwaves.push({ x: f.boss.x + ox, y: f.boss.y + oy * 0.4, r: 12, maxR: 135, age: 0, maxAge: 16, color: '#ffae52' });
+        this.shake = Math.max(this.shake, 11);
+        sound.playHit('heavy');
+      }
       if (f.frame % 4 === 0) {
         this.updateActor(f.boss);
         if(f.boss.twin)for(const e of this.twins)if(e!==f.boss&&e.hp<=0)this.updateActor(e);
@@ -3164,7 +4641,16 @@ class NeonUprising {
     c.globalCompositeOperation = 'lighter';
     c.globalAlpha = Math.max(0, 1 - t);
     c.translate(sp.x, sp.y);
-    if (sp.style === 'slash') {
+    // v3.47.0 [STAGE6-376] Stage 6: the painted sparks of fx-hit.png (rows: blow, slash, metal; four cells each,
+    // centre (192, 192)). The slash is painted rising to the right and is mirrored for a blow to the left.
+    const hitFx = this.stageIndex === 5 && (sp.style === 'slash' || sp.style === 'star') ? BeltArt.prisonSheets.get('fx-hit') : null;
+    if (hitFx) {
+      const row = sp.style === 'slash' ? 1 : sp.metal ? 2 : 0, n = Math.min(3, Math.floor(t * 4)), k = sp.style === 'slash' ? 0.8 : 0.7;
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      c.scale((sp.dir < 0 ? -1 : 1) * k, k);
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(hitFx, n * 384, row * 384, 384, 384, -192, -192, 384, 384);
+    } else if (sp.style === 'slash') {
       c.rotate(sp.dir * -0.45);
       c.strokeStyle = sp.color;
       c.lineWidth = Math.max(1.5, (1 - t) * 7);
@@ -3297,15 +4783,20 @@ class NeonUprising {
         c.fillStyle = 'rgba(255,80,55,' + (0.12 + 0.1 * Math.sin(e.f * 0.3)) + ')';
         c.strokeStyle = '#ed684c';
         c.lineWidth = 2;
-        if(e.monster && e.plan==='breath') {
+        if(e.monster && (e.plan==='breath' || e.plan==='super_maw')) {
           const x=e.facing>0?e.x+75:e.x-760;
           c.fillRect(x,e.y-58,685,116);c.strokeRect(x,e.y-58,685,116);
-          STREET.text(c,'FIRE BREATH',e.x+e.facing*340,e.y+5,18,'#ffd0a0','center','800',true);
-        } else if (e.plan === 'charge') {
-          const span = 30 * (e.enraged ? 18 : 14) + (e.armored ? 150 : 95);
+          STREET.text(c, e.plan==='super_maw'?'MELTDOWN INFERNO':'FIRE BREATH', e.x+e.facing*340, e.y+5, 18, '#ffd0a0', 'center', '900', true);
+        } else if (e.plan === 'charge' || e.plan === 'super_voss') {
+          const span = 30 * (e.plan === 'super_voss' ? 21 : e.enraged ? 18 : 14) + (e.armored ? 150 : 95);
           const x = e.facing > 0 ? e.x - 45 : e.x - span + 45;
           c.fillRect(x, e.y - STREET.hit.chargeDepth, span, STREET.hit.chargeDepth * 2);
           c.strokeRect(x, e.y - STREET.hit.chargeDepth, span, STREET.hit.chargeDepth * 2);
+          if (e.plan === 'super_voss') STREET.text(c, 'CRIMSON OVERDRIVE', e.x + e.facing * 220, e.y + 5, 17, '#ffd2a0', 'center', '900', true);
+        } else if (['mortar', 'meteors', 'geyser', 'thunder', 'crescent', 'quake', 'super_oswald'].includes(e.plan)) {
+          const lbl = { mortar: 'IRON BARRAGE', meteors: 'MAGMA METEORS', geyser: 'LAVA GEYSER', thunder: 'THUNDER PILLARS', crescent: 'CRESCENT STORM', quake: 'SEISMIC WAVE', super_oswald: 'SHOGUN JUDGMENT' }[e.plan];
+          c.beginPath(); c.ellipse(e.x, e.y, 145, 52, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          STREET.text(c, lbl, e.x, e.y - 210, 17, '#ffe49e', 'center', '900', true);
         } else {
           const rx = e.monster ? 210 : e.armored ? 205 : STREET.hit.slamRange;
           const ry = e.monster ? 82 : STREET.hit.slamDepth;
@@ -3315,16 +4806,18 @@ class NeonUprising {
           c.stroke();
         }
       }
-    if(this.stageIndex===2)this.drawTwinCombat(c);
+    if(this.stageIndex===2 || (this.stageIndex===5 && this.twins.length))this.drawTwinCombat(c);
+    if(this.stageIndex===5)this.drawPrisonCombat(c);
     if(this.lift)this.lift.drawHazards(this,c);
     this.drawShockwaves(c);
+    this.drawBossClimaxFloor(c);
     this.drawPlayerRing(c);
     const sorted = [
       ...this.props.filter((p) => p.hp > 0).map((p) => ({ y: p.y, kind: 'prop', data: p })),
       ...this.items.map((p) => ({ y: p.y, kind: 'item', data: p })),
       ...this.lostWeapons.map((lw) => ({ y: lw.y + 1, kind: 'lostWeapon', data: lw })),
       ...this.heroProjectiles.map((pr) => ({ y: pr.y + 1, kind: 'heroProj', data: pr })),
-      ...(this.stageIndex === 2 ? this.twinVolley.map((q) => ({ y: q.y + 1, kind: 'ring', data: q })) : []),
+      ...((this.stageIndex === 2 || this.stageIndex === 5) ? this.twinVolley.map((q) => ({ y: q.y + 1, kind: 'ring', data: q })) : []),
       ...(this.lift ? this.lift.acid.filter((b) => b.age <= b.travel).map((b) => ({ y: b.y + 1, kind: 'acid', data: b })) : []),
       ...[...this.enemies, this.player].map((a) => ({
         y: a.y + (a.state === 'THROWING' || a.state === 'HOLD' ? 2 : 0),
@@ -3343,7 +4836,9 @@ class NeonUprising {
       else if (o.kind === 'acid') this.lift.drawAcidBlob(c, o.data);
       else this.drawItem(c, o.data);
     }
+    BeltArt.drawPrisonFore(this, c); // v3.47.0 [STAGE6-377] posts and debris in front of the fighters
     this.drawPlayerTag(c);
+    this.drawBossClimaxForeground(c);
     for (const sp of this.hitSparks) this.drawHitSpark(c, sp);
     for (const p of this.particles) {
       c.fillStyle = p.color;
@@ -3375,7 +4870,7 @@ class NeonUprising {
     this.drawMetroEvent(c);
     if (!this.metroEvent && !this.bossIntro && !this.finale && !this.result && this.intro <= 0) this.drawStoryBanner(c);
     if (this.intro > 0 && !this.lift) this.drawStoryIntro(c);
-    if(this.intro>0 && this.lift)STREET.text(c,'FINAL CHAPTER   /   SKYHOOK ASCENT',W/2,287,32,'#fff2c7','center','900',true);
+    if(this.intro>0 && this.lift)STREET.text(c,'CHAPTER 05   /   SKYHOOK ASCENT',W/2,287,32,'#fff2c7','center','900',true);
     if (this.lift && this.lift.bossBanner > 0) {
       const a = Math.min(1, this.lift.bossBanner / 20, (115 - this.lift.bossBanner) / 14);
       c.save(); c.globalAlpha = a;
@@ -3383,17 +4878,40 @@ class NeonUprising {
       STREET.text(c, 'WARNING  /  VESPER MATRIARCH', W / 2, 252, 26, '#d9ff78', 'center', '900', true);
       c.restore();
     }
+    if (this.bossPhaseFlash > 0) {
+      const a = (this.bossPhaseFlash / 34) * 0.72;
+      c.save();
+      c.fillStyle = this.bossPhaseFlash > 22 ? 'rgba(255,255,255,' + a + ')' : 'rgba(255,70,45,' + (a * 0.65) + ')';
+      c.fillRect(0, 0, W, 641);
+      c.restore();
+    }
+    if (this.bossCutIn) {
+      BeltArt.drawBossCutIn(c, this.bossCutIn.stage, this.bossCutIn.kicker, this.bossCutIn.title, this.bossCutIn.sub, this.bossCutIn.accent, this.bossCutIn.age / Math.max(1, this.bossCutIn.maxAge));
+    }
     if (this.bossIntro > 0) {
-      STREET.text(c, 'WARNING / ' + this.stage.bossName, W/2, 245, 30, '#ff9876', 'center', '900', true);
-      const voiceId=this.stageIndex===2?(this.twinIntroSpeaker || 'luka'):this.stage.boss;
-      this.drawDialogue(c, this.stageIndex===2?voiceId.toUpperCase():this.stage.bossName, this.bossLine('intro', voiceId), '#ff9876');
+      if (!this.bossCutIn) STREET.text(c, 'WARNING / ' + this.stage.bossName, W/2, 245, 30, '#ff9876', 'center', '900', true);
+      const isTwinIntro = this.stageIndex === 2 || (this.stageIndex === 5 && this.twins.length);
+      const voiceId = isTwinIntro ? (this.twinIntroSpeaker || 'luka') : this.stage.boss;
+      this.drawDialogue(c, isTwinIntro ? (this.stageIndex === 5 ? 'BLACKGATE ' : '') + voiceId.toUpperCase() : this.stage.bossName, this.bossLine('intro', voiceId), '#ff9876');
       if (this.bossIntroAge > STREET.bossIntroSkip) STREET.text(c, 'ENTER / SPACE でスキップ', 1030, 616, 11, '#8fa6b8', 'right', '700');
     }
     if (this.finale) {
       const f = this.finale;
       if (f.phase === 'slow') {
-        if (f.frame < 24) { c.fillStyle = 'rgba(255,228,180,' + (.22*(1-f.frame/24)) + ')'; c.fillRect(0,0,W,641); }
-        STREET.text(c, 'FINAL IMPACT', W/2, 245, 32, '#ffe3ad', 'center', '900', true);
+        if (f.frame < 30) {
+          c.save();
+          const fa = 1 - f.frame / 30;
+          c.fillStyle = 'rgba(255,235,190,' + (0.36 * fa) + ')'; c.fillRect(0, 0, W, 641);
+          // Radial anime manga impact burst lines!
+          c.strokeStyle = 'rgba(255,245,210,' + (0.78 * fa) + ')'; c.lineWidth = 3;
+          for (let k = 0; k < 24; k++) {
+            const ang = (k / 24) * Math.PI * 2 + f.frame * 0.02;
+            c.beginPath(); c.moveTo(W / 2 + Math.cos(ang) * 140, 320 + Math.sin(ang) * 90);
+            c.lineTo(W / 2 + Math.cos(ang) * 840, 320 + Math.sin(ang) * 560); c.stroke();
+          }
+          c.restore();
+        }
+        STREET.text(c, 'FINAL IMPACT', W/2, 245, 36, '#ffe3ad', 'center', '900', true);
         const line = this.bossLine('defeat', f.voiceId);
         if (line) this.drawDialogue(c, f.boss.label || this.stage.bossName, line, '#ff9876');
       } else this.drawDialogue(c, this.player.data.name, VOICE_PROFILES[this.player.data.id].lines.finish, '#9debd4');
@@ -3449,7 +4967,7 @@ class NeonUprising {
     c.restore();
   }
   drawHUD(c) {
-    const p = this.player, enemy = this.hudEnemy(), twinHUD=this.stageIndex===2&&this.twins.length;
+    const p = this.player, enemy = this.hudEnemy(), twinHUD=(this.stageIndex===2 || this.stageIndex===5)&&this.twins.length;
     c.save();
     this.hudPanel(c,24,20,440,twinHUD?202:184,'#7cedd4');
     STREET.text(c,'1P',42,48,13,'#83aab8','left','900');
@@ -3521,7 +5039,7 @@ class NeonUprising {
     );
     STREET.text(
       c,
-      '連撃J×3 (↓+←/→で方向投げ)   掴み中 ←/→+J・Iで左右投げ選択   ↓→↑:3段上昇   武器は自動装備(被弾で消失・刃物は必殺ダウン)   H:詳細',
+      '連撃J×3 (↓+←/→で方向投げ)   掴み中 ←/→+J・Iで左右投げ選択   ↓→↑:3段上昇   アイテムは触れて取得・武器は上で攻撃(J)   武器は被弾で消失   H:詳細',
       W / 2,
       672,
       12,
@@ -3582,8 +5100,11 @@ class NeonUprising {
               : this.stageIndex === 2
                 ? '双子から地下廃線の暗号鍵を奪取。暴走する深夜急行「DEADLINE EXPRESS」へ飛び乗れ。'
                 : this.lift
-                  ? STREET.epilogue
-                  : '鉄の覇者オズワルドを撃破！ボーナスエリアを経て軌道エレベーター最終決戦へ。')
+                  // v3.41.1 [STORY-315] Stage 5 leads on to the prison; the ending line belongs to stage 6.
+                  ? STREET.interlude
+                  : this.stageIndex === 5
+                    ? STREET.epilogue
+                    : '鉄の覇者オズワルドを撃破！ボーナスエリアを経て軌道エレベーターの決戦へ。')
         : 'もう一度、この戦いに挑む。',
       W / 2,
       300,
@@ -3600,10 +5121,11 @@ class NeonUprising {
       '#f4d1a1',
       'center'
     );
+    const isFinalStage = this.stageIndex === STREET_STAGES.length - 1;
     if (this.resultTick > 45) {
-      STREET.text(c, (clear ? this.lift?'Enter: ゲーム選択へ':this.stageIndex===3?'Enter: ボーナスステージへ':'Enter: ステージ'+(this.stageIndex+2)+'へ進む' : 'Enter: このステージを再挑戦') + '     ESC: ゲーム選択', W / 2, 499, 18, '#a8beca', 'center');
+      STREET.text(c, (clear ? isFinalStage?'Enter: ゲーム選択へ':this.stageIndex===3?'Enter: ボーナスステージへ':'Enter: ステージ'+(this.stageIndex+2)+'へ進む' : 'Enter: このステージを再挑戦') + '     ESC: ゲーム選択', W / 2, 499, 18, '#a8beca', 'center');
     }
-    if (clear) STREET.text(c, this.lift?'ALL STAGES CLEAR':this.stageIndex===3?'BONUS UNLOCKED  /  BREAKER YARD':'残機・スコアを引き継ぎ、体力を回復して次へ', W / 2, 551, 14, '#8497a6', 'center');
+    if (clear) STREET.text(c, isFinalStage?'ALL STAGES CLEAR':this.stageIndex===3?'BONUS UNLOCKED  /  BREAKER YARD':'残機・スコアを引き継ぎ、体力を回復して次へ', W / 2, 551, 14, '#8497a6', 'center');
     c.restore();
   }
   drawProp(c, p) {

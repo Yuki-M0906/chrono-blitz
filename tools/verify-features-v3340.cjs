@@ -1,5 +1,5 @@
 // v3.34.0 coverage for the features added in v3.25-v3.29 that had no test: containers and their loot, the twelve
-// items, weapons (auto-equip, loss on a hit, art for every hero), 1UP ladder, combo ranks, story texts.
+// items, weapons (equip with the attack button since v3.36.0, loss on a hit, art for every hero), 1UP ladder, combo ranks, story texts.
 // Also F5-F7 of the v3.29.0 audit: best-score saving, remembered volumes, slider labels.
 const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chromium}=require('playwright'),{pathToFileURL}=require('url');
 (async()=>{
@@ -53,7 +53,8 @@ const report=await p.evaluate(async()=>{
     r=take('cash');check(r.taken&&r.s.score-r.before.score===1200,'cash scores 1200');
     r=take('gold');check(r.taken&&r.s.score-r.before.score===3500,'gold scores 3500');
     r=take('overdrive',pl=>{pl.cooldown=50;});check(r.taken&&r.pl.overdriveTicks>590&&r.pl.cooldown<=0,'overdrive lasts ten seconds');
-    { const {s,pl}=r;const e=s.spawnEnemy('punk',pl.x+70,550);e.cooldown=1e9;e.hp=e.maxHp=1e6;for(let i=0;i<40&&pl.attack;i++)step(1);step(1,{KeyJ:1},{KeyJ:1});for(let i=0;i<20;i++)step(1);
+    { const {s,pl}=r;for(let i=0;i<90;i++)step(1); // v3.36.0: the button press of take() now also throws a punch (items are collected by touch); let that chain run out
+      const e=s.spawnEnemy('punk',pl.x+70,550);e.cooldown=1e9;e.hp=e.maxHp=1e6;for(let i=0;i<40&&pl.attack;i++)step(1);step(1,{KeyJ:1},{KeyJ:1});for(let i=0;i<20;i++)step(1);
       check(e.maxHp-e.hp===Math.round(30*pl.power*1.35),'overdrive adds 35 % to a punch',e.maxHp-e.hp); }
     for(const w of ['pipe','bat','knife','katana','crowbar']){r=take(w);check(r.taken&&r.pl.weaponType===w&&r.pl.weapon===STREET.weapons[w].uses,'picking up the '+w+' arms the hero',{type:r.pl.weaponType,uses:r.pl.weapon});}
     // drawn
@@ -61,7 +62,9 @@ const report=await p.evaluate(async()=>{
 
   // ---- weapons
   { const s=fresh(1,0);room(s,0);s.props=[];const pl=s.player;s.items.push({type:'bat',x:pl.x+60,y:pl.y,age:0});step(40,{KeyD:1});
-    check(pl.weaponType==='bat'&&pl.weapon===STREET.weapons.bat.uses,'walking over a weapon equips it');
+    check(pl.weapon===0&&s.items.length===1,'walking over a weapon does not equip it (v3.36.0)');
+    pl.x=s.items[0].x;step(1);step(1,{KeyJ:1},{KeyJ:1});for(let i=0;i<40&&pl.attack;i++)step(1);
+    check(pl.weaponType==='bat'&&pl.weapon===STREET.weapons.bat.uses,'the attack button on top of a weapon equips it');
     const e=s.spawnEnemy('punk',pl.x+70,550);e.cooldown=1e9;pl.invuln=0;s.hurt(pl,5,-1,false);
     check(pl.weapon===0&&pl.weaponType===null&&s.lostWeapons.length===1&&s.lostWeapons[0].type==='bat','a hit knocks the weapon away');
     step(80);check(s.lostWeapons.length===0,'the lost weapon disappears'); }
@@ -86,7 +89,7 @@ const report=await p.evaluate(async()=>{
     const ranks=[1,2,3,5,9,14,20,60].map(n=>{s.combo=n;return s.comboRank().grade;});check(ranks.join()==='D,D,C,B,A,S,SS,SS','combo ranks D / C / B / A / S / SS at 3 / 5 / 9 / 14 / 20 hits',ranks); }
 
   // ---- story
-  { check(STREET.story.length===5,'five chapters');
+  { check(STREET.story.length===6,'six chapters');
     STREET.story.forEach((ch,i)=>{check(!!ch.chapter&&ch.briefing.length>20,'chapter '+(i+1)+' has a briefing');
       check(CHARACTERS.every(d=>typeof ch.quotes[d.id]==='string'&&ch.quotes[d.id].length>4),'chapter '+(i+1)+' has a line for each of the six heroes');
       check(Array.isArray(ch.radio)&&ch.radio.filter(Boolean).every(t=>t.length<=66),'chapter '+(i+1)+' radio lines fit the banner',ch.radio.filter(Boolean).map(t=>t.length)); });

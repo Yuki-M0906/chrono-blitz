@@ -1,0 +1,121 @@
+{
+  "character": "freya",
+  "method": "Direct pixel-exact composition from approved freya-locomotion.png (run frames 12..19 shifted +32,+30 without scaling), personal weapon removed cleanly (alpha <= 24 cleared to 0), + identical 5 weapon sprites from holdwalk-freya.png + freya own drawn hand/glove/gauntlet patch over each weapon grip.",
+  "references": {
+    "run_base": "assets/sprites/design-v33/freya-locomotion.png (frames 12..19)",
+    "holdwalk_reference": "assets/belt/art/v3350/holdwalk-freya.png",
+    "weapon_art": [
+      "assets/belt/art/props.png (pipe)",
+      "assets/belt/art/v3280/items.png (bat, knife, katana, crowbar)"
+    ]
+  },
+  "script": "scratch/build_v3360_holdrun_rest5.py",
+  "weapon_scale": 1.0,
+  "alpha_cleanup_threshold": 24,
+  "per_frame_anchors_256px": [
+    {
+      "col": 0,
+      "src_cell": 12,
+      "hand_xy_256": [
+        144,
+        88
+      ],
+      "hand_xy_320": [
+        176,
+        118
+      ],
+      "angle_deg_ccw": 134.0
+    },
+    {
+      "col": 1,
+      "src_cell": 13,
+      "hand_xy_256": [
+        144,
+        90
+      ],
+      "hand_xy_320": [
+        176,
+        120
+      ],
+      "angle_deg_ccw": 133.0
+    },
+    {
+      "col": 2,
+      "src_cell": 14,
+      "hand_xy_256": [
+        144,
+        86
+      ],
+      "hand_xy_320": [
+        176,
+        116
+      ],
+      "angle_deg_ccw": 135.0
+    },
+    {
+      "col": 3,
+      "src_cell": 15,
+      "hand_xy_256": [
+        144,
+        84
+      ],
+      "hand_xy_320": [
+        176,
+        114
+      ],
+      "angle_deg_ccw": 136.0
+    },
+    {
+      "col": 4,
+      "src_cell": 16,
+      "hand_xy_256": [
+        144,
+        88
+      ],
+      "hand_xy_320": [
+        176,
+        118
+      ],
+      "angle_deg_ccw": 134.0
+    },
+    {
+      "col": 5,
+      "src_cell": 17,
+      "hand_xy_256": [
+        144,
+        90
+      ],
+      "hand_xy_320": [
+        176,
+        120
+      ],
+      "angle_deg_ccw": 133.0
+    },
+    {
+      "col": 6,
+      "src_cell": 18,
+      "hand_xy_256": [
+        144,
+        86
+      ],
+      "hand_xy_320": [
+        176,
+        116
+      ],
+      "angle_deg_ccw": 135.0
+    },
+    {
+      "col": 7,
+      "src_cell": 19,
+      "hand_xy_256": [
+        144,
+        84
+      ],
+      "hand_xy_320": [
+        176,
+        114
+      ],
+      "angle_deg_ccw": 136.0
+    }
+  ]
+}

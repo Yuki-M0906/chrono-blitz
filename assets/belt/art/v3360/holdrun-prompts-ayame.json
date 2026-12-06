@@ -1,0 +1,121 @@
+{
+  "character": "ayame",
+  "method": "Direct pixel-exact composition from approved ayame-locomotion.png (run frames 12..19 shifted +32,+30 without scaling), personal weapon removed cleanly (alpha <= 24 cleared to 0), + identical 5 weapon sprites from holdwalk-ayame.png + ayame own drawn hand/glove/gauntlet patch over each weapon grip.",
+  "references": {
+    "run_base": "assets/sprites/design-v33/ayame-locomotion.png (frames 12..19)",
+    "holdwalk_reference": "assets/belt/art/v3350/holdwalk-ayame.png",
+    "weapon_art": [
+      "assets/belt/art/props.png (pipe)",
+      "assets/belt/art/v3280/items.png (bat, knife, katana, crowbar)"
+    ]
+  },
+  "script": "scratch/build_v3360_holdrun_rest5.py",
+  "weapon_scale": 0.96,
+  "alpha_cleanup_threshold": 24,
+  "per_frame_anchors_256px": [
+    {
+      "col": 0,
+      "src_cell": 12,
+      "hand_xy_256": [
+        164,
+        98
+      ],
+      "hand_xy_320": [
+        196,
+        128
+      ],
+      "angle_deg_ccw": 33.0
+    },
+    {
+      "col": 1,
+      "src_cell": 13,
+      "hand_xy_256": [
+        164,
+        100
+      ],
+      "hand_xy_320": [
+        196,
+        130
+      ],
+      "angle_deg_ccw": 32.0
+    },
+    {
+      "col": 2,
+      "src_cell": 14,
+      "hand_xy_256": [
+        164,
+        96
+      ],
+      "hand_xy_320": [
+        196,
+        126
+      ],
+      "angle_deg_ccw": 34.0
+    },
+    {
+      "col": 3,
+      "src_cell": 15,
+      "hand_xy_256": [
+        164,
+        94
+      ],
+      "hand_xy_320": [
+        196,
+        124
+      ],
+      "angle_deg_ccw": 35.0
+    },
+    {
+      "col": 4,
+      "src_cell": 16,
+      "hand_xy_256": [
+        164,
+        98
+      ],
+      "hand_xy_320": [
+        196,
+        128
+      ],
+      "angle_deg_ccw": 33.0
+    },
+    {
+      "col": 5,
+      "src_cell": 17,
+      "hand_xy_256": [
+        164,
+        100
+      ],
+      "hand_xy_320": [
+        196,
+        130
+      ],
+      "angle_deg_ccw": 32.0
+    },
+    {
+      "col": 6,
+      "src_cell": 18,
+      "hand_xy_256": [
+        164,
+        96
+      ],
+      "hand_xy_320": [
+        196,
+        126
+      ],
+      "angle_deg_ccw": 34.0
+    },
+    {
+      "col": 7,
+      "src_cell": 19,
+      "hand_xy_256": [
+        164,
+        94
+      ],
+      "hand_xy_320": [
+        196,
+        124
+      ],
+      "angle_deg_ccw": 35.0
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+ "version": "3.47.0",
+ "pass": true,
+ "fails": [],
+ "measured": {
+  "frames": 22272,
+  "result": "clear",
+  "areas": {
+   "0": 1,
+   "1": 1349,
+   "2": 3010,
+   "3": 4838,
+   "4": 9212,
+   "5": 11742,
+   "6": 13762
+  },
+  "kinds": [
+   "automaton",
+   "boss",
+   "chainbrute",
+   "enforcer",
+   "guard",
+   "gunbot",
+   "heavybot",
+   "inmate",
+   "midboss",
+   "shanker"
+  ],
+  "maxEnemies": 5,
+  "blows": 357,
+  "sheets": {
+   "guard": 6,
+   "inmate": 6,
+   "enforcer": 6,
+   "shanker": 5,
+   "chainbrute": 5,
+   "midboss": 11,
+   "automaton": 8,
+   "gunbot": 7,
+   "heavybot": 5,
+   "boss": 21
+  },
+  "states": 87,
+  "fx": {
+   "scars": 6,
+   "fxRings": 386,
+   "pods": 2,
+   "bolts": 467
+  },
+  "attacksOnHero": 128
+ },
+ "shots": [
+  "area1",
+  "area2",
+  "area3",
+  "area4",
+  "area5",
+  "area6",
+  "area7",
+  "warden-phase2"
+ ]
+}

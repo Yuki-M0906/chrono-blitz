@@ -1,0 +1,14 @@
+{
+  "character": "mook-knife-f",
+  "ref_hero": "celine",
+  "primary_color": "orange",
+  "sources": {
+    "idle": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_knife_f_v3_1795261253420.jpg",
+    "attack6": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\scratch\\mook_knife_f_attack_clean.png",
+    "hurt7": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_knife_f_hurt7_4x2_1795307428691.jpg",
+    "throwA": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\scratch\\mook_knife_f_throw_a_clean.png",
+    "throwB": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\scratch\\mook_knife_f_throw_b_clean.png"
+  },
+  "notes": "Single-shot attack6 (anatomically tightened lunge sleeve on base 10 / motion 11 for consistent head scale + exact 110..125 reach), hurt7, throwA (removed extra third arm on cell 16), throwB (removed panel divider lines) + 4x-supersampled IK walk preserving reverse-grip combat knife blade.",
+  "post_processing_script": "scratch/build_mook_generic.py"
+}

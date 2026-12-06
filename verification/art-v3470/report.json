@@ -1,0 +1,64 @@
+{
+ "version": "3.47.0",
+ "pass": true,
+ "fails": [],
+ "measured": {
+  "sheets": 123,
+  "heights": {
+   "guard": 189,
+   "enforcer": 218,
+   "automaton": 194,
+   "gunbot": 194,
+   "heavybot": 223
+  },
+  "props": {
+   "1": "",
+   "2": "1,2",
+   "3": "0,2",
+   "4": "0,2",
+   "5": "",
+   "6": "2,3"
+  },
+  "reach": {
+   "guard": 115,
+   "enforcer": 124,
+   "inmate": 104,
+   "shanker": 115,
+   "chainbrute": 122,
+   "automaton": 95,
+   "gunbot": 115,
+   "heavybot": 122
+  },
+  "hold": {
+   "kagura": 34,
+   "volt": 34,
+   "freya": 34,
+   "titan": 44,
+   "ayame": 34,
+   "celine": 10
+  }
+ },
+ "shots": [
+  "enforcer",
+  "gunbot",
+  "heavybot",
+  "lineup",
+  "fx-slam",
+  "fx-hit",
+  "fx-plasma",
+  "area7-phase2",
+  "area1",
+  "area2",
+  "area3",
+  "area4",
+  "area5",
+  "area6",
+  "area7",
+  "hold-kagura",
+  "hold-volt",
+  "hold-freya",
+  "hold-titan",
+  "hold-ayame",
+  "hold-celine"
+ ]
+}

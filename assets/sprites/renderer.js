@@ -203,7 +203,10 @@ const FighterSprites = {
     }
     if (!sheet) return false; // The previous procedural renderer remains a decode-failure fallback.
     // Optional clothing palette supplied by the side-scrolling mode; shared source atlases stay intact.
-    if (!silhouette && fighter.streetPalette) sheet = fighter.streetPalette.get(this.suffixOf(frame)) || sheet;
+    // v3.35.0 A street enemy with a body of its own (palette.remap): cells it does not have are replaced first, and
+    // its silhouette comes from its own sheet too.
+    if (fighter.streetPalette && fighter.streetPalette.remap) frame = fighter.streetPalette.remap(frame);
+    if (fighter.streetPalette && (!silhouette || fighter.streetPalette.remap)) sheet = fighter.streetPalette.get(this.suffixOf(frame)) || sheet;
     const metroId = !silhouette && fighter.metroHue !== undefined ? id + this.suffixOf(frame) : null;
     // v3.20.1 [ANIM-211] The side-scrolling mode may ask for a per-cell correction (see BeltArt.heroNudge). Versus fighters never set it.
     const nudge = fighter.poseNudge ? fighter.poseNudge(id, this.suffixOf(frame), frame % 24, state) : null;

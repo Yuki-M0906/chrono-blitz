@@ -89,18 +89,48 @@ class Skyhook {
     if(actor.z===0){
       actor.vz=0;actor.vy=0;actor.pose('IDLE');actor.invuln=6;actor.cooldown=actor.alien?55:28;
       street.effects(actor.x,actor.y,'#e5bf85',actor.alien?27:8);
-      if(actor.alien){actor.arrivalTick=actor.animTick;street.shake=13;sound.playGrapple('impact');street.announce('VESPER MATRIARCH','#cbed7c');fighterVoice.play('vesper','intro',1,110);}
+      if(actor.alien){
+        actor.arrivalTick=actor.animTick;street.shake=15;sound.playGrapple('impact');
+        street.announce('VESPER MATRIARCH','#cbed7c');fighterVoice.play('vesper','intro',1,110);
+        street.triggerBossCutIn(4,'FINAL BOSS / SKYHOOK','VESPER MATRIARCH','高層リフトの酸蝕女王','#bdfa5f',82);
+        street.addBossCrater(actor.x, actor.y, 1.15);
+      }
       else sound.playHit('heavy');
     }
   }
   ai(street,actor){
     const hero=street.player,dx=hero.x-actor.x,dy=hero.y-actor.y;
-    if(!actor.enraged&&actor.hp>0&&actor.hp<850){
-      actor.enraged=true;street.announce('VESPER ENRAGED!','#d8ff64');sound.playCue('enraged');
+    if(!actor.enraged&&actor.hp>0&&actor.hp<actor.maxHp*0.55){
+      actor.enraged=true;
+      this.bossBanner=0;
+      street.triggerBossPhase2(actor);
     }
+    if(street.bossPhaseAnim>0)return;
     if(actor.arrivalTick!=null&&actor.animTick-actor.arrivalTick<39&&actor.state==='IDLE')return;
     if(actor.state==='ALIEN_READY'){
-      if(actor.f>=actor.windup){actor.pose('ALIEN_STRIKE');actor.contact=false;sound.playSwing(true);}
+      if(actor.plan==='laser'&&actor.f%3===0){
+        const ang=actor.f*0.7;
+        street.particles.push({x:actor.x+actor.facing*90+Math.cos(ang)*44,y:actor.y-135+Math.sin(ang)*32,vx:-Math.cos(ang)*3.5,vy:-Math.sin(ang)*2.5,color:'#bdfa5f',life:12,size:5});
+      }
+      if(actor.f>=actor.windup){
+        actor.pose('ALIEN_STRIKE');actor.contact=false;sound.playSwing(true);
+        if(actor.plan==='orbital'){
+          const count=actor.enraged?7:5;
+          street.spawnBossMeteorBarrage(4,count,hero.x,hero.y,'#bdfa5f',actor.enraged?52:44,true);
+          sound.playFlame('launch');street.shake=10;
+        }else if(actor.plan==='laser'){
+          street.bossBeams.push({x:actor.x+actor.facing*90,y:actor.y,dir:actor.facing,age:0,maxAge:42,color:'#98ff45',core:'#f4ffdb',damage:68,hit:false,label:'bioBeam'});
+          sound.playFlame('launch');street.shake=14;
+        }else if(actor.plan==='supercell'){
+          street.spawnBossLightningPillars(4,hero.x,'#bdfa5f',58);
+          for(let k=-1;k<=2;k++){
+            const dist=STREET.clamp(220+k*115,120,700),travel=34,launch=168;
+            const ty=STREET.clamp(hero.y+(k%2?42:-42),STREET.top+10,STREET.bottom-10);
+            this.acid.push({x:actor.x+actor.facing*99,y:actor.y,dir:actor.facing,age:0,travel,vx:actor.facing*(dist-99)/travel,dy:(ty-actor.y)/travel,z:launch,launch,hit:false});
+          }
+          sound.playFlame('launch');street.shake=16;
+        }
+      }
       return;
     }
     if(actor.state==='ALIEN_STRIKE'){
@@ -113,7 +143,7 @@ class Skyhook {
         sound.playFlame('launch');
       }
       if(actor.plan==='ram'&&frame>=5&&frame<=34){
-        actor.x=STREET.clamp(actor.x+dir*17,street.backWall+40,street.gate-40);
+        actor.x=STREET.clamp(actor.x+dir*(actor.enraged?20:17),street.backWall+40,street.gate-40);
         if(frame%4===0)street.effects(actor.x-dir*65,actor.y,'#ccaf94',3);
         const fwd=(hero.x-actor.x)*dir;
         if(!actor.contact&&Math.abs(hero.y-actor.y)<37&&fwd>=-45&&fwd<=118&&hero.z<85)
@@ -122,19 +152,25 @@ class Skyhook {
       if(actor.plan==='tail'&&frame>=9&&frame<=18&&!actor.contact&&Math.abs(dy)<49&&dx*dir>=-75&&dx*dir<269&&hero.z<82)
         actor.contact=street.hurt(hero,57,dir,true,'alienTail');
       if(actor.contact&&actor.f===frame&&!actor.impactPlayed){actor.impactPlayed=true;sound.playHit('heavy');street.shake=8;}
-      if(frame>=52){actor.pose('IDLE');actor.cooldown=actor.hp<850?30:49;}
+      if(frame>=52){actor.pose('IDLE');actor.cooldown=actor.enraged?28:46;}
       return;
     }
     if(!STREET.ready(actor))return;
     actor.facing=dx>=0?1:-1;
-    const plan=['acid','tail','ram'][this.turn%3],range=plan==='tail'?230:760;
-    if(actor.cooldown<=0&&Math.abs(dx)<=range&&Math.abs(dy)<(plan==='acid'?155:38)){
-      this.turn++;actor.plan=plan;actor.windup=plan==='ram'?42:plan==='acid'?35:28;
-      fighterVoice.play('vesper',plan,1,75);
+    const seq=actor.enraged?['supercell','laser','orbital','ram','tail','acid']:['acid','tail','ram','orbital','laser'];
+    const plan=seq[this.turn%seq.length],range=plan==='tail'?230:860;
+    if(actor.cooldown<=0&&Math.abs(dx)<=range&&Math.abs(dy)<(['acid','orbital','supercell'].includes(plan)?175:plan==='laser'?95:42)){
+      this.turn++;actor.plan=plan;
+      actor.windup=plan==='supercell'?52:plan==='laser'?48:plan==='orbital'?40:plan==='ram'?42:plan==='acid'?35:28;
+      fighterVoice.play('vesper',plan==='tail'||plan==='ram'?plan:'acid',1,75);
+      if(plan==='supercell'){
+        street.triggerBossSuper(4,'DESPERATION ART / 超必殺','APOCALYPSE SUPERCELL','終末生体嵐','#d8ff64');
+        sound.playCue('enraged');
+      }
       actor.aimDistance=Math.abs(dx);actor.aimY=hero.y;actor.impactPlayed=false;actor.pose('ALIEN_READY');return;
     }
-    actor.walkTo(STREET.clamp(actor.x+(Math.abs(dx)>110?Math.sign(dx)*actor.speed:0),street.backWall+40,street.gate-40),
-      STREET.clamp(actor.y+STREET.clamp(dy,-1.8,1.8),STREET.top,STREET.bottom));
+    actor.walkTo(STREET.clamp(actor.x+(Math.abs(dx)>110?Math.sign(dx)*actor.speed*(actor.enraged?1.18:1):0),street.backWall+40,street.gate-40),
+      STREET.clamp(actor.y+STREET.clamp(dy,-1.9,1.9),STREET.top,STREET.bottom));
   }
   projectiles(street){
     const hero=street.player;
@@ -188,6 +224,14 @@ class Skyhook {
           const dist=STREET.clamp(actor.aimDistance,120,700),tx=actor.x+actor.facing*dist,ty=STREET.clamp(actor.aimY,STREET.top+8,STREET.bottom-8);
           ctx.fillStyle='rgba(170,235,43,.20)';ctx.strokeStyle='rgba(205,250,82,.65)';ctx.lineWidth=2;
           ctx.beginPath();ctx.ellipse(tx,ty,96,42,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+        }else if(actor.plan==='laser'){
+          const x0=actor.facing===1?actor.x+70:actor.x-1120;
+          ctx.fillStyle='rgba(155,255,65,'+(0.16+0.12*Math.sin(actor.f*0.4))+')';
+          ctx.strokeStyle='#d8ff70';ctx.lineWidth=2.5;
+          ctx.fillRect(x0,actor.y-46,1050,92);ctx.strokeRect(x0,actor.y-46,1050,92);
+        }else if(actor.plan==='orbital'||actor.plan==='supercell'){
+          ctx.fillStyle='rgba(165,255,65,.16)';ctx.strokeStyle='#d8ff70';ctx.lineWidth=2;
+          ctx.beginPath();ctx.ellipse(actor.x,actor.y,120,38,0,0,Math.PI*2);ctx.fill();ctx.stroke();
         }else if(actor.plan==='tail'){
           const x0=actor.facing===1?actor.x-75:actor.x-269;
           ctx.fillStyle='rgba(250,137,48,.22)';ctx.fillRect(x0,actor.y-49,344,98);
@@ -195,7 +239,7 @@ class Skyhook {
           const range=628;
           ctx.fillStyle='rgba(250,137,48,.22)';ctx.fillRect(actor.facing===1?actor.x-45:actor.x-range+45,actor.y-37,range,74);
         }
-        STREET.text(ctx,{ram:'BRACE  /  CHARGE',tail:'TAIL SWEEP',acid:'ACID SALVO'}[actor.plan],actor.x,Math.max(218,actor.y-309),15,'#fff39f','center','900');
+        STREET.text(ctx,{ram:'BRACE  /  CHARGE',tail:'TAIL SWEEP',acid:'ACID SALVO',orbital:'ORBITAL BIO-STORM',laser:'HYPER BIO-BEAM',supercell:'APOCALYPSE SUPERCELL'}[actor.plan]||'ATTACK',actor.x,Math.max(218,actor.y-309),15,'#fff39f','center','900');
       }
     }
     for(const blob of this.acid)if(blob.age>blob.travel)this.drawAcidBlob(ctx,blob);
@@ -214,7 +258,25 @@ class Skyhook {
     [127,'skyline',831,416,685,682,.58],
     [153,'summit',950,304,-160,1570,.29]
   ];
-  static drawLandmarks(ctx,height){
+  // v3.38.1 [PERF-298] Storm-coloured copies of the landmark sheets for the boss's second phase. v3.37.0 ran a
+  // canvas filter (hue-rotate, saturate, brightness) over every landmark on every frame, which made the frame
+  // five times as slow. The copies are filtered once, when the second phase begins, and dropped with the next game.
+  static stormFilter='hue-rotate(92deg) saturate(1.45) brightness(0.62)';
+  static stormArt=null;
+  static stormImages(){
+    if(this.stormArt)return this.stormArt;
+    const map=new Map();
+    for(const [id,image] of BeltArt.images){
+      if(!id.startsWith('ascent-')&&id!=='hoist-metal'&&id!=='skyhook-towers')continue;
+      const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;if(!w||!h)continue;
+      const copy=document.createElement('canvas');copy.width=w;copy.height=h;
+      const g=copy.getContext('2d');g.filter=this.stormFilter;g.drawImage(image,0,0);g.filter='none';
+      map.set(id,copy);
+    }
+    return this.stormArt=map;
+  }
+  static drawLandmarks(ctx,height,images=BeltArt.images){
+    const BeltArt={images}; // the sheets are looked up in the given set (plain or storm-coloured)
     for(const [meters,art,sy,sh,left,width,speed] of this.landmarks){
       const y=210+(height-40*meters)*speed,dh=width*sh/1254,top=y-dh*.5;
       if(top>=438||top+dh < -180)continue;
@@ -308,12 +370,63 @@ class Skyhook {
           band(y,Math.min(4,edge-y,438-y),STREET.clamp((edge-y-2)/64,0,1));
         ctx.restore();
       }
+      // v3.37.0 Phase-2 Bio-Storm Supercell sky transformation + live forked emerald lightning & emergency lift alarm!
+      const p2=street.bossPhaseBlend||0;
+      const p2Sky=BeltArt.images.get('v3370-bg-p2-4');
+      if(p2Sky&&p2>0.01){
+        ctx.save();ctx.globalAlpha=Math.min(1,p2);
+        const p2Top=Math.min(0,horizon-imageHeight*.394);
+        ctx.drawImage(p2Sky,(W-width)*.61,p2Top,width,Math.max(440-p2Top,imageHeight));
+        ctx.restore();
+      }
       if(towers){
         const facadeWidth=W*1.20,facadeHeight=facadeWidth*towers.height/towers.width;
         const facadeTop=458-facadeHeight+height*.37;
         if(facadeTop<438)ctx.drawImage(towers,(W-facadeWidth)/2,facadeTop,facadeWidth,facadeHeight);
       }
-      Skyhook.drawLandmarks(ctx,height);
+      // v3.38.1 [PERF-298] plain landmarks, then the storm-coloured copies faded in over them; no per-frame filter.
+      if(p2<=0.05&&Skyhook.stormArt&&street.bossPhase<2)Skyhook.stormArt=null;
+      if(p2<1)Skyhook.drawLandmarks(ctx,height);
+      if(p2>0.05){
+        ctx.save();ctx.globalAlpha=Math.min(1,p2);
+        Skyhook.drawLandmarks(ctx,height,Skyhook.stormImages());
+        ctx.restore();
+      }
+      if(p2>0.05){
+        const t=street.tick;
+        ctx.save();
+        // Storm atmosphere tint over upper sky & clouds so sunset turns into apocalyptic emerald bio-storm!
+        const storm=ctx.createLinearGradient(0,0,0,438);
+        storm.addColorStop(0,'rgba(12,48,36,'+(0.42*p2)+')');
+        storm.addColorStop(0.55,'rgba(18,32,58,'+(0.28*p2)+')');
+        storm.addColorStop(1,'rgba(10,16,32,'+(0.12*p2)+')');
+        ctx.fillStyle=storm;ctx.fillRect(0,0,W,438);
+        ctx.globalCompositeOperation='lighter';
+        // Flashing forked emerald-white supercell lightning bolts!
+        const bp=t%72;
+        if(bp<10){
+          const a=(1-bp/10)*p2;
+          ctx.fillStyle='rgba(120,255,90,'+(0.24*a)+')';ctx.fillRect(0,0,W,438);
+          for(let b=0;b<2;b++){
+            const bx=220+((Math.floor(t/72)*317+b*480)%840);
+            ctx.strokeStyle='rgba(140,255,80,'+(0.88*a)+')';ctx.lineWidth=8;
+            ctx.beginPath();ctx.moveTo(bx,0);
+            for(let k=1;k<=7;k++)ctx.lineTo(bx+Math.sin(k*5.1+t+b)*36,k*62);
+            ctx.stroke();
+            ctx.strokeStyle='rgba(245,255,230,'+a+')';ctx.lineWidth=2.8;ctx.stroke();
+          }
+        }
+        // Floating glowing emerald bio-spores & pulsing crimson emergency hoist alarm wash
+        for(let n=0;n<44;n++){
+          const sx=((n*191+Math.sin(t*.04+n)*42+t*1.2)%W+W)%W;
+          const sy=((n*97+t*(1.4+(n%3)*.5))%438);
+          ctx.fillStyle='rgba(175,255,85,'+(0.62*p2)+')';
+          ctx.beginPath();ctx.arc(sx,sy,2+(n%3),0,Math.PI*2);ctx.fill();
+        }
+        const alarm=Math.max(0,Math.sin(t*.18))*0.22*p2;
+        ctx.fillStyle='rgba(255,40,35,'+alarm+')';ctx.fillRect(0,0,W,438);
+        ctx.restore();
+      }
       ctx.restore();
     }else if(painted){
       const offset=Math.max(0,48-height*.014);

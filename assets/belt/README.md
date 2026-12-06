@@ -1,4 +1,68 @@
-# NEON UPRISING — Stage 1〜5 ＋ Bonus / v3.34.0
+# NEON UPRISING — Stage 1〜6 ＋ Bonus / v3.47.0
+
+## v3.43.0 ステージ6の背景
+
+7エリアの幅は各2480 px。背景8枚は `art/prison-v3430/` にあり、左右96 pxの塗り足しを含む2672×641 pxのJPEG。隔壁中央で絵をつなぎ、床の奥端は y=440。第2形態は同じ指令室の破損差分を重ねる。
+
+## v3.40.0〜v3.42.0 ボーナスの作り直し、ステージ 6、監査に基づく修正、追加原画
+
+詳細は `ai_studio_code.html` 冒頭の [BONUS-307]〜[DOC-335]。
+
+- ステージ 6 は `stageIndex 5`。敵は `PRISON_ENEMIES`、エリアは `PRISON_AREAS`（現行は7エリア × 2480 px）。基本の人物原画は `assets/belt/art/prison-v3410/`。
+- v3.44.0: 倒れシートの縮尺の補正は `BeltArt.prisonDownScale`、倒れた体の下げ幅は `BeltArt.prisonLieDrop`、カットインの切り出し位置は `BeltArt.prisonCutInFocus`。炎上中も監獄の敵は自分の絵のまま（`drawBurn` は監獄の敵では何もしない）。`attack` を持たない `ATK_H`（ロボットの射撃）は `enemyAI` が 34 フレームで終える。`street.prisonTracers` は見た目だけの曳光で当たらない（[STAGE6-340]〜[BOSS-345]）。
+- v3.47.0: `prison-v3470/` の 43 枚を追加（`design-*.png` 3 枚は使わない）。enforcer・gunbot・heavybot は `BeltArt.prisonOwnBody` に入り、どのシートも体の名前で探す（`melee-gunbot`、`shoot-gunbot`、`wreck-heavybot` など。無ければ看守／ロボットの絵に戻る）。効果は `fx-slam`（`shockwaves` の `fx: true` と `addPrisonSlam()`）、`fx-plasma`、`fx-hit`（`drawHitSpark()`）でステージ 6 だけ。手前の絵は `BeltArt.drawPrisonFore()`、小物は `BeltArt.prisonAmbient`（区画ごとの位置）。敵のリーチは `STREET.prisonReach`、掴みの位置は `STREET.prisonGrabHero`。パックは `prison-variants` と `prison-scenery` を追加。
+- v3.46.0: `prison-v3450/` の 4 枚と `prison-v3460/` の 37 枚を追加（焦げた倒れ 8 枚は `prison-v3460/` に差し替え）。シート名は `fire-`/`melee-`/`down-`/`idle-`/`defeat-`/`hit-`/`getup-`/`aim-`/`summon-warden-p2`、`aim-warden`、`summon-warden`、`enrage-warden`、`attack-*`（5 コマ）、`hit-*`（4 コマ）、`getup-*`（4 コマ）。どれも無ければ前の版の絵に戻る。第 2 形態用のシートは `prisonCell()` の `sk(name)` が選ぶ。双子の攻撃コマは `BeltArt.prisonTwinCell`、掴まれコマの描く位置は `BeltArt.prisonGrabBack`、被弾コマの交互は `actor.hitVariant`（`hurt()` が反転）、形態移行は状態 `ENRAGE`（36 フレーム、無敵）。新しいパック `prison-moves`。
+- v3.45.0: `prison-v3440/` の 33 枚を追加。シート名は `shoot-robot`、`fire-warden`、`burn-*`、`wreck-robot`、`defeat-warden`、`warden-p2`、`walk-warden-p2`、`idle-*`、`fx-gatling`、`fx-droppod`（manifest の ID は `prison-sheet-` を前に付ける）。どれも無ければ前の版の絵に戻る。第 2 形態の判定は `BeltArt.prisonP2`、待機の息づかいは `BeltArt.prisonBreathes`。残骸と撃破のコマ送りは `actor.wreckSeq` / `actor.defeatSeq`（`kill()` が立てる）。`street.prisonImpacts`、`prisonCasings`、`prisonPods` は見た目だけ（[STAGE6-348]〜[STAGE6-357]）。
+- 人物は `BeltArt.prisonCell(actor)` が状態からシートとコマを決め、`drawPrisonSheet()` が描く（384 × 384、床 y = 358）。基本 6 コマは `prison-v3410/sheet-*.png`、倒れ 3 コマ `down-*`、格闘 3 コマ `melee-*`、歩行 6 コマ `walk-*`、SHANKER / CHAINBRUTE の専用シートは `prison-v3411/`（[STAGE6-331]〜[STAGE6-333]）。歩幅は `BeltArt.prisonStride`、所長の叩きつけの拡大率は `BeltArt.prisonMeleeScale`。新しいシートが無いと v3.41.1 の代用に戻る。
+- 色違い（HEAVYBOT・GUNBOT）は `BeltArt.prisonVariant()` がシートごとに 1 回だけ作る。毎フレームの `hue-rotate` は使わない。
+- 弾・予告線・薬莢の位置は `STREET.prisonMuzzle`。絵の銃口を変えたら、ここも合わせる。
+- 小道具は `STREET.prisonProps`、双子の技名は `STREET.prisonTwinCalls`。大波はステージ 6 だけ `drawPrisonShockwave()` で描く（判定は海の波と同じ）。
+- エリアに入ると `areaPan` までカメラが自動で進み、着いてから敵が出る（ステージ 6 だけ）。
+- 物語: 締めの文 `STREET.epilogue` はステージ 6 のクリアで出る。ステージ 5 のクリアは `STREET.interlude`。
+- ボーナス（`assets/belt/breaker-yard.js`）: 車の体力 2160。CRITICAL は弱点に合う攻撃だけ（▲ はジャンプ攻撃、◆ は地上のダッシュ攻撃か必殺技）。SS は CRITICAL 12 回以上、S は 5 回以上。結末は Enter / Space でいつでも、J / Z は持ち主の叫びの後で飛ばせる。
+- 検査は 47 本: `tools/verify-*.cjs` 44 本と `tools/verify-*.mjs` 3 本。ステージ 6 の通しは `tools/verify-stage6-run-v3470.cjs`。
+
+## v3.39.0〜v3.39.1 効果音と声の作り直し、検査の整合
+
+詳細は `ai_studio_code.html` 冒頭の [VOICE-301]〜[DOC-306]。
+
+- 投げの掛け声: `updateGrab()` が振り切りの 8 フレーム前（`g.t === g.duration - 8`）に `throw_release` を 1 回鳴らす（`g.releaseSpoken`）。
+- 雑魚の悲鳴: 7 本とも 0.76〜1.36 秒。`assets/voices/engine.js` の `cryRules.level` は 0.94（同時 3 声まで）。
+- 効果音: `assets/audio/engine.js`。残響（`seReverb` / `seWet`）は `seGain` の後ろにあり、効果音の音量とミュートに従う。
+- `assets/voices/engine.js` を変えたら、`assets/characters/v33/baseline-hashes.json` と `verification/v27-source-hashes.json` の SHA-256 も更新する（`verify-anime` / `verify-dash` が見る）。
+- 検査は 38 本: `tools/verify-*.cjs` 37 本と `tools/verify-audio-v3390.mjs`（Playwright 不要）。
+
+## v3.37.0〜v3.38.1 ボスの第 2 形態と超必殺、地下鉄の演出強化、監査の修正
+
+詳細は `ai_studio_code.html` 冒頭の [BOSS-289]〜[DOC-300]。
+
+- 絵: `art/boss-v3370/`（第 2 形態の背景 5 枚、効果 6 コマ、カットイン 5 帯）、`art/metro-v3380/`（車両 2 行、掲示板など 4 コマ、カットイン 3 帯）。パック `boss-climax` を追加して 24 個、街の絵は 133 枚。
+- 第 2 形態: 体力 55 % 未満で `triggerBossPhase2()`。48 フレーム止まり、背景が `bossPhaseBlend` で切り替わる。
+- 新攻撃: `bossHazards`（meteor / geyser / lightning / crescent / tsunami / quake）と `bossBeams`。処理は `updateBossClimax()`、描画は `drawBossClimaxFloor()` / `drawBossClimaxForeground()`。
+- 技の順番は固定。届かない技は `nextBossPlan()` が飛ばす（`bossPlanReaches()`、`STREET.bossPlanReach`）。
+- 超必殺のカットインは `triggerBossSuper()`。出ている間（`STREET.bossSuperFreeze` = 36 フレーム）は戦闘が止まる。
+- ステージ 5 第 2 形態の遠景は `Skyhook.stormImages()` が 1 回だけ色を変えて作る。毎フレームの canvas フィルターは使わない（v3.37.0 は 5 倍重かった）。
+- 穴: ステージ 3 では出さない。ステージ 5 は `BeltArt.acidCrater()`（緑）。
+- 検査: `tools/verify-climax-v3380.cjs`（124 項目）。全体で 37 本。
+
+## v3.36.0 武器を持った走り 8 コマ、武器攻撃の絵の修復、アイテムの拾い方
+
+詳細は `ai_studio_code.html` 冒頭の [ART-285]〜[TEST-288]。
+
+- 武器走り: `assets/belt/art/v3360/holdrun-<名前>.png`（8 列 × 5 行、320 px。列 = 素手の走りコマ 12〜19）。`BeltArt.weaponRunSheets`、描画は `drawArmedCell`（武器歩行と共通）。
+- 武器攻撃: 原画 `v3280/wp-<名前>.png` は枠からはみ出た分が隣のコマに入っている。`BeltArt.prepareWeaponSheet()` が読み込み時に戻し、1 コマ 448 × 384 px のシートを作る（`weaponCellW`、動かした一覧は `weaponRepairs`）。原画は変更しない。
+- アイテム: 武器以外は触れて拾う（`autoCollect`）、武器は上で攻撃ボタン（`pickup('weapon')`、前方に敵がいれば攻撃が優先 = `enemyInReach`）。
+- 原画の依頼書: `assets/belt/art/ARMED-RUN-ART-BRIEF.md`。
+
+## v3.35.0 ゲームパッド・タッチ操作、武器歩行 8 コマ、雑魚の専用の体（5 体）
+
+詳細は `ai_studio_code.html` 冒頭の [INPUT-280]〜[TEST-284]。
+
+- 入力: `Controllers`（HTML の直書き部）がゲームパッドとタッチを keydown / keyup に変換する。エンジン側は変更なし。
+- 武器歩行: `assets/belt/art/v3350/holdwalk-<名前>.png`（8 列 × 5 行、320 px）。6 人ぶんあり。`BeltArt.weaponWalkSheets` に無い主人公は従来の 3 コマに戻る。
+- 雑魚の体: `assets/sprites/mooks-v3350/<体>*.png`（主人公と同じ 6 × 4 形式、一部のコマだけ）。`STREET.enemies[kind].mook` で指定、`mookHue` で主色だけ変える（`StreetPalettes.mook`）。5 体ぶんあり（punk-m / punk-f / knife-m / knife-f / brute-m）。絵が無いときは従来の主人公の色違いに戻る。
+- 原画の依頼書: `assets/belt/art/ARMED-WALK-ART-BRIEF.md`、`assets/sprites/STREET-ENEMY-ART-BRIEF.md`。
+- パックは 23 個（`belt-v3350`、`street-mooks` を追加）。v3.37.0 で `boss-climax` が加わり 24 個。
 
 ## v3.34.0 管理まわり
 

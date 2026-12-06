@@ -1,0 +1,14 @@
+{
+  "character": "mook-knife-m",
+  "ref_hero": "kagura",
+  "primary_color": "teal",
+  "sources": {
+    "idle": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_knife_m_v3_1795261232538.jpg",
+    "attack6": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_knife_m_attack_sheet_1795307203794.jpg",
+    "hurt7": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\scratch\\mook_knife_m_hurt7_clean.png",
+    "throwA": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_knife_m_throw_a_3x2_1795307210712.jpg",
+    "throwB": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_knife_m_throw_b_3x2_1795307213673.jpg"
+  },
+  "notes": "Single-shot attack6, hurt7 (cleaned 2 extra left-hand knives), throwA, throwB (unclipped supine cell 21 from unarmed hurt7[3]) + 4x-supersampled IK walk preserving outstretched left hand. Primary teal is 45.73% due to full hooded long-sleeve parka (0% bleed into skin/mask/pants/shoes/knife).",
+  "post_processing_script": "scratch/build_mook_generic.py"
+}

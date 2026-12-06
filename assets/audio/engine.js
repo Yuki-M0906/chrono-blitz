@@ -464,24 +464,32 @@ class SoundEngine {
     this.master.connect(context.destination);
     this.bgmGain = context.createGain();
     this.seGain = context.createGain();
-    // v3.26.0 Heavy SE Bus Shaping: deep sub/chest warmth + tamed brittle highs (BGM bus untouched)
+    // v3.39.0 Heavy / Sharp / Resonant SE Bus Shaping: deep sub authority + razor 3.45kHz transient bite + stereo impact hall (BGM bus untouched)
     this.seBodyEQ = context.createBiquadFilter();
     this.seBodyEQ.type = 'lowshelf';
-    this.seBodyEQ.frequency.value = 108;
-    this.seBodyEQ.gain.value = 3.2;
+    this.seBodyEQ.frequency.value = 102;
+    this.seBodyEQ.gain.value = 4.0;
     this.seWarmEQ = context.createBiquadFilter();
     this.seWarmEQ.type = 'peaking';
-    this.seWarmEQ.frequency.value = 210;
-    this.seWarmEQ.Q.value = 0.85;
-    this.seWarmEQ.gain.value = 1.8;
+    this.seWarmEQ.frequency.value = 3450;
+    this.seWarmEQ.Q.value = 0.88;
+    this.seWarmEQ.gain.value = 2.8;
     this.seAirEQ = context.createBiquadFilter();
     this.seAirEQ.type = 'highshelf';
-    this.seAirEQ.frequency.value = 5000;
-    this.seAirEQ.gain.value = -2.8;
+    this.seAirEQ.frequency.value = 8200;
+    this.seAirEQ.gain.value = -1.2;
     this.seGain.connect(this.seBodyEQ);
     this.seBodyEQ.connect(this.seWarmEQ);
     this.seWarmEQ.connect(this.seAirEQ);
     this.seAirEQ.connect(this.comp);
+    // Dedicated tight stereo Impact Resonator (early street/arena slapback + dark resonant tail) so every hit rings!
+    this.seReverb = context.createConvolver();
+    this.seReverb.buffer = this.seImpulse();
+    this.seWet = context.createGain();
+    this.seWet.gain.value = this.muted || this.seVol <= 0 ? 0 : 0.24;
+    this.seAirEQ.connect(this.seReverb);
+    this.seReverb.connect(this.seWet);
+    this.seWet.connect(this.comp);
     this.musicEQ = context.createBiquadFilter();
     this.musicEQ.type = 'peaking';
     this.musicEQ.frequency.value = 2400;
@@ -563,6 +571,36 @@ class SoundEngine {
     }
     return b;
   }
+  seImpulse() {
+    // v3.39.0 0.62s Tight Stereo Street/Arena Impact Resonator: crisp asymmetric slapback + dark resonant body tail!
+    const rate = this.ctx.sampleRate,
+      n = Math.floor(rate * 0.62),
+      b = this.ctx.createBuffer(2, n, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch);
+      let s = (0x7f4a7c15 + ch * 0x2c9277b5) >>> 0;
+      let lp = 0, hp = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / rate;
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        const nVal = s / 2147483648 - 1;
+        const env = (1 - Math.exp(-t * 140)) * (0.68 * Math.exp(-t * 6.8) + 0.32 * Math.exp(-t * 3.4));
+        const raw = nVal * env * 0.16;
+        const coeff = Math.max(0.08, 0.42 - 0.30 * (i / n));
+        lp += (raw - lp) * coeff;
+        hp += (lp - hp) * 0.012;
+        d[i] = i < rate * 0.010 ? 0 : lp - hp;
+      }
+      const taps = ch === 0
+        ? [[0.011, 0.30], [0.023, 0.22], [0.039, 0.16], [0.061, 0.10]]
+        : [[0.015, 0.28], [0.028, 0.21], [0.046, 0.15], [0.071, 0.09]];
+      for (const [time, level] of taps) {
+        const idx = Math.floor(time * rate);
+        if (idx < n) d[idx] += level;
+      }
+    }
+    return b;
+  }
   makeBuffer(context, rate, seconds, fn) {
     const length = Math.max(1, Math.ceil(rate * seconds));
     const buffer = context.createBuffer(1, length, rate);
@@ -579,6 +617,34 @@ class SoundEngine {
     if (peak > 0.94) {
       const scale = 0.91 / peak;
       for (let i = 0; i < length; i++) data[i] *= scale;
+    }
+    return buffer;
+  }
+  // v3.39.0 Bake warm, dark street/arena slapback resonance directly into SFX buffers ("響く" punch without mud!).
+  resonateBuffer(buffer, taps, damp = 0.52) {
+    const rate = buffer.sampleRate,
+      data = buffer.getChannelData(0),
+      n = data.length;
+    const dry = new Float32Array(data);
+    for (const [sec, gain] of taps) {
+      const delay = Math.floor(sec * rate);
+      if (delay <= 0 || delay >= n) continue;
+      let lp = 0;
+      for (let i = delay; i < n; i++) {
+        lp += (dry[i - delay] - lp) * damp;
+        data[i] += lp * gain;
+      }
+    }
+    let peak = 0;
+    const fadeOut = Math.min(240, n >> 2);
+    for (let i = 0; i < n; i++) {
+      if (i > n - fadeOut) data[i] *= (n - i) / fadeOut;
+      const a = Math.abs(data[i]);
+      if (a > peak) peak = a;
+    }
+    if (peak > 0.93) {
+      const sc = 0.91 / peak;
+      for (let i = 0; i < n; i++) data[i] *= sc;
     }
     return buffer;
   }
@@ -1312,76 +1378,83 @@ class SoundEngine {
     });
   }
   synthImpact(context, rate, kind, variant = 0) {
+    // v3.39.0 Complete "Heavy / Sharp / Resonant" (重く・鋭く・響く) arcade impact overhaul!
     const dt = 1 / rate;
     const vScale = 1 + variant * 0.055;
     if (kind === 'punch') {
-      // Heavyweight leather-glove / meaty chest slam (78-115 Hz fundamental, cleanly above 41 Hz sub layer)
+      // Heavy, razor-sharp, resonant fist/kick impact (84-245 Hz meaty core cleanly above 40 Hz impactBody + crisp 3.8kHz whip-crack!)
       let pCrack = 0,
+        pWhip = 0,
         pKnuckle = 0,
         pBody = 0,
         lp = 0,
         hp = 0;
-      return this.makeBuffer(context, rate, 0.34, (t, i) => {
-        // Stage 1: Dark punchy impact transient (2100 -> 195 Hz, zero plastic fizz)
-        const fCrack = (1900 * Math.exp(-t * 210) + 195) * vScale;
+      const buf = this.makeBuffer(context, rate, 0.44, (t, i) => {
+        // 1. SHARP: Ultra-fast supersonic knuckle/leather whip-crack (4400 -> 280 Hz + 3.6kHz metallic snap)
+        const fCrack = (4200 * Math.exp(-t * 260) + 260) * vScale;
+        const fWhip = (3650 * Math.exp(-t * 145) + 920) * vScale;
         pCrack += Math.PI * 2 * fCrack * dt;
-        const crack = Math.sin(pCrack + Math.sin(pCrack * 1.9) * 0.9) * Math.exp(-t * 88) * 0.62;
+        pWhip += Math.PI * 2 * fWhip * dt;
+        const crack =
+          Math.sin(pCrack + Math.sin(pCrack * 2.1) * 1.25) * Math.exp(-t * 115) * 0.96 +
+          Math.sin(pWhip) * Math.exp(-t * 170) * 0.56;
 
-        // Stage 2: Thick knuckle & muscle thump (640 -> 148 Hz with warm saturation)
-        const fKnuckle = (148 + 490 * Math.exp(-t * 62)) * vScale;
+        // 2. MID CRUNCH: Bone-knuckle snap & muscular slap (680 -> 168 Hz)
+        const fKnuckle = (168 + 520 * Math.exp(-t * 68)) * vScale;
         pKnuckle += Math.PI * 2 * fKnuckle * dt;
-        const smack = Math.sin(pKnuckle + Math.sin(pKnuckle * 1.5) * 0.65) * Math.exp(-t * 21) * 0.92;
+        const smack = Math.sin(pKnuckle + Math.sin(pKnuckle * 1.65) * 0.85) * Math.exp(-t * 22) * 1.02;
 
-        // Stage 3: Deep chest-cavity thud (215 -> 78 Hz, sustained meaty decay)
-        const fBody = (78 + 137 * Math.exp(-t * 32)) * vScale;
+        // 3. HEAVY: Thick chest-cavity punch body (240 -> 84 Hz, cleanly above 40 Hz sub layer)
+        const fBody = (84 + 156 * Math.exp(-t * 34)) * vScale;
         pBody += Math.PI * 2 * fBody * dt;
-        const chest = (Math.sin(pBody) + 0.36 * Math.sin(pBody * 2.01)) * Math.exp(-t * 10.5) * 1.24;
+        const chest = (Math.sin(pBody) + 0.42 * Math.sin(pBody * 2.01)) * Math.exp(-t * 9.8) * 1.32;
 
-        // Stage 4: Warm band-limited impact grit (no piercing 4kHz hiss)
+        // 4. Crisp high-presence contact slap noise (wide transient bite + short snap tail)
         const raw = this.noise(i, 41 + variant * 9);
-        lp += (raw - lp) * 0.34;
-        hp += (lp - hp) * 0.06;
-        const snapEnv = Math.exp(-t * 68) * 0.95 + (t > 0.008 ? Math.exp(-(t - 0.008) * 28) * 0.48 : 0);
+        lp += (raw - lp) * 0.62;
+        hp += (lp - hp) * 0.14;
+        const snapEnv = Math.exp(-t * 88) * 1.25 + (t > 0.007 ? Math.exp(-(t - 0.007) * 32) * 0.52 : 0);
         const grit = (lp - hp) * snapEnv;
 
-        return Math.tanh((chest * 1.32 + smack * 1.05 + crack * 0.72 + grit * 0.85) * 1.88) * 0.94;
+        return Math.tanh((chest * 1.32 + smack * 1.06 + crack * 0.96 + grit * 0.96) * 1.98) * 0.94;
       });
+      return this.resonateBuffer(buf, [[0.030, 0.24], [0.068, 0.14], [0.118, 0.07]], 0.44);
     }
     if (kind === 'heavy') {
-      // Bone-crushing arcade heavy blow (62 Hz gut punch + dark double-stage crunch, cleanly above 32 Hz quake layer)
+      // Thunderous bone-crushing heavy blow: dual-stage razor crack + cannonball gut-slam (74 Hz, above 31 Hz impactCrush) + echoing arena boom!
       let pSub = 0,
         pCrunch = 0,
         pCrack = 0,
         pBite = 0,
         ic1 = 0,
         ic2 = 0;
-      return this.makeBuffer(context, rate, 0.60, (t, i) => {
-        // Stage 1: Heavy thunderous attack crack (2800 -> 190 Hz, dual hit-stop slam)
-        const fCrack = (2600 * Math.exp(-t * 185) + 190) * vScale;
+      const buf = this.makeBuffer(context, rate, 0.72, (t, i) => {
+        // 1. SHARP: Dual-hitstop razor bone-snap & air-splitting shock (4800 -> 240 Hz at 0ms & 11ms!)
+        const fCrack = (4600 * Math.exp(-t * 215) + 240) * vScale;
         pCrack += Math.PI * 2 * fCrack * dt;
         const crack =
-          Math.sin(pCrack + Math.sin(pCrack * 1.8) * 1.1) *
-          (Math.exp(-t * 78) * 0.76 + (t > 0.012 ? Math.exp(-(t - 0.012) * 58) * 0.58 : 0));
+          Math.sin(pCrack + Math.sin(pCrack * 1.95) * 1.35) *
+          (Math.exp(-t * 92) * 1.05 + (t > 0.011 ? Math.exp(-(t - 0.011) * 64) * 0.78 : 0));
 
-        // Stage 2: Deep bone-crunch & jaw-rattling low-mid growl (420 -> 96 Hz)
-        const fCrunch = (96 + 324 * Math.exp(-t * 34)) * vScale;
-        const fBite = (210 + 620 * Math.exp(-t * 52)) * vScale;
+        // 2. BONE CRUNCH: Ferocious jaw-rattling mid-low growl (480 -> 104 Hz)
+        const fCrunch = (104 + 376 * Math.exp(-t * 36)) * vScale;
+        const fBite = (240 + 820 * Math.exp(-t * 58)) * vScale;
         pCrunch += Math.PI * 2 * fCrunch * dt;
         pBite += Math.PI * 2 * fBite * dt;
         const crunch =
-          Math.sin(pCrunch + Math.sin(pBite * 1.6) * 1.55) * Math.exp(-t * 9.5) * 1.04 +
-          Math.sin(pBite + Math.sin(pCrunch * 2.1) * 1.15) * Math.exp(-t * 20) * 0.58;
+          Math.sin(pCrunch + Math.sin(pBite * 1.7) * 1.65) * Math.exp(-t * 9.0) * 1.12 +
+          Math.sin(pBite + Math.sin(pCrunch * 2.15) * 1.25) * Math.exp(-t * 19) * 0.72;
 
-        // Stage 3: Massive gut-slam bass (245 -> 74 Hz, cleanly above 32 Hz quake layer)
-        const fSub = (74 + 175 * Math.exp(-t * 26)) * vScale;
+        // 3. HEAVY: Cannonball gut-slam bass (265 -> 74 Hz, cleanly above 31 Hz impactCrush)
+        const fSub = (74 + 191 * Math.exp(-t * 26)) * vScale;
         pSub += Math.PI * 2 * fSub * dt;
-        const sub = (Math.sin(pSub) + 0.42 * Math.sin(pSub * 2.02) * Math.exp(-t * 12)) * Math.exp(-t * 6.8) * 1.32;
+        const sub = (Math.sin(pSub) + 0.48 * Math.sin(pSub * 2.02) * Math.exp(-t * 11)) * Math.exp(-t * 6.2) * 1.38;
 
-        // Stage 4: Dark explosive shockwave noise (2600 -> 300 Hz SVF)
+        // 4. Cutting shockwave blast noise (4400 -> 340 Hz resonant SVF)
         const raw = this.noise(i, 59 + variant * 13);
-        const cutoff = Math.max(300, Math.min(rate * 0.42, 2600 * Math.exp(-t * 18) + 320));
+        const cutoff = Math.max(340, Math.min(rate * 0.44, 4200 * Math.exp(-t * 20) + 360));
         const g = Math.tan((Math.PI * cutoff) / rate);
-        const k = 0.54;
+        const k = 0.46;
         const a1 = 1 / (1 + g * (g + k));
         const a2 = g * a1;
         const a3 = g * a2;
@@ -1391,32 +1464,33 @@ class SoundEngine {
         ic1 = 2 * v1 - ic1;
         ic2 = 2 * v2 - ic2;
 
-        const shockEnv = Math.exp(-t * 30) * 1.05 + (t > 0.015 ? Math.exp(-(t - 0.015) * 15) * 0.85 : 0);
-        const shock = (v1 * 0.95 + v2 * 0.72) * shockEnv;
+        const shockEnv = Math.exp(-t * 34) * 1.22 + (t > 0.014 ? Math.exp(-(t - 0.014) * 14) * 0.92 : 0);
+        const shock = (v1 * 1.08 + v2 * 0.72) * shockEnv;
 
-        return Math.tanh((sub * 1.38 + crunch * 1.12 + shock * 0.92 + crack * 0.76) * 2.05) * 0.95;
+        return Math.tanh((sub * 1.38 + crunch * 1.18 + shock * 1.02 + crack * 1.05) * 2.12) * 0.95;
       });
+      return this.resonateBuffer(buf, [[0.036, 0.28], [0.082, 0.18], [0.138, 0.10]], 0.42);
     }
     if (kind === 'slash') {
-      // Heavy blade cleave: deep air-splitting body + dark forged steel ring
+      // Razor-keen katana/blade cleave: piercing 6kHz steel SHING! + deep air-cleaving body + ringing blade resonance!
       let pBody = 0,
         pEdge = 0,
         ic1 = 0,
         ic2 = 0;
-      const bladeModes = [1180, 1740, 2480, 3420, 4560, 5680].map((f) => f * vScale);
-      return this.makeBuffer(context, rate, 0.44, (t, i) => {
-        const fEdge = (3800 * Math.exp(-t * 78) + 880) * vScale;
+      const bladeModes = [1340, 1980, 2860, 3920, 5180, 6420].map((f) => f * vScale);
+      const buf = this.makeBuffer(context, rate, 0.54, (t, i) => {
+        const fEdge = (5800 * Math.exp(-t * 95) + 1150) * vScale;
         pEdge += Math.PI * 2 * fEdge * dt;
-        const schwing = Math.sin(pEdge + Math.sin(pEdge * 1.6) * 0.85) * Math.exp(-t * 36) * 0.56;
+        const schwing = Math.sin(pEdge + Math.sin(pEdge * 1.75) * 1.05) * Math.exp(-t * 32) * 0.84;
 
-        const fBody = (58 + 210 * Math.exp(-t * 28)) * vScale;
+        const fBody = (60 + 230 * Math.exp(-t * 28)) * vScale;
         pBody += Math.PI * 2 * fBody * dt;
-        const cleave = (Math.sin(pBody + Math.sin(pBody * 2.1) * 0.75 * Math.exp(-t * 18)) + 0.35 * Math.sin(pBody * 0.5)) * Math.exp(-t * 9.8) * 1.18;
+        const cleave = (Math.sin(pBody + Math.sin(pBody * 2.1) * 0.8 * Math.exp(-t * 17)) + 0.38 * Math.sin(pBody * 0.5)) * Math.exp(-t * 9.2) * 1.24;
 
         const raw = this.noise(i, 77 + variant * 17);
-        const cutoff = Math.max(420, Math.min(rate * 0.42, 4200 * Math.exp(-t * 16) + 460));
+        const cutoff = Math.max(520, Math.min(rate * 0.45, 5800 * Math.exp(-t * 17) + 560));
         const g = Math.tan((Math.PI * cutoff) / rate);
-        const k = 0.48;
+        const k = 0.42;
         const a1 = 1 / (1 + g * (g + k));
         const a2 = g * a1;
         const a3 = g * a2;
@@ -1426,45 +1500,46 @@ class SoundEngine {
         ic1 = 2 * v1 - ic1;
         ic2 = 2 * v2 - ic2;
         const swish =
-          (v1 * 1.05 + v2 * 0.55) *
-          (Math.exp(-t * 13) * 1.12 + (t > 0.008 ? Math.exp(-(t - 0.008) * 24) * 0.62 : 0));
+          (v1 * 1.18 + v2 * 0.52) *
+          (Math.exp(-t * 14) * 1.22 + (t > 0.008 ? Math.exp(-(t - 0.008) * 22) * 0.70 : 0));
 
         let steel = 0;
-        const glide = 1 + 0.06 * Math.exp(-t * 26);
+        const glide = 1 + 0.07 * Math.exp(-t * 28);
         for (let m = 0; m < bladeModes.length; m++) {
           const mf = bladeModes[m] * glide;
           steel +=
-            Math.sin(Math.PI * 2 * mf * t + this.noise(i, m + 13) * 0.36 * Math.exp(-t * 34)) *
-            Math.exp(-t * (14 + m * 4.2)) *
-            (0.28 / (1 + m * 0.22));
+            Math.sin(Math.PI * 2 * mf * t + this.noise(i, m + 13) * 0.34 * Math.exp(-t * 36)) *
+            Math.exp(-t * (10.5 + m * 3.4)) *
+            (0.32 / (1 + m * 0.18));
         }
 
-        return Math.tanh((cleave * 1.32 + swish * 0.96 + steel * 1.05 + schwing * 0.78) * 2.02) * 0.95;
+        return Math.tanh((cleave * 1.30 + swish * 1.04 + steel * 1.26 + schwing * 0.96) * 2.08) * 0.95;
       });
+      return this.resonateBuffer(buf, [[0.034, 0.24], [0.078, 0.15], [0.132, 0.08]], 0.62);
     }
     if (kind === 'metal') {
-      // Heavy iron pipe & steel girder impact: deep metallic body modes (220-3480 Hz) + anvil knock
+      // Heavy iron pipe & forged anvil clash: piercing 4.8kHz ping + heavy girder thud + ringing cathedral metal tail!
       let pKnock = 0,
         pSub = 0,
         pPing = 0,
         ic1 = 0,
         ic2 = 0;
-      const modes = [225, 352, 520, 775, 1150, 1680, 2410, 3420].map((f) => f * vScale);
-      const weights = [0.38, 0.34, 0.29, 0.24, 0.19, 0.14, 0.10, 0.07];
-      return this.makeBuffer(context, rate, 0.48, (t, i) => {
-        const fPing = (3200 * Math.exp(-t * 170) + 740) * vScale;
-        const fKnock = (72 + 215 * Math.exp(-t * 38)) * vScale;
-        const fSub = (48 + 95 * Math.exp(-t * 24)) * vScale;
+      const modes = [235, 378, 565, 845, 1290, 1920, 2860, 4120].map((f) => f * vScale);
+      const weights = [0.40, 0.35, 0.31, 0.27, 0.23, 0.18, 0.14, 0.10];
+      const buf = this.makeBuffer(context, rate, 0.62, (t, i) => {
+        const fPing = (4800 * Math.exp(-t * 185) + 940) * vScale;
+        const fKnock = (72 + 230 * Math.exp(-t * 38)) * vScale;
+        const fSub = (48 + 102 * Math.exp(-t * 24)) * vScale;
         pPing += Math.PI * 2 * fPing * dt;
         pKnock += Math.PI * 2 * fKnock * dt;
         pSub += Math.PI * 2 * fSub * dt;
-        const ping = Math.sin(pPing + Math.sin(pPing * 1.5) * 0.5) * Math.exp(-t * 55) * 0.48;
-        const knock = (Math.sin(pKnock) * 0.95 + Math.sin(pSub) * 0.78) * Math.exp(-t * 11.5);
+        const ping = Math.sin(pPing + Math.sin(pPing * 1.6) * 0.65) * Math.exp(-t * 48) * 0.78;
+        const knock = (Math.sin(pKnock) * 1.02 + Math.sin(pSub) * 0.86) * Math.exp(-t * 10.5);
 
         const raw = this.noise(i, 91 + variant * 17);
-        const cutoff = Math.max(580, Math.min(rate * 0.42, 3400 * Math.exp(-t * 22) + 760));
+        const cutoff = Math.max(680, Math.min(rate * 0.45, 4800 * Math.exp(-t * 24) + 880));
         const g = Math.tan((Math.PI * cutoff) / rate);
-        const k = 0.5;
+        const k = 0.44;
         const a1 = 1 / (1 + g * (g + k));
         const a2 = g * a1;
         const a3 = g * a2;
@@ -1475,37 +1550,38 @@ class SoundEngine {
         ic2 = 2 * v2 - ic2;
 
         const strikeBurst =
-          (v1 * 0.9 + v2 * 0.55) * (Math.exp(-t * 46) * 1.05 + (t > 0.008 ? Math.exp(-(t - 0.008) * 32) * 0.65 : 0));
+          (v1 * 1.05 + v2 * 0.55) * (Math.exp(-t * 48) * 1.18 + (t > 0.008 ? Math.exp(-(t - 0.008) * 28) * 0.68 : 0));
         const fmChaos =
-          (Math.sin(Math.PI * 2 * 980 * vScale * t) * 1.65 + raw * 0.7) * Math.exp(-t * 28);
+          (Math.sin(Math.PI * 2 * 1120 * vScale * t) * 1.75 + raw * 0.72) * Math.exp(-t * 26);
 
         let clang = 0;
         for (let m = 0; m < modes.length; m++) {
-          const damp = 9.5 + m * 3.4;
+          const damp = 7.2 + m * 2.6;
           clang +=
             Math.sin(Math.PI * 2 * modes[m] * t + fmChaos * (0.45 + m * 0.1)) *
             Math.exp(-t * damp) *
             weights[m];
         }
-        return Math.tanh((knock * 1.32 + clang * 1.28 + strikeBurst * 0.92 + ping * 0.72) * 1.95) * 0.94;
+        return Math.tanh((knock * 1.34 + clang * 1.38 + strikeBurst * 0.98 + ping * 0.95) * 2.02) * 0.94;
       });
+      return this.resonateBuffer(buf, [[0.038, 0.28], [0.088, 0.18], [0.148, 0.10]], 0.65);
     }
-    // Heavy cargo crate / thick timber smash
+    // Heavy cargo crate / thick timber smash: razor splinter cracks + deep hollow boom + street echo!
     let pBox1 = 0,
       pBox2 = 0,
       ic1 = 0,
       ic2 = 0;
-    return this.makeBuffer(context, rate, 0.44, (t, i) => {
-      const f1 = (58 + 165 * Math.exp(-t * 36)) * vScale;
-      const f2 = (128 + 240 * Math.exp(-t * 42)) * vScale;
+    const buf = this.makeBuffer(context, rate, 0.54, (t, i) => {
+      const f1 = (56 + 178 * Math.exp(-t * 36)) * vScale;
+      const f2 = (132 + 265 * Math.exp(-t * 44)) * vScale;
       pBox1 += Math.PI * 2 * f1 * dt;
       pBox2 += Math.PI * 2 * f2 * dt;
-      const boxThud = (Math.sin(pBox1) * 1.15 + Math.sin(pBox2) * 0.68) * Math.exp(-t * 13.5);
+      const boxThud = (Math.sin(pBox1) * 1.24 + Math.sin(pBox2) * 0.74) * Math.exp(-t * 12.0);
 
       const raw = this.noise(i, 113 + variant * 19);
-      const cutoff = (1350 + 1450 * Math.exp(-t * 22)) * vScale;
-      const g = Math.tan((Math.PI * Math.min(rate * 0.42, cutoff)) / rate);
-      const k = 0.56;
+      const cutoff = (1750 + 2450 * Math.exp(-t * 24)) * vScale;
+      const g = Math.tan((Math.PI * Math.min(rate * 0.44, cutoff)) / rate);
+      const k = 0.48;
       const a1 = 1 / (1 + g * (g + k));
       const a2 = g * a1;
       const a3 = g * a2;
@@ -1516,35 +1592,37 @@ class SoundEngine {
       ic2 = 2 * v2 - ic2;
 
       const cracks =
-        Math.exp(-t * 64) * 1.12 +
-        (t > 0.010 ? Math.exp(-(t - 0.010) * 72) * 0.96 : 0) +
-        (t > 0.024 ? Math.exp(-(t - 0.024) * 78) * 0.80 : 0) +
-        (t > 0.042 ? Math.exp(-(t - 0.042) * 86) * 0.62 : 0) +
-        (t > 0.064 ? Math.exp(-(t - 0.064) * 95) * 0.44 : 0);
+        Math.exp(-t * 68) * 1.28 +
+        (t > 0.009 ? Math.exp(-(t - 0.009) * 76) * 1.06 : 0) +
+        (t > 0.022 ? Math.exp(-(t - 0.022) * 80) * 0.88 : 0) +
+        (t > 0.039 ? Math.exp(-(t - 0.039) * 86) * 0.68 : 0) +
+        (t > 0.060 ? Math.exp(-(t - 0.060) * 94) * 0.48 : 0);
 
       const grain =
-        (Math.sin(Math.PI * 2 * 440 * vScale * t + raw * 1.15) * 0.46 +
-          Math.sin(Math.PI * 2 * 890 * vScale * t + raw * 0.85) * 0.30) *
-        Math.exp(-t * 30);
+        (Math.sin(Math.PI * 2 * 480 * vScale * t + raw * 1.2) * 0.50 +
+          Math.sin(Math.PI * 2 * 1020 * vScale * t + raw * 0.9) * 0.36) *
+        Math.exp(-t * 26);
 
-      return Math.tanh((boxThud * 1.28 + (v1 * 0.9 + v2 * 0.6) * cracks * 1.38 + grain) * 1.95) * 0.94;
+      return Math.tanh((boxThud * 1.32 + (v1 * 1.08 + v2 * 0.58) * cracks * 1.44 + grain) * 2.02) * 0.94;
     });
+    return this.resonateBuffer(buf, [[0.032, 0.24], [0.074, 0.14]], 0.48);
   }
   synthWhoosh(context, rate, seconds, startFreq, endFreq, seed) {
-    // Muscular low-mid wind-cutting swing (deep air pressure wave, not thin stick swish)
+    // v3.39.0 Razor-edged aerodynamic whip-cut over muscular low-mid pressure wave + air resonance
     let ic1 = 0,
       ic2 = 0,
       pSub = 0,
       pWhip = 0;
     const dt = 1 / rate;
-    return this.makeBuffer(context, rate, seconds, (t, i) => {
-      const p = t / seconds;
-      const env = Math.sin(Math.PI * Math.pow(p, 0.62)) * Math.exp(-p * 0.85);
-      const arch = Math.sin(Math.PI * Math.pow(p, 0.56));
-      const cutoff = Math.max(105, Math.min(rate * 0.40, endFreq + (startFreq - endFreq) * arch));
+    const sharpPeak = Math.min(rate * 0.43, startFreq * 1.65);
+    const buf = this.makeBuffer(context, rate, seconds + 0.06, (t, i) => {
+      const p = Math.min(1, t / seconds);
+      const env = t < seconds ? Math.sin(Math.PI * Math.pow(p, 0.54)) * Math.exp(-p * 0.82) : 0;
+      const arch = Math.sin(Math.PI * Math.pow(p, 0.48));
+      const cutoff = Math.max(120, Math.min(rate * 0.43, endFreq + (sharpPeak - endFreq) * arch));
       const raw = this.noise(i, seed);
       const g = Math.tan((Math.PI * cutoff) / rate);
-      const k = 0.58;
+      const k = 0.44;
       const a1 = 1 / (1 + g * (g + k));
       const a2 = g * a1;
       const a3 = g * a2;
@@ -1553,84 +1631,92 @@ class SoundEngine {
       const v2 = ic2 + a2 * ic1 + a3 * v3;
       ic1 = 2 * v1 - ic1;
       ic2 = 2 * v2 - ic2;
-      const subFreq = Math.max(58, endFreq * 0.52 + (startFreq * 0.14 - endFreq * 0.52) * p);
-      const whipFreq = cutoff * 0.88;
+      const subFreq = Math.max(54, endFreq * 0.48 + (startFreq * 0.16 - endFreq * 0.48) * p);
+      const whipFreq = cutoff * 0.94;
       pSub += Math.PI * 2 * subFreq * dt;
       pWhip += Math.PI * 2 * whipFreq * dt;
-      const airBody = Math.sin(pSub) * 0.62 + Math.sin(pWhip + raw * 1.1) * 0.22 * arch;
-      return Math.tanh((v1 * 1.22 + v2 * 0.86 + airBody) * env * 1.82) * 0.92;
+      const airBody = Math.sin(pSub) * 0.68 + Math.sin(pWhip + raw * 1.2) * 0.34 * arch;
+      return Math.tanh((v1 * 1.38 + v2 * 0.78 + airBody) * env * 1.94) * 0.92;
     });
+    return this.resonateBuffer(buf, [[0.026, 0.18], [0.058, 0.09]], 0.50);
   }
   synthCatch(context, rate) {
-    // Solid collar-lock grapple grab: deep chest bump + dense leather grip
+    // v3.39.0 Visceral collar-lock grapple grab: heavy chest slam + razor leather snap + resonant lock!
     let p1 = 0,
       pSnap = 0,
       lp = 0,
       hp = 0;
     const dt = 1 / rate;
-    return this.makeBuffer(context, rate, 0.32, (t, i) => {
-      const f = 52 + 175 * Math.exp(-t * 32);
-      const fSnap = 210 + 1080 * Math.exp(-t * 115);
+    const buf = this.makeBuffer(context, rate, 0.38, (t, i) => {
+      const f = 50 + 195 * Math.exp(-t * 34);
+      const fSnap = 260 + 2400 * Math.exp(-t * 145);
       p1 += Math.PI * 2 * f * dt;
       pSnap += Math.PI * 2 * fSnap * dt;
-      const thud = (Math.sin(p1) + 0.34 * Math.sin(p1 * 2)) * Math.exp(-t * 10.5) * 1.18;
-      const gripSnap = Math.sin(pSnap) * Math.exp(-t * 54) * 0.58;
+      const thud = (Math.sin(p1) + 0.38 * Math.sin(p1 * 2)) * Math.exp(-t * 9.8) * 1.24;
+      const gripSnap = Math.sin(pSnap + Math.sin(pSnap * 1.7) * 0.7) * Math.exp(-t * 62) * 0.82;
       const raw = this.noise(i, 79);
-      lp += (raw - lp) * 0.32;
-      hp += (lp - hp) * 0.04;
+      lp += (raw - lp) * 0.56;
+      hp += (lp - hp) * 0.12;
       const cloth =
-        (lp - hp) * (Math.exp(-t * 36) * 0.96 + (t > 0.018 ? Math.exp(-(t - 0.018) * 26) * 0.78 : 0));
+        (lp - hp) * (Math.exp(-t * 44) * 1.15 + (t > 0.015 ? Math.exp(-(t - 0.015) * 28) * 0.82 : 0));
       const slap =
-        t > 0.014 ? Math.sin(Math.PI * 2 * 265 * (t - 0.014)) * Math.exp(-(t - 0.014) * 32) * 0.54 : 0;
-      return Math.tanh((thud * 1.24 + gripSnap + cloth + slap) * 1.88) * 0.94;
+        t > 0.012 ? Math.sin(Math.PI * 2 * 310 * (t - 0.012)) * Math.exp(-(t - 0.012) * 32) * 0.62 : 0;
+      return Math.tanh((thud * 1.28 + gripSnap + cloth + slap) * 1.96) * 0.94;
     });
+    return this.resonateBuffer(buf, [[0.028, 0.22], [0.062, 0.11]], 0.46);
   }
   synthLanding(context, rate) {
-    // Seismic floor slam / concrete quake: deep sub drop + heavy slab crack + rubble rumble
+    // v3.39.0 Ground-shattering seismic slam: 30Hz quake drop + razor concrete crack + canyon rumble echo!
     let p1 = 0,
       p2 = 0,
       pCrack = 0,
       lp = 0,
       lp2 = 0;
     const dt = 1 / rate;
-    return this.makeBuffer(context, rate, 0.74, (t, i) => {
-      const f1 = 34 + 145 * Math.exp(-t * 24);
-      const fCrack = 155 + 1150 * Math.exp(-t * 95);
+    const buf = this.makeBuffer(context, rate, 0.86, (t, i) => {
+      const f1 = 31 + 165 * Math.exp(-t * 24);
+      const fCrack = 190 + 3400 * Math.exp(-t * 130);
       p1 += Math.PI * 2 * f1 * dt;
       pCrack += Math.PI * 2 * fCrack * dt;
-      const heel = (Math.sin(p1) + 0.44 * Math.sin(p1 * 2.02)) * Math.exp(-t * 4.8) * 1.32;
-      const slamCrack = Math.sin(pCrack) * Math.exp(-t * 48) * 0.62;
+      const heel = (Math.sin(p1) + 0.48 * Math.sin(p1 * 2.02)) * Math.exp(-t * 4.4) * 1.38;
+      const slamCrack = Math.sin(pCrack + Math.sin(pCrack * 1.8) * 0.9) * Math.exp(-t * 58) * 0.92;
       let sole = 0;
-      if (t >= 0.018) {
-        const ts = t - 0.018;
-        const f2 = 46 + 130 * Math.exp(-ts * 26);
+      if (t >= 0.017) {
+        const ts = t - 0.017;
+        const f2 = 44 + 145 * Math.exp(-ts * 26);
         p2 += Math.PI * 2 * f2 * dt;
-        sole = (Math.sin(p2) + 0.28 * Math.sin(p2 * 2)) * Math.exp(-ts * 6.4) * 0.92;
+        sole = (Math.sin(p2) + 0.34 * Math.sin(p2 * 2)) * Math.exp(-ts * 5.8) * 0.98;
       }
       const raw = this.noise(i, 95);
-      lp += (raw - lp) * 0.22;
-      lp2 += (lp - lp2) * 0.14;
+      lp += (raw - lp) * 0.34;
+      lp2 += (lp - lp2) * 0.15;
+      const sharpDebris = (raw - lp) * Math.exp(-t * 62) * 0.72;
       const grit =
-        (lp2 * 1.35 + lp * 0.45) *
-        (Math.exp(-t * 16) * 0.92 + (t >= 0.018 ? Math.exp(-(t - 0.018) * 9.5) * 0.75 : 0));
-      return Math.tanh((heel * 1.25 + sole + slamCrack + grit) * 1.88) * 0.94;
+        (lp2 * 1.45 + lp * 0.52) *
+        (Math.exp(-t * 14) * 1.02 + (t >= 0.017 ? Math.exp(-(t - 0.017) * 8.5) * 0.84 : 0));
+      return Math.tanh((heel * 1.30 + sole + slamCrack + sharpDebris + grit) * 1.96) * 0.94;
     });
+    return this.resonateBuffer(buf, [[0.042, 0.30], [0.096, 0.20], [0.165, 0.11]], 0.38);
   }
   synthEnergy(context, rate) {
-    // Heavy bass-drop shockwave burst (replaces high sparkly bells with deep concussive power)
+    // v3.39.0 Heavy-Sharp-Resonant super/burst shockwave: 34Hz bass drop + razor 4.4kHz flash crack + wide power chord ring!
     let pSub = 0,
+      pFlash = 0,
       ic1 = 0,
       ic2 = 0;
     const dt = 1 / rate;
-    const powerFreqs = [146.83, 220.0, 293.66, 440.0, 587.33];
-    return this.makeBuffer(context, rate, 0.56, (t, i) => {
-      const fSub = 36 + 158 * Math.exp(-t * 19);
+    const powerFreqs = [146.83, 220.0, 293.66, 440.0, 587.33, 880.0];
+    const buf = this.makeBuffer(context, rate, 0.68, (t, i) => {
+      const fSub = 34 + 175 * Math.exp(-t * 20);
+      const fFlash = 4400 * Math.exp(-t * 140) + 640;
       pSub += Math.PI * 2 * fSub * dt;
-      const sub = (Math.sin(pSub) + 0.38 * Math.sin(pSub * 2)) * Math.exp(-t * 5.2) * 1.28;
+      pFlash += Math.PI * 2 * fFlash * dt;
+      const sub = (Math.sin(pSub) + 0.42 * Math.sin(pSub * 2)) * Math.exp(-t * 4.6) * 1.34;
+      const flashCrack = Math.sin(pFlash + Math.sin(pFlash * 1.9) * 0.9) * Math.exp(-t * 68) * 0.78;
       const raw = this.noise(i, 97);
-      const cutoff = Math.min(rate * 0.40, 260 + 2100 * Math.sin(Math.PI * Math.pow(t / 0.56, 0.58)));
+      const cutoff = Math.min(rate * 0.44, 340 + 3400 * Math.sin(Math.PI * Math.pow(Math.min(1, t / 0.56), 0.52)));
       const g = Math.tan((Math.PI * cutoff) / rate);
-      const k = 0.52;
+      const k = 0.44;
       const a1 = 1 / (1 + g * (g + k));
       const a2 = g * a1;
       const a3 = g * a2;
@@ -1639,36 +1725,37 @@ class SoundEngine {
       const v2 = ic2 + a2 * ic1 + a3 * v3;
       ic1 = 2 * v1 - ic1;
       ic2 = 2 * v2 - ic2;
-      const whoosh = (v1 * 0.85 + v2 * 0.78) * Math.min(1, t / 0.012) * Math.exp(-t * 3.8) * 1.02;
-      const glide = 1 + 0.14 * (1 - Math.exp(-t * 12));
+      const whoosh = (v1 * 0.98 + v2 * 0.76) * Math.min(1, t / 0.008) * Math.exp(-t * 3.6) * 1.08;
+      const glide = 1 + 0.16 * (1 - Math.exp(-t * 14));
       let resonance = 0;
       for (let c = 0; c < powerFreqs.length; c++) {
         const cf = powerFreqs[c] * glide;
         resonance +=
           Math.sin(Math.PI * 2 * cf * t + Math.sin(Math.PI * 2 * 18 * t) * 0.35) *
-          Math.exp(-t * (4.6 + c * 1.3)) *
-          (0.24 / (1 + c * 0.22));
+          Math.exp(-t * (4.0 + c * 1.15)) *
+          (0.25 / (1 + c * 0.20));
       }
-      return Math.tanh((sub * 1.25 + whoosh + resonance) * 1.78) * 0.93;
+      return Math.tanh((sub * 1.28 + flashCrack + whoosh + resonance) * 1.88) * 0.93;
     });
+    return this.resonateBuffer(buf, [[0.040, 0.26], [0.094, 0.16], [0.160, 0.09]], 0.56);
   }
   synthReverse(context, rate) {
-    // Deep vacuum-suction pressure swell into heavy drop
+    // v3.39.0 Vacuum suction pressure swell snapping into razor high-voltage flash crack!
     let ic1 = 0,
       ic2 = 0,
       pSub = 0;
     const dt = 1 / rate;
-    const baseFreqs = [130.81, 196.0, 261.63, 392.0, 523.25];
-    return this.makeBuffer(context, rate, 0.46, (t, i) => {
-      const p = t / 0.46;
-      const swell = p < 0.86 ? Math.pow(p / 0.86, 1.85) : Math.exp(-(p - 0.86) * 28);
-      const sweep = 1 + 0.42 * p * p;
-      pSub += Math.PI * 2 * (42 + 78 * p * p) * dt;
-      const subSwell = Math.sin(pSub) * swell * 0.92;
+    const baseFreqs = [130.81, 196.0, 261.63, 392.0, 523.25, 783.99];
+    const buf = this.makeBuffer(context, rate, 0.50, (t, i) => {
+      const p = t / 0.50;
+      const swell = p < 0.85 ? Math.pow(p / 0.85, 1.85) : Math.exp(-(p - 0.85) * 24);
+      const sweep = 1 + 0.48 * p * p;
+      pSub += Math.PI * 2 * (40 + 88 * p * p) * dt;
+      const subSwell = Math.sin(pSub) * swell * 1.02;
       const raw = this.noise(i, 101);
-      const cutoff = Math.min(rate * 0.40, 240 + 2200 * p * p);
+      const cutoff = Math.min(rate * 0.44, 280 + 3600 * p * p);
       const g = Math.tan((Math.PI * cutoff) / rate);
-      const k = 0.54;
+      const k = 0.46;
       const a1 = 1 / (1 + g * (g + k));
       const a2 = g * a1;
       const a3 = g * a2;
@@ -1683,12 +1770,13 @@ class SoundEngine {
         chord += Math.sin(Math.PI * 2 * f * t + Math.sin(Math.PI * 2 * 19 * t) * 0.3) * (0.24 / (1 + c * 0.18));
       }
       const flashSnap =
-        p >= 0.83 && p < 0.95
-          ? (Math.sin(Math.PI * 2 * 780 * t) * 0.52 + Math.sin(Math.PI * 2 * 1240 * t) * 0.28) *
-            Math.exp(-(p - 0.83) * 44)
+        p >= 0.82 && p < 0.96
+          ? (Math.sin(Math.PI * 2 * 1180 * t) * 0.65 + Math.sin(Math.PI * 2 * 2360 * t) * 0.42 + raw * 0.35) *
+            Math.exp(-(p - 0.82) * 38)
           : 0;
-      return Math.tanh(((subSwell + v1 * 0.72 + v2 * 0.65 + chord * 0.9) * swell + flashSnap) * 1.76) * 0.92;
+      return Math.tanh(((subSwell + v1 * 0.84 + v2 * 0.68 + chord * 0.96) * swell + flashSnap) * 1.86) * 0.92;
     });
+    return this.resonateBuffer(buf, [[0.032, 0.22], [0.072, 0.12]], 0.58);
   }
   buildBank(context = this.ctx, deferred = false) {
     const rate = 24000;
@@ -1858,6 +1946,9 @@ class SoundEngine {
       this.ctx.resume();
     }
     this.seGain.gain.setTargetAtTime(this.muted ? 0 : this.seVol * 0.86, this.ctx.currentTime, 0.02);
+    if (this.seWet) {
+      this.seWet.gain.setTargetAtTime(this.muted || this.seVol <= 0 ? 0 : 0.24, this.ctx.currentTime, 0.015);
+    }
     this.duckMusic(this.ducked);
     if (this.voiceBound && typeof fighterVoice !== 'undefined') {
       fighterVoice.updateVolume();
@@ -2272,70 +2363,77 @@ class SoundEngine {
     if (!this.allow('ui', 0.045)) return;
     const t = this.ctx.currentTime;
     if (type === 'cursor') {
+      this.effect('catch', 0.16, 0, 0, 1.48);
       this.note('keys', 55, t, 0.09, 0.30, -0.06, this.seGain, 'effect');
-      this.note('bell', 72, t + 0.006, 0.08, 0.18, 0.06, this.seGain, 'effect');
+      this.note('bell', 72, t + 0.005, 0.10, 0.24, 0.06, this.seGain, 'effect');
       return;
     }
-    this.effect('catch', 0.32, 0, 0, 0.92);
+    this.impactWeight(false, 0.42);
+    this.effect('catch', 0.40, 0, 0, 1.04);
+    this.effect('metal0', 0.26, 0.08, 0.004, 1.24);
     for (const [i, n] of [55, 62, 67].entries()) {
-      this.note('brass', n, t + i * 0.036, 0.26, 0.28, i * 0.14 - 0.14, this.seGain, 'effect');
-      this.note('keys', n + 12, t + i * 0.036, 0.22, 0.22, 0.14 - i * 0.14, this.seGain, 'effect');
+      this.note('brass', n, t + i * 0.034, 0.30, 0.30, i * 0.14 - 0.14, this.seGain, 'effect');
+      this.note('keys', n + 12, t + i * 0.034, 0.26, 0.24, 0.14 - i * 0.14, this.seGain, 'effect');
     }
   }
   playSwing(heavy = false) {
     if (this.allow('swing', 0.035))
       this.effect(
         heavy ? 'swingHeavy' : 'swing',
-        heavy ? 1.04 : 0.88,
+        heavy ? 1.06 : 0.90,
         (this.random() - 0.5) * 0.32,
         0,
-        (heavy ? 0.90 : 0.94) + this.random() * 0.08
+        (heavy ? 0.92 : 0.96) + this.random() * 0.08
       );
   }
-  // Dedicated v3.26.0 heavy arcade action one-shots: deep rising blows & explosive furnace ignition/detonation.
-  // Seeded noise and offline PCM keep synthesis out of the combat update loop.
+  // v3.39.0 Heavy-Sharp-Resonant arcade action one-shots: razor rising blows & explosive furnace ignition/detonation with echo!
   synthArcadeAction(context, rate, kind) {
-    let seed = 342 + kind * 7919, low = 0, low2 = 0, phase = 0, subPhase = 0;
-    const fire = kind >= 3, final = kind === 2, duration = fire ? (kind === 4 ? .74 : .48) : final ? .56 : .32;
-    return this.makeBuffer(context, rate, duration, t => {
+    let seed = 342 + kind * 7919, low = 0, low2 = 0, phase = 0, subPhase = 0, crackPhase = 0;
+    const fire = kind >= 3, final = kind === 2, duration = fire ? (kind === 4 ? .86 : .56) : final ? .66 : .40;
+    const buf = this.makeBuffer(context, rate, duration, t => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       const n = seed / 2147483648 - 1;
-      low += (n - low) * (fire ? .085 : .14);
+      low += (n - low) * (fire ? .095 : .15);
       low2 += (low - low2) * .12;
       const high = n - low;
-      const fMain = fire ? (kind === 4 ? 38 + 150 * Math.exp(-t * 16) : 50 + 120 * Math.exp(-t * 22)) : (56 + kind * 12 + 155 * Math.exp(-t * 32));
+      const fMain = fire ? (kind === 4 ? 36 + 175 * Math.exp(-t * 16) : 48 + 145 * Math.exp(-t * 22)) : (54 + kind * 14 + 185 * Math.exp(-t * 34));
+      const fCrack = fire ? (kind === 4 ? 3400 * Math.exp(-t * 145) + 280 : 2800 * Math.exp(-t * 120) + 320) : ((2600 + kind * 700) * Math.exp(-t * 195) + 240);
       phase += 2 * Math.PI * fMain / rate;
-      subPhase += 2 * Math.PI * (fire ? 36 : 46) / rate;
+      subPhase += 2 * Math.PI * (fire ? 34 : 44) / rate;
+      crackPhase += 2 * Math.PI * fCrack / rate;
       if (fire) {
-        const blast = (Math.sin(phase) * (kind === 4 ? 1.15 : .78) + Math.sin(subPhase) * (kind === 4 ? .68 : .35)) * Math.exp(-t * (kind === 4 ? 6.2 : 9.5));
-        const envelope = (1 - Math.exp(-t * (kind === 4 ? 420 : 85))) * Math.exp(-t * (kind === 4 ? 4.4 : 6.2));
-        const crackle = high * (.22 + .55 * Math.pow(Math.max(0, Math.sin(t * 149) * Math.sin(t * 311)), 5));
-        return Math.tanh((blast * 1.25 + (low2 * 3.1 + low * 1.4 + crackle * .65) * envelope) * 1.45) * .92;
+        const blast = (Math.sin(phase) * (kind === 4 ? 1.24 : .84) + Math.sin(subPhase) * (kind === 4 ? .76 : .42)) * Math.exp(-t * (kind === 4 ? 5.6 : 8.8));
+        const flash = Math.sin(crackPhase + Math.sin(crackPhase * 1.8) * 0.9) * Math.exp(-t * (kind === 4 ? 58 : 74)) * (kind === 4 ? 0.88 : 0.56);
+        const envelope = (1 - Math.exp(-t * (kind === 4 ? 460 : 95))) * Math.exp(-t * (kind === 4 ? 4.0 : 5.8));
+        const crackle = high * (.34 + .72 * Math.pow(Math.max(0, Math.sin(t * 149) * Math.sin(t * 311)), 4));
+        return Math.tanh((blast * 1.28 + flash + (low2 * 3.2 + low * 1.45 + crackle * .82) * envelope) * 1.52) * .93;
       }
-      const crack = high * Math.exp(-t * (final ? 48 : 70)) * .92;
-      const body = (Math.sin(phase) + .35 * Math.sin(phase * 2.01)) * Math.exp(-t * (final ? 6.4 : 13.5)) * 1.18;
-      const sub = Math.sin(subPhase) * Math.exp(-t * (final ? 5.8 : 11.5)) * (final ? .72 : .42);
-      const air = (low2 * 2.4 + low * 1.1) * (1 - Math.exp(-t * 160)) * Math.exp(-t * (final ? 6.8 : 14));
-      return Math.tanh((body + sub + air + crack) * 1.55) * .92;
+      const crack = (high * Math.exp(-t * (final ? 54 : 78)) * 1.12) + Math.sin(crackPhase + Math.sin(crackPhase * 1.9) * 1.1) * Math.exp(-t * (final ? 68 : 95)) * 0.85;
+      const body = (Math.sin(phase) + .40 * Math.sin(phase * 2.01)) * Math.exp(-t * (final ? 5.8 : 12.2)) * 1.24;
+      const sub = Math.sin(subPhase) * Math.exp(-t * (final ? 5.2 : 10.5)) * (final ? .80 : .48);
+      const air = (low2 * 2.5 + low * 1.2) * (1 - Math.exp(-t * 180)) * Math.exp(-t * (final ? 6.2 : 13));
+      return Math.tanh((body + sub + air + crack) * 1.62) * .93;
     });
+    return this.resonateBuffer(buf, fire ? [[0.038, 0.28], [0.088, 0.18], [0.152, 0.10]] : [[0.032, 0.24], [0.072, 0.14]], 0.45);
   }
-  // v3.26.0: deep seismic sub-bass & visceral chest-slam weight layer (cleanly below punch 78Hz / heavy 74Hz to prevent phase cancellation).
+  // v3.39.0 Deep seismic sub-bass & chest-slam weight layer (40Hz / 31Hz cleanly below punch 84Hz / heavy 74Hz — zero cancellation, massive weight & room bloom!).
   synthImpactBody(context, rate, heavy) {
     let seed = heavy ? 3609 : 3603, phase = 0, subPhase = 0, low = 0, low2 = 0;
-    return this.makeBuffer(context, rate, heavy ? .96 : .56, t => {
+    const buf = this.makeBuffer(context, rate, heavy ? 1.04 : .64, t => {
       seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
       const n = seed/2147483648-1;
       low += (n-low)*.065;
       low2 += (low-low2)*.09;
-      phase += 2*Math.PI*((heavy?32:41)+155*Math.exp(-t*(heavy?34:42)))/rate;
-      subPhase += 2*Math.PI*(heavy?31:39)/rate;
-      const body = (Math.sin(phase)+.38*Math.sin(phase*2.02)) * Math.exp(-t*(heavy?3.4:6.6));
-      const sub = Math.sin(subPhase) * (1-Math.exp(-t*95)) * Math.exp(-t*(heavy?3.5:8.0));
-      const crunch = (low2*2.6 + low*1.35) * Math.exp(-t*(heavy?16:24));
-      const snap = (n-low)*Math.exp(-t*135)*1.12;
-      const room = t>.028 ? Math.sin(2*Math.PI*(heavy?56:68)*(t-.028)) * Math.exp(-(t-.028)*(heavy?7.0:10))*.28 : 0;
-      return Math.tanh(Math.tanh(body*1.62+sub*1.12+crunch+room)*(heavy?1.48:1.14) + snap*.92)*.93;
+      phase += 2*Math.PI*((heavy?31:40)+165*Math.exp(-t*(heavy?34:42)))/rate;
+      subPhase += 2*Math.PI*(heavy?30:38)/rate;
+      const body = (Math.sin(phase)+.42*Math.sin(phase*2.02)) * Math.exp(-t*(heavy?3.1:6.0));
+      const sub = Math.sin(subPhase) * (1-Math.exp(-t*110)) * Math.exp(-t*(heavy?3.2:7.2));
+      const crunch = (low2*2.8 + low*1.45) * Math.exp(-t*(heavy?15:22));
+      const snap = (n-low)*Math.exp(-t*155)*1.28;
+      const room = t>.028 ? Math.sin(2*Math.PI*(heavy?52:64)*(t-.028)) * Math.exp(-(t-.028)*(heavy?6.2:9.0))*.34 : 0;
+      return Math.tanh(Math.tanh(body*1.70+sub*1.22+crunch+room)*(heavy?1.52:1.20) + snap*.96)*.93;
     });
+    return this.resonateBuffer(buf, heavy ? [[0.044, 0.26], [0.102, 0.16]] : [[0.032, 0.20], [0.072, 0.11]], 0.34);
   }
   impactWeight(heavy = false, gain = .85, pan = 0) {
     this.effect(heavy ? 'impactCrush' : 'impactBody', gain, pan, 0, 1);
@@ -2357,17 +2455,17 @@ class SoundEngine {
     if (!this.allow('hit', 0.018)) return;
     if (!['block','justguard'].includes(style)) this.impactWeight(style !== 'light', style === 'light' ? .92 : 1.05);
     if (style === 'justguard') {
-      this.impactWeight(false, 0.55);
-      this.effect(this.variant('metal'), 0.88, 0, 0, 1.06);
-      this.effect('energy', 0.54, 0.16, 0.01, 1.02);
-      for (const [i, n] of [72, 79].entries())
-        this.note('bell', n, this.ctx.currentTime + i * 0.026, 0.28, 0.40, i ? 0.3 : -0.3, this.seGain, 'effect');
+      this.impactWeight(false, 0.64);
+      this.effect(this.variant('metal'), 0.96, 0, 0, 1.12);
+      this.effect('energy', 0.62, 0.16, 0.008, 1.06);
+      for (const [i, n] of [72, 79, 84].entries())
+        this.note('bell', n, this.ctx.currentTime + i * 0.022, 0.34, 0.40, (i - 1) * 0.25, this.seGain, 'effect');
       return;
     }
     if (style === 'block') {
-      this.impactWeight(false, 0.48);
-      this.effect(this.variant('metal'), 0.82, -0.06, 0, 0.94);
-      this.effect(this.variant('wood'), 0.54, 0.1, 0.007, 0.92);
+      this.impactWeight(false, 0.56);
+      this.effect(this.variant('metal'), 0.90, -0.06, 0, 0.96);
+      this.effect(this.variant('wood'), 0.58, 0.1, 0.006, 0.96);
       return;
     }
     const effectLoad = [...this.active].filter((v) => v.group === 'effect').length;
@@ -2401,17 +2499,18 @@ class SoundEngine {
   playGrapple(phase) {
     if (!this.allow('grapple-' + phase, 0.025)) return;
     if (phase === 'catch') {
-      this.impactWeight(false, 0.65);
-      this.effect('catch', 1.06, -0.06);
-      this.effect(this.variant('punch'), 0.42, 0.08, 0.008, 0.90);
+      this.impactWeight(false, 0.76);
+      this.effect('catch', 1.08, -0.06);
+      this.effect(this.variant('punch'), 0.46, 0.08, 0.006, 0.92);
     } else if (phase === 'release') {
-      this.effect('swingHeavy', 1.15, -0.15, 0, 0.88);
-      this.impactWeight(false, 0.52, 0.08);
+      this.effect('swingHeavy', 1.15, -0.15, 0, 0.92);
+      this.impactWeight(false, 0.68, 0.08);
+      this.effect('catch', 0.44, 0.10, 0.004, 1.14);
     } else {
-      this.impactWeight(true, 1.06);
+      this.impactWeight(true, 1.08);
       this.effect('landing', 1.12, 0);
-      this.effect(this.variant('heavy'), 0.72, -0.15, 0.012, 0.80);
-      this.effect(this.variant('wood'), 0.48, 0.2, 0.042, 0.84);
+      this.effect(this.variant('heavy'), 0.80, -0.15, 0.010, 0.82);
+      this.effect(this.variant('wood'), 0.54, 0.2, 0.038, 0.86);
     }
   }
   playSuper() {
@@ -2424,32 +2523,139 @@ class SoundEngine {
   }
   synthWreck(context,rate,material){
     const glass=material==='glass',frame=material==='frame',tau=2*Math.PI;
-    const modes=glass?[820,1340,2180,3240]:frame?[46,82,138,225]:[86,162,272,465];
-    return this.makeBuffer(context,rate,frame?1.12:glass?.84:.64,(t,i)=>{
-      // Heavy chassis crush followed by deep plate resonance and structural fractures.
-      const bend=t+.012*(1-Math.exp(-32*t));
+    const modes=glass?[1240,2120,3380,4920,6680]:frame?[36,64,118,224,410,790]:[86,178,342,690,1340,2480];
+    const dur=frame?1.62:glass?1.30:.98;
+    const buf=this.makeBuffer(context,rate,dur,(t,i)=>{
+      // v3.40.0 Explosive, over-the-top Breaker Yard destruction: cavernous steel crunch,
+      // cascading tempered-glass showers, and earth-shaking chassis collapse!
+      const bend=t+(frame?.026:glass?.010:.018)*(1-Math.exp(-(frame?26:42)*t));
       let ring=0;
-      for(let k=0;k<modes.length;k++)ring+=Math.sin(tau*modes[k]*bend)*Math.exp(-t*(4.8+k*1.8))/(1+k*.85);
-      const low=(Math.sin(tau*((frame?36:48)*t+.95*(1-Math.exp(-26*t))))+.34*Math.sin(tau*(frame?72:96)*t))*Math.exp(-t*(frame?3.8:7.4));
-      let tear=Math.exp(-t*76);
-      for(const at of [.034,.087,.146,.232])if(t>=at)tear+=Math.exp(-(t-at)*(glass?54:34))*(1-at*1.8);
+      for(let k=0;k<modes.length;k++){
+        const decay=frame?(2.4+k*1.15):glass?(3.4+k*1.35):(3.8+k*1.45);
+        ring+=Math.sin(tau*modes[k]*bend)*Math.exp(-t*decay)/(1+k*.68);
+      }
+      // Sub-chassis tectonic slam + groaning metal bend
+      const baseHz=frame?29:44;
+      const low=(
+        Math.sin(tau*(baseHz*t+1.35*(1-Math.exp(-24*t))))*1.12+
+        .48*Math.sin(tau*(baseHz*2*t+.55*(1-Math.exp(-18*t))))+
+        (frame?.36*Math.sin(tau*(58*t-14*t*t)):0)
+      )*Math.exp(-t*(frame?2.35:4.8));
+      // Multi-stage tearing metal / cascading glass shard bursts
+      let tear=Math.exp(-t*(glass?115:86))*(glass?1.45:1.38);
+      const bursts=glass?[.022,.056,.098,.148,.210,.285,.375,.485]:frame?[.030,.084,.152,.240,.345]:[.026,.072,.132,.215];
+      for(let b=0;b<bursts.length;b++){
+        const at=bursts[b];
+        if(t>=at)tear+=Math.exp(-(t-at)*(glass?44:28))*(1-b*.10)*(glass?.95:.82);
+      }
       const grit=this.noise(i,glass?191:frame?199:193)*tear;
-      return Math.tanh(low*(glass?.76:1.58)+ring*.66+grit*(glass?.95:.78))*.92;
+      const crack=Math.exp(-t*180)*Math.sin(tau*(glass?3900:1820)*t)*(glass?1.15:.95);
+      return Math.tanh(low*(glass?.68:1.88)+ring*(glass?1.08:.96)+grit*(glass?1.24:1.05)+crack)*.94;
     });
+    const taps=frame
+      ? [[0.040,0.36],[0.095,0.26],[0.175,0.18],[0.285,0.12],[0.420,0.07]]
+      : glass
+        ? [[0.030,0.34],[0.074,0.26],[0.136,0.19],[0.220,0.13],[0.330,0.08]]
+        : [[0.032,0.34],[0.076,0.24],[0.138,0.16],[0.225,0.10],[0.340,0.06]];
+    return this.resonateBuffer(buf,taps,glass?0.78:0.52);
   }
-  playWreck(side,stage,fracture,final){
-    if(!this.allow('yard-hit',.018))return;
-    const pan=side===0?-.46:.46, rate=.90+this.random()*.10;
-    this.effect('yard-panel',fracture?.74:.94,pan,0,rate);
-    this.effect('impactCrush',fracture?.94:.68,pan*.35,.010,fracture?.84:.96);
+  playWreck(side,stage,fracture,final,opts=null){
+    if(!this.allow('yard-hit',.016))return;
+    const crit=Boolean(opts?.critical),overdrive=Boolean(opts?.overdrive),combo=opts?.combo||0;
+    const pan=side===0?-.48:.48, rate=.88+this.random()*.12+Math.min(.08,combo*.004);
+    // Thunderous primary steel panel slam + sub-chassis crush + metallic crack
+    this.effect('yard-panel',fracture?.92:crit?1.10:1.02,pan,0,rate);
+    this.effect('impactCrush',fracture?1.12:crit?1.02:.84,pan*.32,.008,fracture?.78:crit?.86:.92);
+    this.effect(this.variant('metal'),crit?.74:.48,-pan*.38,.014,crit?1.12:.92);
+    if(crit||overdrive){
+      this.effect(this.variant('heavy'),.84,pan*.6,.004,1.06);
+      this.effect(this.variant('slash'),.58,-pan*.55,.020,1.18);
+    }
     if(fracture){
-      this.effect(stage===2?'yard-glass':'yard-frame',.94,pan,.036,rate);
-      this.effect(this.variant('metal'),.48,-pan,.11,.78);
+      const glassy=stage===2||stage===5;
+      this.effect(glassy?'yard-glass':'yard-frame',1.12,pan,.022,rate*(glassy?1.04:.90));
+      if(glassy)this.effect('yard-frame',.82,-pan*.25,.045,.82);
+      this.effect(this.variant('metal'),.76,-pan*.82,.072,.74);
+      // Echoing debris landing & skidding on the concrete garage floor
+      this.effect(glassy?'yard-glass':this.variant('metal'),.52,pan*.70,.22,.88+this.random()*.16);
+      this.effect('landing',.66,-pan*.45,.34,.78);
     }
     if(final){
-      this.effect('yard-frame',1.06,0,.18,.68);
-      this.effect('yard-glass',.72,-pan,.28,.84);
-      this.effect('landing',.88,pan,.45,.66);
+      // 3-stage cataclysmic chain demolition echoing across the entire salvage bay!
+      this.effect('yard-frame',1.24,0,.02,.68);
+      this.effect('impactCrush',1.18,0,.04,.64);
+      this.effect('yard-glass',.96,-pan,.11,.88);
+      this.effect('energy',.86,pan*.5,.14,.74);
+      this.effect('yard-frame',1.14,pan*.35,.26,.60);
+      this.effect('landing',1.06,-pan*.35,.44,.62);
+      this.effect(this.variant('metal'),.72,pan*.75,.64,.96);
+    }
+  }
+  playCarAlarm(mode='alarm'){
+    if(!this.ctx||this.muted||this.seVol<=0)return;
+    const t=this.ctx.currentTime;
+    if(mode==='fob'){
+      // Crisp double key-fob chirp!
+      for(const dt of [0,.11]){
+        this.note('keys',96,t+dt,.07,.44,-.18,this.seGain,'effect');
+        this.note('keys',103,t+dt,.06,.30,-.18,this.seGain,'effect');
+      }
+      return;
+    }
+    if(mode==='dying'){
+      // Pathetic sputtering dying battery horn: "bweee-uuup..."
+      this.note('brass',64,t,.18,.52,.05,this.seGain,'effect');
+      this.note('brass',60,t+.14,.30,.46,.05,this.seGain,'effect');
+      this.note('lowBrass',54,t+.28,.38,.36,.05,this.seGain,'effect');
+      return;
+    }
+    if(mode==='short'){
+      if(!this.allow('yard-alarm',.18))return;
+      this.note('brass',67,t,.09,.44,-.2,this.seGain,'effect');
+      this.note('brass',63,t+.06,.11,.34,.2,this.seGain,'effect');
+      return;
+    }
+    if(!this.allow('yard-alarm',.42))return;
+    // Urgent dual-tone arcade car horn honk!
+    this.note('brass',66,t,.19,.56,-.15,this.seGain,'effect');
+    this.note('brass',70,t,.19,.52,.15,this.seGain,'effect');
+  }
+  playGatling(pan=0){
+    if(!this.ctx||this.muted||this.seVol<=0)return;
+    if(!this.allow('warden-gatling',.062))return;
+    const rate=.96+this.random()*.16;
+    this.effect(this.variant('heavy'),.84,pan,0,rate*1.28);
+    this.effect(this.variant('metal'),.52,pan*.7,.008,rate*1.35);
+    this.effect('impactBody',.64,pan*.4,.004,.94);
+  }
+  playRobotDeploy(pan=0){
+    if(!this.ctx||this.muted||this.seVol<=0)return;
+    if(!this.allow('robot-deploy',.16))return;
+    const t=this.ctx.currentTime;
+    this.effect('landing',.92,pan,0,.78);
+    this.effect('metal0',.72,pan,.02,.82);
+    this.note('lead',55,t+.05,.12,.34,pan,this.seGain,'effect');
+    this.note('lead',67,t+.14,.16,.38,pan,this.seGain,'effect');
+  }
+  // v3.41.1 [AUDIO-317] A robot going down: plate hitting the floor and a falling power-down tone, no voice.
+  playRobotDown(pan=0){
+    if(!this.ctx||this.muted||this.seVol<=0)return;
+    if(!this.allow('robot-down',.09))return;
+    const t=this.ctx.currentTime;
+    this.effect(this.variant('metal'),.96,pan,0,.74);
+    this.effect('landing',.6,pan,.03,.7);
+    this.note('lead',64,t,.07,.3,pan,this.seGain,'effect');
+    this.note('lead',57,t+.07,.08,.28,pan,this.seGain,'effect');
+    this.note('lead',45,t+.15,.16,.26,pan,this.seGain,'effect');
+  }
+  playPrisonSiren(){
+    if(!this.ctx||this.muted||this.seVol<=0)return;
+    if(!this.allow('prison-siren',.95))return;
+    const t=this.ctx.currentTime;
+    for(const dt of [0,.42]){
+      this.note('lowBrass',45,t+dt,.34,.48,-.2,this.seGain,'effect');
+      this.note('brass',57,t+dt,.30,.38,.2,this.seGain,'effect');
+      this.note('brass',52,t+dt+.16,.22,.34,0,this.seGain,'effect');
     }
   }
   playBreak(material = 'wood') {
@@ -2463,15 +2669,16 @@ class SoundEngine {
     if (!this.allow('pickup', 0.08)) return;
     const t = this.ctx.currentTime;
     if (type === 'pipe') {
-      this.impactWeight(false, 0.45);
-      this.effect('metal0', 0.62, -0.1, 0, 0.88);
+      this.impactWeight(false, 0.54);
+      this.effect('metal0', 0.76, -0.1, 0, 0.94);
     } else {
-      this.effect('catch', 0.34, 0, 0, 0.92);
+      this.impactWeight(false, 0.34);
+      this.effect('catch', 0.42, 0, 0, 1.06);
     }
     const notes = type === 'food' ? [55, 60, 64] : type === 'pipe' ? [43, 50] : [64, 71, 76];
     for (const [i, n] of notes.entries()) {
-      this.note('brass', n, t + i * 0.055, 0.28, 0.34, i * 0.15 - 0.15, this.seGain, 'effect');
-      this.note('keys', n + 12, t + i * 0.055, 0.24, 0.24, 0.15 - i * 0.15, this.seGain, 'effect');
+      this.note('brass', n, t + i * 0.052, 0.32, 0.34, i * 0.15 - 0.15, this.seGain, 'effect');
+      this.note('keys', n + 12, t + i * 0.052, 0.28, 0.26, 0.15 - i * 0.15, this.seGain, 'effect');
     }
   }
   playCue(type) {

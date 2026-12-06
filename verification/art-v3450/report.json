@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "fails": [],
+  "results": {
+    "size": {
+      "guard": {
+        "stand": 188,
+        "lie": 182,
+        "air": 175
+      },
+      "enforcer": {
+        "stand": 218,
+        "lie": 217,
+        "air": 176
+      },
+      "inmate": {
+        "stand": 190,
+        "lie": 179,
+        "air": 215
+      },
+      "shanker": {
+        "stand": 177,
+        "lie": 169,
+        "air": 170
+      },
+      "chainbrute": {
+        "stand": 222,
+        "lie": 205,
+        "air": 207
+      },
+      "automaton": {
+        "stand": 193,
+        "lie": 185,
+        "air": 182
+      },
+      "gunbot": {
+        "stand": 192,
+        "lie": 187,
+        "air": 152
+      },
+      "heavybot": {
+        "stand": 221,
+        "lie": 231,
+        "air": 174
+      },
+      "bg_luka": {
+        "stand": 191,
+        "lie": 183,
+        "air": 182
+      },
+      "bg_misha": {
+        "stand": 191,
+        "lie": 184,
+        "air": 193
+      },
+      "boss": {
+        "stand": 271,
+        "lie": 255,
+        "air": 232
+      }
+    }
+  },
+  "shots": [
+    "warden-defeated",
+    "pods-falling",
+    "pods-open",
+    "cutin-warden",
+    "cutin-twins",
+    "wreck-defeat-burn",
+    "barrage"
+  ]
+}

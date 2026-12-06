@@ -1,5 +1,5 @@
 {
-  "version": "3.8.0",
+  "version": "3.39.0",
   "engine": "Microsoft Edge Neural Voices + Theatrical 2-Stage Prosody, NCC-PSOLA Pitch Contouring & Studio Mastering",
   "language": "en-US",
   "sampleRate": 24000,
@@ -18,7 +18,7 @@
         "heavy0": "Cut deep!",
         "heavy1": "Strike true!",
         "jump": "Hup!",
-        "dash": "Here I come!",
+        "dash": "Hah!",
         "hurt0": "Ack!",
         "hurt1": "Ugh!",
         "throw": "Got you!",
@@ -31,7 +31,7 @@
         "win": "Hmph! A duel well fought!",
         "ko": "No... my flame... fades...",
         "grabbed": "What?!",
-        "throw_release": "Out of my sight!",
+        "throw_release": "Oryah!",
         "thrown": "Damn you!",
         "throw_impact": "Gah!",
         "finish": "Your wicked flame ends here... By my blade!"
@@ -72,6 +72,22 @@
             "rate": "+20%",
             "pitch": "+22Hz"
           }
+        ],
+        "dash": [
+          {
+            "text": "Hah!",
+            "ipa": "hˈɑʔ",
+            "rate": "+26%",
+            "pitch": "+16Hz"
+          }
+        ],
+        "throw_release": [
+          {
+            "text": "Oryah!",
+            "ipa": "oɾjˈɑːʔ",
+            "rate": "+14%",
+            "pitch": "+14Hz"
+          }
         ]
       }
     },
@@ -89,7 +105,7 @@
         "heavy0": "Eat this!",
         "heavy1": "Watch this, pal!",
         "jump": "Hup!",
-        "dash": "Too slow!",
+        "dash": "Hup!",
         "hurt0": "Ack!",
         "hurt1": "Gah!",
         "throw": "Gotcha!",
@@ -102,7 +118,7 @@
         "win": "Haha! Victory is mine, baby!",
         "ko": "No way... Seriously?!",
         "grabbed": "Uh oh!",
-        "throw_release": "See ya!",
+        "throw_release": "Horyah!",
         "thrown": "Whoa, hold on!",
         "throw_impact": "Oof!",
         "finish": "Lights out, punk! We're taking this city back!"
@@ -143,6 +159,22 @@
             "rate": "+18%",
             "pitch": "+20Hz"
           }
+        ],
+        "dash": [
+          {
+            "text": "Hup!",
+            "ipa": "hˈʌp",
+            "rate": "+28%",
+            "pitch": "+20Hz"
+          }
+        ],
+        "throw_release": [
+          {
+            "text": "Horyah!",
+            "ipa": "hoɾjˈɑːʔ",
+            "rate": "+18%",
+            "pitch": "+18Hz"
+          }
         ]
       }
     },
@@ -160,7 +192,7 @@
         "heavy0": "Freeze solid!",
         "heavy1": "Pierce through!",
         "jump": "Up!",
-        "dash": "Watch yourself!",
+        "dash": "Hah!",
         "hurt0": "Ah!",
         "hurt1": "Ugh!",
         "throw": "Right there!",
@@ -173,7 +205,7 @@
         "win": "Sleep softly... beneath the ice.",
         "ko": "No... How could this happen...",
         "grabbed": "What?!",
-        "throw_release": "Begone!",
+        "throw_release": "Soryah!",
         "thrown": "Let go of me!",
         "throw_impact": "Ah!",
         "finish": "Your tyranny... shatters in ice tonight!"
@@ -214,6 +246,22 @@
             "rate": "+14%",
             "pitch": "+18Hz"
           }
+        ],
+        "dash": [
+          {
+            "text": "Hah!",
+            "ipa": "hˈɑʔ",
+            "rate": "+24%",
+            "pitch": "+16Hz"
+          }
+        ],
+        "throw_release": [
+          {
+            "text": "Soryah!",
+            "ipa": "soɾjˈɑːʔ",
+            "rate": "+14%",
+            "pitch": "+16Hz"
+          }
         ]
       }
     },
@@ -231,7 +279,7 @@
         "heavy0": "Crush them!",
         "heavy1": "Shatter!",
         "jump": "Hup!",
-        "dash": "Coming through!",
+        "dash": "Huh!",
         "hurt0": "Ack!",
         "hurt1": "Gah!",
         "throw": "Hold still!",
@@ -244,7 +292,7 @@
         "win": "Not bad! Come back when you're stronger!",
         "ko": "Gah... A worthy... battle...",
         "grabbed": "What?!",
-        "throw_release": "Fly!",
+        "throw_release": "Goryah!",
         "thrown": "Whoa! Curse you!",
         "throw_impact": "Oof!",
         "finish": "True strength... exists to protect the weak!"
@@ -285,6 +333,22 @@
             "rate": "+4%",
             "pitch": "-22Hz"
           }
+        ],
+        "dash": [
+          {
+            "text": "Huh!",
+            "ipa": "hˈʌʔ",
+            "rate": "+34%",
+            "pitch": "-24Hz"
+          }
+        ],
+        "throw_release": [
+          {
+            "text": "Goryah!",
+            "ipa": "ɡoɾjˈɑːʔ",
+            "rate": "+20%",
+            "pitch": "-22Hz"
+          }
         ]
       }
     },
@@ -302,7 +366,7 @@
         "heavy0": "Right there!",
         "heavy1": "Dance for me!",
         "jump": "Hop!",
-        "dash": "Over here!",
+        "dash": "Yah!",
         "hurt0": "Ow!",
         "hurt1": "Oh! Ah!",
         "throw": "Caught you!",
@@ -315,7 +379,7 @@
         "win": "The curtain falls... on our little dance.",
         "ko": "Ugh... How careless... of me...",
         "grabbed": "Whoa?!",
-        "throw_release": "Off you go!",
+        "throw_release": "Toryah!",
         "thrown": "Ah! Let go!",
         "throw_impact": "Oof!",
         "finish": "Wicked blossoms... scatter into nothingness!"
@@ -356,6 +420,22 @@
             "rate": "+16%",
             "pitch": "+18Hz"
           }
+        ],
+        "dash": [
+          {
+            "text": "Yah!",
+            "ipa": "jˈɑʔ",
+            "rate": "+28%",
+            "pitch": "+20Hz"
+          }
+        ],
+        "throw_release": [
+          {
+            "text": "Toryah!",
+            "ipa": "toɾjˈɑːʔ",
+            "rate": "+18%",
+            "pitch": "+18Hz"
+          }
         ]
       }
     },
@@ -373,7 +453,7 @@
         "heavy0": "Right there!",
         "heavy1": "I pierce you!",
         "jump": "Hup!",
-        "dash": "Pardon me!",
+        "dash": "Hup!",
         "hurt0": "Ah!",
         "hurt1": "No!",
         "throw": "Got you!",
@@ -386,7 +466,7 @@
         "win": "Magnificent! What a glorious match.",
         "ko": "Ah... I concede... defeat...",
         "grabbed": "Oh?!",
-        "throw_release": "Away with you!",
+        "throw_release": "Eiyah!",
         "thrown": "Unhand me!",
         "throw_impact": "Ugh!",
         "finish": "Curtain call! Victory... belongs to me!"
@@ -414,6 +494,22 @@
             "text": "Victory belongs to me!",
             "rate": "+14%",
             "pitch": "+18Hz"
+          }
+        ],
+        "dash": [
+          {
+            "text": "Hup!",
+            "ipa": "hˈʌp",
+            "rate": "+26%",
+            "pitch": "+16Hz"
+          }
+        ],
+        "throw_release": [
+          {
+            "text": "Eiyah!",
+            "ipa": "eɪjˈɑːʔ",
+            "rate": "+16%",
+            "pitch": "+16Hz"
           }
         ]
       }

@@ -19,6 +19,9 @@ const art = filter => Object.fromEntries(Object.entries(artManifest.assets).filt
   src: 'data:image/' + (entry.file.endsWith('.jpg') ? 'jpeg' : 'png') + ';base64,' + b64('assets/belt/art', entry.file)}]));
 
 // ---- Asset packs. Order matters: the game reads keys in insertion order. Each pack stays below 45 MB (checked).
+const PRISON_MOVES = /^prison-sheet-(attack|hit|getup|aim|summon|enrage)-/;
+const PRISON_VARIANTS = /^prison-sheet-(.+-)?(enforcer|gunbot|heavybot)$/;
+const PRISON_SCENERY = /^prison-sheet-(fx-slam|fx-plasma|fx-hit|ambient|fore-)/;
 const packs = [
   ...characters.map(id => ({name: 'sprites-' + id, kind: 'sprites', data: Object.fromEntries([id, id + '-motion', id + '-throw', id + '-locomotion'].filter(key =>
     // v3.21.0 [ANIM-217]: the walk / run sheet is optional; a character without one keeps the older cells.
@@ -33,16 +36,29 @@ const packs = [
   // of the manifest is in no pack or in two, or when a pack passes 45 MB.
   {name: 'belt-backgrounds', kind: 'beltArt', data: art(id => id.startsWith('district-'))},
   {name: 'factory-backgrounds', kind: 'beltArt', data: art(id => id.startsWith('factory-'))},
-  {name: 'belt-actors', kind: 'beltArt', data: art(id => ['props', 'fx-fire', 'rise-fx', 'yard-gt'].includes(id) || id.startsWith('voss-'))},
+  {name: 'belt-actors', kind: 'beltArt', data: art(id => ['props', 'fx-fire', 'rise-fx', 'yard-gt', 'yard-debris'].includes(id) || id.startsWith('voss-'))},
   {name: 'factory-actors', kind: 'beltArt', data: art(id => id === 'maw' || id.startsWith('maw-'))},
   {name: 'belt-v3280', kind: 'beltArt', data: art(id => id.startsWith('v3280-'))},
   {name: 'belt-v3290', kind: 'beltArt', data: art(id => id.startsWith('v3290-'))},
+  // v3.35.0 Armed walk (8 cells x 5 weapons a hero) and the street enemies' own bodies (4 sheets a body).
+  // v3.36.0 The armed run sheets (v3360-holdrun-*) share this pack.
+  {name: 'belt-v3350', kind: 'beltArt', data: art(id => id.startsWith('v3350-') || id.startsWith('v3360-'))},
+  {name: 'street-mooks', kind: 'beltArt', data: art(id => id.startsWith('mook-'))},
+  {name: 'boss-climax', kind: 'beltArt', data: art(id => id.startsWith('v3370-'))},
   {name: 'skyhook-art', kind:'beltArt',data:art(id=>id.startsWith('ascent-')||id.startsWith('skyhook-'))},
   {name: 'skyhook-actors', kind:'beltArt',data:art(id=>id.startsWith('hoist-'))},
   {name: 'resort-backgrounds',kind:'beltArt',data:art(id=>id.startsWith('resort-'))},
   {name: 'resort-actors',kind:'beltArt',data:art(id=>id.startsWith('beach-')&&!id.startsWith('beach-warlord'))},
   {name:'metro-backgrounds',kind:'beltArt',data:art(id=>id.startsWith('metro-'))},
-  {name:'metro-actors',kind:'beltArt',data:art(id=>id==='subway-train'||id.startsWith('beach-warlord')||id==='arena-crowd')},
+  {name:'metro-actors',kind:'beltArt',data:art(id=>id==='subway-train'||id.startsWith('beach-warlord')||id==='arena-crowd'||id.startsWith('v3380-'))},
+  {name:'prison-backgrounds',kind:'beltArt',data:art(id=>(id.startsWith('prison-')&&!id.startsWith('prison-sheet-'))||id.startsWith('v3410-')||id.startsWith('v3440-'))},
+  // v3.46.0 [BUILD-371] The attack / hit / getting-up cells and the warden's acting have a pack of their own.
+  // v3.47.0 [BUILD-381] The three enemies with a body of their own since prison-v3470 and the painted effects,
+  // foreground and props have a pack each.
+  {name:'prison-actors',kind:'beltArt',data:art(id=>id.startsWith('prison-sheet-')&&!PRISON_MOVES.test(id)&&!PRISON_VARIANTS.test(id)&&!PRISON_SCENERY.test(id))},
+  {name:'prison-moves',kind:'beltArt',data:art(id=>PRISON_MOVES.test(id)&&!PRISON_VARIANTS.test(id))},
+  {name:'prison-variants',kind:'beltArt',data:art(id=>PRISON_VARIANTS.test(id))},
+  {name:'prison-scenery',kind:'beltArt',data:art(id=>PRISON_SCENERY.test(id))},
   {name: 'belt-dash', kind: 'beltArt', data: art(id => id.startsWith('dash-'))}
 ];
 {

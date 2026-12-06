@@ -55,8 +55,8 @@ const root = path.resolve(__dirname, '..'), out = path.join(root, 'verification'
       check(s.scene === 'STREET' && s.stage === (layout.stages[i].id==='bonus'?-1:i) && s.lives === 3 && s.score === 0 && s.kills === 0, 'fresh run on '+layout.stages[i].title, s);
       await key('Escape'); await key('KeyQ'); s = await state(); check(s.scene === 'HUB' && !s.menu && s.start === layout.stages[i].id, 'pause, Q keeps '+layout.stages[i].title, s);
     }
-    const flow = await page.evaluate(() => { game.startStreet(0,4);const street=game.street;street.finish(true);street.resultTick=46;input.just={Enter:true};game.update();return game.scene; });
-    check(flow==='HUB','clearing stage 5 returns to HUB');
+    const flow = await page.evaluate(() => { game.startStreet(0,STREET_STAGES.length-1);const street=game.street;street.finish(true);street.resultTick=46;input.just={Enter:true};game.update();return game.scene; });
+    check(flow==='HUB','clearing final stage returns to HUB');
     // The classic game is unaffected, and drawing the HUB never changes state.
     const pure = await page.evaluate(() => { game.streetStageMenu = true; const snap = () => JSON.stringify([game.scene, game.stageTick, game.hubChoice, game.streetStageMenu, game.streetStageCursor, game.streetStartStage, sound.seed]); const a = snap(); for (let i = 0; i < 5; i++) game.draw(); const same = a === snap(); game.streetStageMenu = false; return same; });
     check(pure, 'drawing the menu changes no state');

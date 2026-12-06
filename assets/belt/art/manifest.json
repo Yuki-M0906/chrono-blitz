@@ -14,6 +14,7 @@
     "skyhook-towers": {"file":"skyhook-v3190/tower-block.png"},
     "skyhook-aerial": {"file":"skyhook-v3190/port-panorama.jpg"},
     "yard-gt": {"file":"industrial-v3172/gt-atlas.png"},
+    "yard-debris": {"file":"breaker-v3400/yard-debris.png"},
     "hoist-metal": {"file":"industrial-v3172/hoist-metal.png"},
     "hoist-gantry": {"file":"skyhook-v3180/gantry.png"},
     "hoist-winch": {"file":"skyhook-v3180/winch.png"},
@@ -368,6 +369,867 @@
       "file": "v3290/hold-celine.png",
       "columns": 6,
       "rows": 5
+    },
+    "v3350-holdwalk-volt": {
+      "file": "v3350/holdwalk-volt.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "v3350-holdwalk-kagura": {
+      "file": "v3350/holdwalk-kagura.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "v3350-holdwalk-freya": {
+      "file": "v3350/holdwalk-freya.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "v3350-holdwalk-titan": {
+      "file": "v3350/holdwalk-titan.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "v3350-holdwalk-ayame": {
+      "file": "v3350/holdwalk-ayame.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "v3350-holdwalk-celine": {
+      "file": "v3350/holdwalk-celine.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "v3360-holdrun-kagura": {
+      "file": "v3360/holdrun-kagura.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "v3360-holdrun-volt": {
+      "file": "v3360/holdrun-volt.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "v3360-holdrun-freya": {
+      "file": "v3360/holdrun-freya.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "v3360-holdrun-titan": {
+      "file": "v3360/holdrun-titan.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "v3360-holdrun-ayame": {
+      "file": "v3360/holdrun-ayame.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "v3360-holdrun-celine": {
+      "file": "v3360/holdrun-celine.png",
+      "columns": 8,
+      "rows": 5
+    },
+    "mook-punk-m": {
+      "file": "../../sprites/mooks-v3350/mook-punk-m.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-punk-m-motion": {
+      "file": "../../sprites/mooks-v3350/mook-punk-m-motion.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-punk-m-throw": {
+      "file": "../../sprites/mooks-v3350/mook-punk-m-throw.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-punk-m-locomotion": {
+      "file": "../../sprites/mooks-v3350/mook-punk-m-locomotion.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-punk-f": {
+      "file": "../../sprites/mooks-v3350/mook-punk-f.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-punk-f-motion": {
+      "file": "../../sprites/mooks-v3350/mook-punk-f-motion.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-punk-f-throw": {
+      "file": "../../sprites/mooks-v3350/mook-punk-f-throw.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-punk-f-locomotion": {
+      "file": "../../sprites/mooks-v3350/mook-punk-f-locomotion.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-knife-m": {
+      "file": "../../sprites/mooks-v3350/mook-knife-m.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-knife-m-motion": {
+      "file": "../../sprites/mooks-v3350/mook-knife-m-motion.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-knife-m-throw": {
+      "file": "../../sprites/mooks-v3350/mook-knife-m-throw.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-knife-m-locomotion": {
+      "file": "../../sprites/mooks-v3350/mook-knife-m-locomotion.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-knife-f": {
+      "file": "../../sprites/mooks-v3350/mook-knife-f.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-knife-f-motion": {
+      "file": "../../sprites/mooks-v3350/mook-knife-f-motion.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-knife-f-throw": {
+      "file": "../../sprites/mooks-v3350/mook-knife-f-throw.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-knife-f-locomotion": {
+      "file": "../../sprites/mooks-v3350/mook-knife-f-locomotion.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-brute-m": {
+      "file": "../../sprites/mooks-v3350/mook-brute-m.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-brute-m-motion": {
+      "file": "../../sprites/mooks-v3350/mook-brute-m-motion.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-brute-m-throw": {
+      "file": "../../sprites/mooks-v3350/mook-brute-m-throw.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "mook-brute-m-locomotion": {
+      "file": "../../sprites/mooks-v3350/mook-brute-m-locomotion.png",
+      "columns": 6,
+      "rows": 4
+    },
+    "v3370-bg-p2-0": {
+      "file": "boss-v3370/bg-p2-voss.jpg",
+      "horizon": 0.71
+    },
+    "v3370-bg-p2-1": {
+      "file": "boss-v3370/bg-p2-maw.jpg",
+      "horizon": 0.706
+    },
+    "v3370-bg-p2-2": {
+      "file": "boss-v3370/bg-p2-twins.jpg",
+      "horizon": 0.788
+    },
+    "v3370-bg-p2-3": {
+      "file": "boss-v3370/bg-p2-oswald.jpg",
+      "horizon": 0.70
+    },
+    "v3370-bg-p2-4": {
+      "file": "boss-v3370/bg-p2-vesper.jpg"
+    },
+    "v3370-boss-fx": {
+      "file": "boss-v3370/boss-fx-atlas.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "v3370-boss-cutins": {
+      "file": "boss-v3370/boss-cutins.jpg",
+      "strips": 5
+    },
+    "v3380-train-midcar": {
+      "file": "metro-v3380/train-midcar.png",
+      "columns": 1,
+      "rows": 2
+    },
+    "v3380-metro-signage": {
+      "file": "metro-v3380/metro-signage.png",
+      "columns": 2,
+      "rows": 2
+    },
+    "v3380-metro-cutins": {
+      "file": "metro-v3380/metro-cutins.jpg",
+      "strips": 3
+    },
+    "prison-0": {
+      "file": "prison-v3430/prison-wide-0.jpg",
+      "horizon": 0.6864
+    },
+    "prison-1": {
+      "file": "prison-v3430/prison-wide-1.jpg",
+      "horizon": 0.6864
+    },
+    "prison-2": {
+      "file": "prison-v3430/prison-wide-2.jpg",
+      "horizon": 0.6864
+    },
+    "prison-3": {
+      "file": "prison-v3430/prison-wide-3.jpg",
+      "horizon": 0.6864
+    },
+    "prison-4": {
+      "file": "prison-v3430/prison-wide-4.jpg",
+      "horizon": 0.6864
+    },
+    "prison-5": {
+      "file": "prison-v3430/prison-wide-5.jpg",
+      "horizon": 0.6864
+    },
+    "prison-6": {
+      "file": "prison-v3430/prison-wide-6.jpg",
+      "horizon": 0.6864
+    },
+    "prison-p2-warden": {
+      "file": "prison-v3430/prison-wide-p2-warden.jpg",
+      "horizon": 0.6864
+    },
+    "v3410-cutin-warden": {
+      "file": "prison-v3410/cutin-warden.jpg"
+    },
+    "v3410-cutin-twins": {
+      "file": "prison-v3410/cutin-twins.jpg"
+    },
+    "prison-sheet-guard": {
+      "file": "prison-v3410/sheet-guard.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-inmate": {
+      "file": "prison-v3410/sheet-inmate.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-robot": {
+      "file": "prison-v3410/sheet-robot.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-warden": {
+      "file": "prison-v3410/sheet-warden.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-luka": {
+      "file": "prison-v3410/sheet-luka.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-misha": {
+      "file": "prison-v3410/sheet-misha.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-down-guard": {
+      "file": "prison-v3440/down-guard.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-down-inmate": {
+      "file": "prison-v3440/down-inmate.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-down-robot": {
+      "file": "prison-v3440/down-robot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-down-warden": {
+      "file": "prison-v3440/down-warden.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-down-luka": {
+      "file": "prison-v3440/down-luka.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-down-misha": {
+      "file": "prison-v3440/down-misha.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-down-shanker": {
+      "file": "prison-v3411/down-shanker.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-down-chainbrute": {
+      "file": "prison-v3411/down-chainbrute.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-melee-robot": {
+      "file": "prison-v3411/melee-robot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-melee-warden": {
+      "file": "prison-v3440/melee-warden.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-shanker": {
+      "file": "prison-v3411/sheet-shanker.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-chainbrute": {
+      "file": "prison-v3411/sheet-chainbrute.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-guard": {
+      "file": "prison-v3411/walk-guard.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-inmate": {
+      "file": "prison-v3411/walk-inmate.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-robot": {
+      "file": "prison-v3411/walk-robot.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-warden": {
+      "file": "prison-v3411/walk-warden.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-luka": {
+      "file": "prison-v3411/walk-luka.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-misha": {
+      "file": "prison-v3411/walk-misha.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-shanker": {
+      "file": "prison-v3411/walk-shanker.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-chainbrute": {
+      "file": "prison-v3411/walk-chainbrute.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "v3440-cutin-warden": {
+      "file": "prison-v3440/cutin-wide-warden.jpg"
+    },
+    "v3440-cutin-twins": {
+      "file": "prison-v3440/cutin-wide-twins.jpg"
+    },
+    "prison-sheet-shoot-robot": {
+      "file": "prison-v3440/shoot-robot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-fire-warden": {
+      "file": "prison-v3440/fire-warden.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-burn-guard": {
+      "file": "prison-v3460/burn-guard.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-burn-inmate": {
+      "file": "prison-v3460/burn-inmate.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-burn-robot": {
+      "file": "prison-v3460/burn-robot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-burn-warden": {
+      "file": "prison-v3460/burn-warden.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-burn-luka": {
+      "file": "prison-v3460/burn-luka.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-burn-misha": {
+      "file": "prison-v3460/burn-misha.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-burn-shanker": {
+      "file": "prison-v3460/burn-shanker.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-burn-chainbrute": {
+      "file": "prison-v3460/burn-chainbrute.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-wreck-robot": {
+      "file": "prison-v3440/wreck-robot.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-defeat-warden": {
+      "file": "prison-v3440/defeat-warden.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-warden-p2": {
+      "file": "prison-v3440/sheet-warden-p2.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-warden-p2": {
+      "file": "prison-v3440/walk-warden-p2.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-fx-gatling": {
+      "file": "prison-v3440/fx-gatling.png",
+      "columns": 4,
+      "rows": 2
+    },
+    "prison-sheet-fx-droppod": {
+      "file": "prison-v3440/fx-droppod.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-idle-guard": {
+      "file": "prison-v3440/idle-guard.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-idle-inmate": {
+      "file": "prison-v3440/idle-inmate.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-idle-robot": {
+      "file": "prison-v3440/idle-robot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-idle-warden": {
+      "file": "prison-v3440/idle-warden.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-idle-luka": {
+      "file": "prison-v3440/idle-luka.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-idle-misha": {
+      "file": "prison-v3440/idle-misha.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-idle-shanker": {
+      "file": "prison-v3440/idle-shanker.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-idle-chainbrute": {
+      "file": "prison-v3440/idle-chainbrute.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-fire-warden-p2": {
+      "file": "prison-v3450/fire-warden-p2.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-melee-warden-p2": {
+      "file": "prison-v3450/melee-warden-p2.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-down-warden-p2": {
+      "file": "prison-v3450/down-warden-p2.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-idle-warden-p2": {
+      "file": "prison-v3450/idle-warden-p2.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-defeat-warden-p2": {
+      "file": "prison-v3460/defeat-warden-p2.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-attack-guard": {
+      "file": "prison-v3460/attack-guard.png",
+      "columns": 5,
+      "rows": 1
+    },
+    "prison-sheet-attack-inmate": {
+      "file": "prison-v3460/attack-inmate.png",
+      "columns": 5,
+      "rows": 1
+    },
+    "prison-sheet-attack-shanker": {
+      "file": "prison-v3460/attack-shanker.png",
+      "columns": 5,
+      "rows": 1
+    },
+    "prison-sheet-attack-chainbrute": {
+      "file": "prison-v3460/attack-chainbrute.png",
+      "columns": 5,
+      "rows": 1
+    },
+    "prison-sheet-attack-luka": {
+      "file": "prison-v3460/attack-luka.png",
+      "columns": 5,
+      "rows": 1
+    },
+    "prison-sheet-attack-misha": {
+      "file": "prison-v3460/attack-misha.png",
+      "columns": 5,
+      "rows": 1
+    },
+    "prison-sheet-hit-guard": {
+      "file": "prison-v3460/hit-guard.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-hit-inmate": {
+      "file": "prison-v3460/hit-inmate.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-hit-shanker": {
+      "file": "prison-v3460/hit-shanker.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-hit-chainbrute": {
+      "file": "prison-v3460/hit-chainbrute.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-hit-robot": {
+      "file": "prison-v3460/hit-robot.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-hit-luka": {
+      "file": "prison-v3460/hit-luka.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-hit-misha": {
+      "file": "prison-v3460/hit-misha.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-hit-warden": {
+      "file": "prison-v3470/hit-warden.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-hit-warden-p2": {
+      "file": "prison-v3470/hit-warden-p2.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-guard": {
+      "file": "prison-v3460/getup-guard.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-inmate": {
+      "file": "prison-v3460/getup-inmate.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-shanker": {
+      "file": "prison-v3460/getup-shanker.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-chainbrute": {
+      "file": "prison-v3460/getup-chainbrute.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-robot": {
+      "file": "prison-v3460/getup-robot.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-luka": {
+      "file": "prison-v3460/getup-luka.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-misha": {
+      "file": "prison-v3460/getup-misha.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-warden": {
+      "file": "prison-v3470/getup-warden.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-warden-p2": {
+      "file": "prison-v3470/getup-warden-p2.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-aim-warden": {
+      "file": "prison-v3460/aim-warden.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-aim-warden-p2": {
+      "file": "prison-v3460/aim-warden-p2.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-summon-warden": {
+      "file": "prison-v3460/summon-warden.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-summon-warden-p2": {
+      "file": "prison-v3460/summon-warden-p2.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-enrage-warden": {
+      "file": "prison-v3460/enrage-warden.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-enforcer": {
+      "file": "prison-v3470/sheet-enforcer.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-enforcer": {
+      "file": "prison-v3470/walk-enforcer.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-idle-enforcer": {
+      "file": "prison-v3470/idle-enforcer.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-down-enforcer": {
+      "file": "prison-v3470/down-enforcer.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-burn-enforcer": {
+      "file": "prison-v3470/burn-enforcer.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-hit-enforcer": {
+      "file": "prison-v3470/hit-enforcer.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-enforcer": {
+      "file": "prison-v3470/getup-enforcer.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-gunbot": {
+      "file": "prison-v3470/sheet-gunbot.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-gunbot": {
+      "file": "prison-v3470/walk-gunbot.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-idle-gunbot": {
+      "file": "prison-v3470/idle-gunbot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-down-gunbot": {
+      "file": "prison-v3470/down-gunbot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-burn-gunbot": {
+      "file": "prison-v3470/burn-gunbot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-hit-gunbot": {
+      "file": "prison-v3470/hit-gunbot.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-gunbot": {
+      "file": "prison-v3470/getup-gunbot.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-heavybot": {
+      "file": "prison-v3470/sheet-heavybot.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-walk-heavybot": {
+      "file": "prison-v3470/walk-heavybot.png",
+      "columns": 3,
+      "rows": 2
+    },
+    "prison-sheet-idle-heavybot": {
+      "file": "prison-v3470/idle-heavybot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-down-heavybot": {
+      "file": "prison-v3470/down-heavybot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-burn-heavybot": {
+      "file": "prison-v3470/burn-heavybot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-hit-heavybot": {
+      "file": "prison-v3470/hit-heavybot.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-getup-heavybot": {
+      "file": "prison-v3470/getup-heavybot.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-attack-enforcer": {
+      "file": "prison-v3470/attack-enforcer.png",
+      "columns": 5,
+      "rows": 1
+    },
+    "prison-sheet-shoot-gunbot": {
+      "file": "prison-v3470/shoot-gunbot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-melee-gunbot": {
+      "file": "prison-v3470/melee-gunbot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-wreck-gunbot": {
+      "file": "prison-v3470/wreck-gunbot.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-melee-heavybot": {
+      "file": "prison-v3470/melee-heavybot.png",
+      "columns": 3,
+      "rows": 1
+    },
+    "prison-sheet-wreck-heavybot": {
+      "file": "prison-v3470/wreck-heavybot.png",
+      "columns": 4,
+      "rows": 1
+    },
+    "prison-sheet-fx-slam": {
+      "file": "prison-v3470/fx-slam.png",
+      "columns": 4,
+      "rows": 2
+    },
+    "prison-sheet-fx-plasma": {
+      "file": "prison-v3470/fx-plasma.png",
+      "columns": 4,
+      "rows": 2
+    },
+    "prison-sheet-fx-hit": {
+      "file": "prison-v3470/fx-hit.png",
+      "columns": 4,
+      "rows": 3
+    },
+    "prison-sheet-fore-0": {
+      "file": "prison-v3470/fore-0.png",
+      "columns": 1,
+      "rows": 1
+    },
+    "prison-sheet-fore-1": {
+      "file": "prison-v3470/fore-1.png",
+      "columns": 1,
+      "rows": 1
+    },
+    "prison-sheet-fore-2": {
+      "file": "prison-v3470/fore-2.png",
+      "columns": 1,
+      "rows": 1
+    },
+    "prison-sheet-fore-3": {
+      "file": "prison-v3470/fore-3.png",
+      "columns": 1,
+      "rows": 1
+    },
+    "prison-sheet-fore-4": {
+      "file": "prison-v3470/fore-4.png",
+      "columns": 1,
+      "rows": 1
+    },
+    "prison-sheet-fore-5": {
+      "file": "prison-v3470/fore-5.png",
+      "columns": 1,
+      "rows": 1
+    },
+    "prison-sheet-fore-6": {
+      "file": "prison-v3470/fore-6.png",
+      "columns": 1,
+      "rows": 1
+    },
+    "prison-sheet-fore-6-p2": {
+      "file": "prison-v3470/fore-6-p2.png",
+      "columns": 1,
+      "rows": 1
+    },
+    "prison-sheet-ambient": {
+      "file": "prison-v3470/ambient.png",
+      "columns": 4,
+      "rows": 4
     }
   }
 }

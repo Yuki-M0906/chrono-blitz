@@ -1,8 +1,116 @@
 {
-  "version": "3.8.0",
+  "version": "3.39.0",
   "engine": "Kokoro-82M (Apache-2.0, local synthesis) + Theatrical 2-Stage Prosody, NCC-PSOLA Pitch Contouring & Studio Mastering",
   "sampleRate": 24000,
   "clips": [
+    {
+      "id": "kagura-dash",
+      "voice": "am_fenrir",
+      "text": "Hah!",
+      "seconds": 0.433,
+      "peak": 29163,
+      "rms": 5737.09,
+      "sha256": "9594a969b7cc4c6652aeea8b98b170832237e4dce5cda47b2217537bbd8c6d4e"
+    },
+    {
+      "id": "kagura-throw_release",
+      "voice": "am_fenrir",
+      "text": "Oryah!",
+      "seconds": 0.657,
+      "peak": 29163,
+      "rms": 5976.39,
+      "sha256": "08be5601b41090a51c4f8811e9cff3efe23c610b47aa54ec848ee6b544a0f382"
+    },
+    {
+      "id": "volt-dash",
+      "voice": "am_puck",
+      "text": "Hup!",
+      "seconds": 0.361,
+      "peak": 29163,
+      "rms": 4771.43,
+      "sha256": "a9e1252dd1c2dbae195ddec51b64acc19bf3519ae8c04fb02039b3d12ef73fa8"
+    },
+    {
+      "id": "volt-throw_release",
+      "voice": "am_puck",
+      "text": "Horyah!",
+      "seconds": 0.715,
+      "peak": 29163,
+      "rms": 6697.01,
+      "sha256": "fc74818419ec75e06abc6b78c784ab1c0eae69f2dfe71c4b4ed6b64abde1669d"
+    },
+    {
+      "id": "freya-dash",
+      "voice": "af_bella",
+      "text": "Hah!",
+      "seconds": 0.379,
+      "peak": 26598,
+      "rms": 8027.91,
+      "sha256": "68f1af2839e38893301e3671d379d83435c72ae16068e1007298e54ab907ecf9"
+    },
+    {
+      "id": "freya-throw_release",
+      "voice": "af_bella",
+      "text": "Soryah!",
+      "seconds": 0.665,
+      "peak": 29163,
+      "rms": 6660.86,
+      "sha256": "3fc9ce9059eab3d04e19147b9032235df5b6340e6ff1cb07dfa1a58cf34ab3f4"
+    },
+    {
+      "id": "titan-dash",
+      "voice": "bm_george",
+      "text": "Huh!",
+      "seconds": 0.57,
+      "peak": 29163,
+      "rms": 7555.89,
+      "sha256": "f6d2be17e6735bcb0f28948af6877d69e03e15cb1448d310ecb318f82ce628a0"
+    },
+    {
+      "id": "titan-throw_release",
+      "voice": "bm_george",
+      "text": "Goryah!",
+      "seconds": 0.948,
+      "peak": 25354,
+      "rms": 8027.91,
+      "sha256": "f5f59fb90cf938307d26c82f01d334279251ab63197dd92d6552d648d1b7aa95"
+    },
+    {
+      "id": "ayame-dash",
+      "voice": "af_heart",
+      "text": "Yah!",
+      "seconds": 0.465,
+      "peak": 29163,
+      "rms": 7495.58,
+      "sha256": "6f7d074417c190b9e7f19cef3e3240d5523cb9afd81774ba03a36e31a5303420"
+    },
+    {
+      "id": "ayame-throw_release",
+      "voice": "af_heart",
+      "text": "Toryah!",
+      "seconds": 0.703,
+      "peak": 29163,
+      "rms": 7398.8,
+      "sha256": "72c5209dc832373940fee262bdfb6edb92b0e7fca51a76ba906839612a3b9f5d"
+    },
+    {
+      "id": "celine-dash",
+      "voice": "bf_emma",
+      "text": "Hup!",
+      "seconds": 0.358,
+      "peak": 29163,
+      "rms": 7921.7,
+      "sha256": "14219a023a15ee7dd4a72c9a534b1b56af08a9888e50e29398cd3b8e6c558794"
+    },
+    {
+      "id": "celine-throw_release",
+      "voice": "bf_emma",
+      "text": "Eiyah!",
+      "seconds": 0.782,
+      "peak": 29163,
+      "rms": 7241.43,
+      "sha256": "e242043d68e8ee40d747203198f30c94cfc84caf47300dfddb5d111328fbb92a"
+    },
     {
       "id": "kagura-light0",
       "voice": "am_fenrir",
@@ -47,15 +155,6 @@
       "peak": 29163,
       "rms": 4785.03,
       "sha256": "5c5165381fb352572eafe8ec2f212e77abb26a06bce7e82c8f8fc16cd82fbd39"
-    },
-    {
-      "id": "kagura-dash",
-      "voice": "am_fenrir",
-      "text": "Here I come!",
-      "seconds": 0.679,
-      "peak": 29163,
-      "rms": 6418.62,
-      "sha256": "8cfd411b10f33ac6a688f4e8eab22397cc5c15553149708e3db6380ebf8feb0c"
     },
     {
       "id": "kagura-hurt0",
@@ -166,15 +265,6 @@
       "sha256": "cc772f2c3fe4e2109bbe7199871e69000766169536118cedc29dd590efc0e992"
     },
     {
-      "id": "kagura-throw_release",
-      "voice": "am_fenrir",
-      "text": "Out of my sight!",
-      "seconds": 0.737,
-      "peak": 29163,
-      "rms": 5267.21,
-      "sha256": "0bb55f72a1d92b378ef8c933bdef5b0d1d46f6bc8e9ba4e37613aa0e8424daec"
-    },
-    {
       "id": "kagura-thrown",
       "voice": "am_fenrir",
       "text": "Damn you!",
@@ -245,15 +335,6 @@
       "peak": 29163,
       "rms": 5318.79,
       "sha256": "6e2d0bfb1b4e44a1b2ebddcbb26a8d0843db394a517d31f929d97ed7dde5895e"
-    },
-    {
-      "id": "volt-dash",
-      "voice": "am_puck",
-      "text": "Too slow!",
-      "seconds": 0.635,
-      "peak": 29163,
-      "rms": 7045.95,
-      "sha256": "fc52a036ceb85d78c5e056d33bda3c0f735f29b23532e1621b4cf5cfd9d267d6"
     },
     {
       "id": "volt-hurt0",
@@ -364,15 +445,6 @@
       "sha256": "34837305c2921e2c88599644db5ab2daa1976baf6087ea480651263e5c0361a7"
     },
     {
-      "id": "volt-throw_release",
-      "voice": "am_puck",
-      "text": "See ya!",
-      "seconds": 0.518,
-      "peak": 29163,
-      "rms": 7047.39,
-      "sha256": "571cca0a7d71bccf280bf96e5653877953b420b632f525d93e2691a366c6215d"
-    },
-    {
       "id": "volt-thrown",
       "voice": "am_puck",
       "text": "Whoa, hold on!",
@@ -443,15 +515,6 @@
       "peak": 29163,
       "rms": 6233.94,
       "sha256": "41e577708aad5eaac29082acb29405dccdf100732f407b5b4733b2bd1540a818"
-    },
-    {
-      "id": "freya-dash",
-      "voice": "af_bella",
-      "text": "Watch yourself!",
-      "seconds": 0.749,
-      "peak": 29163,
-      "rms": 5791.31,
-      "sha256": "9ab705392fcb2aac47b32c174e800458ca0dfbe7cda4325b12d2b10e1789981e"
     },
     {
       "id": "freya-hurt0",
@@ -562,15 +625,6 @@
       "sha256": "adf4e78265d05faa411476bd92367f02bb7bd092e04a88afd9b758d7ed5540fe"
     },
     {
-      "id": "freya-throw_release",
-      "voice": "af_bella",
-      "text": "Begone!",
-      "seconds": 0.547,
-      "peak": 29163,
-      "rms": 6882.39,
-      "sha256": "f9e95326bca7d11b9c7948d2d8a7b63bf9f79f431272e7f70c36b51a2858dbe2"
-    },
-    {
       "id": "freya-thrown",
       "voice": "af_bella",
       "text": "Let go of me!",
@@ -641,15 +695,6 @@
       "peak": 29163,
       "rms": 6220.1,
       "sha256": "f78284e16d61fe24eb9d7f45f240b4e87739ea1c62e12212aa095f6047c7ea4d"
-    },
-    {
-      "id": "titan-dash",
-      "voice": "bm_george",
-      "text": "Coming through!",
-      "seconds": 1.054,
-      "peak": 29152,
-      "rms": 8027.92,
-      "sha256": "182b620657996a82984e806837a3a831e791ac6d807f7f5cf89304c5dd652a49"
     },
     {
       "id": "titan-hurt0",
@@ -760,15 +805,6 @@
       "sha256": "5a6e653cfbe1c6cc5ac9ac64f112e630f2ea65ff7160accb2d2bb3ecc85a0374"
     },
     {
-      "id": "titan-throw_release",
-      "voice": "bm_george",
-      "text": "Fly!",
-      "seconds": 0.728,
-      "peak": 27433,
-      "rms": 8027.91,
-      "sha256": "b50e4a150f0db237a8623c628e1ed272d231a012ab62934e755c5b54a49aa005"
-    },
-    {
       "id": "titan-thrown",
       "voice": "bm_george",
       "text": "Whoa! Curse you!",
@@ -839,15 +875,6 @@
       "peak": 29163,
       "rms": 6512.97,
       "sha256": "179b2031d38544a43dd1c0f8c5b8d6d3ffabca67023037b5d31b5fd05b239f65"
-    },
-    {
-      "id": "ayame-dash",
-      "voice": "af_heart",
-      "text": "Over here!",
-      "seconds": 0.605,
-      "peak": 29163,
-      "rms": 6040.65,
-      "sha256": "260a3095d63b47d74ab41ca557c9bd92d8c4469c3bae0f25d74dac9e398348b7"
     },
     {
       "id": "ayame-hurt0",
@@ -958,15 +985,6 @@
       "sha256": "8d8ad4d62ffcfdac418373a85df3befa721bae6a75ab670d584eae182fd4e420"
     },
     {
-      "id": "ayame-throw_release",
-      "voice": "af_heart",
-      "text": "Off you go!",
-      "seconds": 0.699,
-      "peak": 29163,
-      "rms": 6162.93,
-      "sha256": "df9f9e79af0518214c7259df7327aa6f54c2bc148f17aed54008059b4aa7069e"
-    },
-    {
       "id": "ayame-thrown",
       "voice": "af_heart",
       "text": "Ah! Let go!",
@@ -1037,15 +1055,6 @@
       "peak": 29163,
       "rms": 5469.97,
       "sha256": "c2e06047188d4bcccfe7467297f44f1f040c7bbed1216031476d04815c6328bb"
-    },
-    {
-      "id": "celine-dash",
-      "voice": "bf_emma",
-      "text": "Pardon me!",
-      "seconds": 1.125,
-      "peak": 29163,
-      "rms": 6316.61,
-      "sha256": "79cdf322ea53f8d4873dc8f9a4fa68ccd99106d16d62f7a10a162adb7c19d478"
     },
     {
       "id": "celine-hurt0",
@@ -1154,15 +1163,6 @@
       "peak": 29163,
       "rms": 5418.25,
       "sha256": "a570d2927b019899c5bc21eceb3ebd13a5caff59aa87c7d4b8e48f87107d482b"
-    },
-    {
-      "id": "celine-throw_release",
-      "voice": "bf_emma",
-      "text": "Away with you!",
-      "seconds": 0.898,
-      "peak": 29163,
-      "rms": 7707.06,
-      "sha256": "3ea150eaafeb05b7628a023fc5e0210affae1bd6e6759194f36a32992e1eecb3"
     },
     {
       "id": "celine-thrown",

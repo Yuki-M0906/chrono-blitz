@@ -36,7 +36,7 @@ let browser;
   });
   assert.equal(loaded.images,Object.keys(manifest.assets).length); assert.equal(loaded.districts,5); assert.equal(loaded.factory,5); assert.equal(loaded.monsterCells,24);
   assert.equal(loaded.props,8); assert.equal(loaded.bossPoses,72); assert.deepEqual(loaded.errors,[]);
-  for(const a of loaded.transparent)assert(a.ratio>.35 && a.ratio<(a.id.endsWith('-walk')?.97:.9), a.id+' alpha'); // v3.21.0: walk sheets fill 8 or 16 of 24 cells
+  for(const a of loaded.transparent)assert(a.ratio>(a.id==='v3380-train-midcar'?.15:.35)/* v3.38.1: the two subway cars fill four fifths of their sheet */ && a.ratio<(a.id.endsWith('-walk')||a.id.startsWith('mook-')||a.id.startsWith('prison-sheet-fx-')?.97:.9)+(/^prison-sheet-(fx-(slam|plasma|hit)|fore-|ambient)/.test(a.id)?.1:0)/* v3.47.0: thin effects, foreground posts and small props */, a.id+' alpha'); // v3.21.0: walk sheets fill 8 or 16 of 24 cells; v3.35.0: the street enemy bodies fill 6 to 12; v3.45.0: the Stage 6 effect sheets are mostly empty
   const stage = async (area, seam=false, stageIndex=0) => {
     await page.evaluate(({area,seam,stageIndex})=>{
       sound.playBGM=()=>{}; sound.announce=()=>{}; fighterVoice.play=()=>false;

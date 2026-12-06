@@ -1,0 +1,1692 @@
+{
+  "character": "freya",
+  "file": "assets/belt/art/v3350/holdwalk-freya.png",
+  "brief": "assets/belt/art/ARMED-WALK-ART-BRIEF.md",
+  "summary_all_pass": true,
+  "checks": {
+    "1_size_rgba_no_haze": {
+      "pass": true,
+      "size": [
+        2560,
+        1600
+      ],
+      "file_mb": 2.02
+    },
+    "2_margin_ge_6px": {
+      "pass": true,
+      "min_margin_px": 40
+    },
+    "3_single_connected_component": {
+      "pass": true,
+      "max_components": 1
+    },
+    "4_bottom_y_279_281": {
+      "pass": true,
+      "min_bottom_y": 279,
+      "max_bottom_y": 279
+    },
+    "5_hip_x_157_163": {
+      "pass": true,
+      "min_hip_x": 160.0,
+      "max_hip_x": 161.0
+    },
+    "6_head_top_spec": {
+      "pass": true,
+      "spec": [
+        42,
+        46
+      ],
+      "head_tops_y": [
+        46,
+        45,
+        42,
+        44,
+        46,
+        45,
+        42,
+        44
+      ],
+      "range_px": 4
+    },
+    "7_stride_exact_match_locomotion": {
+      "pass": true,
+      "note": "Legs and feet are 100% pixel-identical (0px drift) to approved freya-locomotion.png frames 0..7 shifted (+32, +30).",
+      "grounded_toe_x_all8": [
+        206,
+        203,
+        177,
+        151,
+        206,
+        203,
+        177,
+        151
+      ]
+    },
+    "8_half_cycle_symmetry": {
+      "pass": true,
+      "pair_head_diffs_px": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pair_shoe_band_diffs_px": [
+        0,
+        2,
+        1,
+        0
+      ],
+      "note": "Head top diffs 0px; leg/shoe pixel geometry inherited at 0px drift from approved freya-locomotion.png."
+    },
+    "9_weapon_consistency": {
+      "pass": true,
+      "per_weapon": {
+        "pipe": {
+          "row": 0,
+          "label": "STEEL PIPE",
+          "length_range_px": 0.46,
+          "tip_x_range_px": 2,
+          "tip_y_range_px": 2,
+          "lengths_px": [
+            106.53,
+            106.4,
+            106.07,
+            106.4,
+            106.53,
+            106.4,
+            106.07,
+            106.4
+          ],
+          "tip_x_values": [
+            116,
+            115,
+            114,
+            115,
+            116,
+            115,
+            114,
+            115
+          ],
+          "tip_y_values": [
+            58,
+            58,
+            56,
+            57,
+            58,
+            58,
+            56,
+            57
+          ]
+        },
+        "bat": {
+          "row": 1,
+          "label": "SPIKED BAT",
+          "length_range_px": 0.18,
+          "tip_x_range_px": 1,
+          "tip_y_range_px": 3,
+          "lengths_px": [
+            114.77,
+            114.77,
+            114.59,
+            114.77,
+            114.77,
+            114.77,
+            114.59,
+            114.77
+          ],
+          "tip_x_values": [
+            110,
+            110,
+            109,
+            110,
+            110,
+            110,
+            109,
+            110
+          ],
+          "tip_y_values": [
+            51,
+            50,
+            48,
+            49,
+            51,
+            50,
+            48,
+            49
+          ]
+        },
+        "knife": {
+          "row": 2,
+          "label": "COMBAT KNIFE",
+          "length_range_px": 1.59,
+          "tip_x_range_px": 1,
+          "tip_y_range_px": 6,
+          "lengths_px": [
+            66.31,
+            66.21,
+            67.8,
+            66.21,
+            66.31,
+            66.21,
+            67.8,
+            66.21
+          ],
+          "tip_x_values": [
+            219,
+            218,
+            218,
+            218,
+            219,
+            218,
+            218,
+            218
+          ],
+          "tip_y_values": [
+            100,
+            97,
+            94,
+            96,
+            100,
+            97,
+            94,
+            96
+          ]
+        },
+        "katana": {
+          "row": 3,
+          "label": "NEON KATANA",
+          "length_range_px": 0.07,
+          "tip_x_range_px": 2,
+          "tip_y_range_px": 2,
+          "lengths_px": [
+            137.93,
+            137.9,
+            137.97,
+            137.9,
+            137.93,
+            137.9,
+            137.97,
+            137.9
+          ],
+          "tip_x_values": [
+            91,
+            90,
+            89,
+            90,
+            91,
+            90,
+            89,
+            90
+          ],
+          "tip_y_values": [
+            46,
+            46,
+            44,
+            45,
+            46,
+            46,
+            44,
+            45
+          ]
+        },
+        "crowbar": {
+          "row": 4,
+          "label": "HEAVY CROWBAR",
+          "length_range_px": 0.18,
+          "tip_x_range_px": 3,
+          "tip_y_range_px": 1,
+          "lengths_px": [
+            112.43,
+            112.43,
+            112.61,
+            112.43,
+            112.43,
+            112.43,
+            112.61,
+            112.43
+          ],
+          "tip_x_values": [
+            113,
+            112,
+            110,
+            112,
+            113,
+            112,
+            110,
+            112
+          ],
+          "tip_y_values": [
+            51,
+            51,
+            50,
+            50,
+            51,
+            51,
+            50,
+            50
+          ]
+        }
+      }
+    },
+    "10_overlay_match_locomotion": {
+      "pass": true,
+      "body_height_diff_px": 0,
+      "offset_px": [
+        32,
+        30
+      ]
+    },
+    "11_cross_row_foot_alignment_le_6px": {
+      "pass": true,
+      "max_diff_px": 0
+    },
+    "12_cycle_playback_visual": {
+      "pass": true
+    },
+    "13_consistency_with_hold_col0": {
+      "pass": true
+    }
+  },
+  "cells": [
+    {
+      "row": 0,
+      "weapon": "pipe",
+      "col": 0,
+      "bottom_y": 279,
+      "head_top_y_body": 46,
+      "top_y_with_weapon": 46,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 83,
+        "right": 78,
+        "top": 46,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        102,
+        206
+      ],
+      "shoe_band_x": [
+        85,
+        229
+      ],
+      "weapon_length_px": 106.53,
+      "weapon_tip_xy": [
+        116,
+        58
+      ],
+      "grip_xy": [
+        174,
+        124
+      ]
+    },
+    {
+      "row": 0,
+      "weapon": "pipe",
+      "col": 1,
+      "bottom_y": 279,
+      "head_top_y_body": 45,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 86,
+        "right": 79,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        162,
+        203
+      ],
+      "shoe_band_x": [
+        128,
+        204
+      ],
+      "weapon_length_px": 106.4,
+      "weapon_tip_xy": [
+        115,
+        58
+      ],
+      "grip_xy": [
+        174,
+        123
+      ]
+    },
+    {
+      "row": 0,
+      "weapon": "pipe",
+      "col": 2,
+      "bottom_y": 279,
+      "head_top_y_body": 42,
+      "top_y_with_weapon": 42,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 80,
+        "right": 84,
+        "top": 42,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        139,
+        177
+      ],
+      "shoe_band_x": [
+        137,
+        184
+      ],
+      "weapon_length_px": 106.07,
+      "weapon_tip_xy": [
+        114,
+        56
+      ],
+      "grip_xy": [
+        174,
+        120
+      ]
+    },
+    {
+      "row": 0,
+      "weapon": "pipe",
+      "col": 3,
+      "bottom_y": 279,
+      "head_top_y_body": 44,
+      "top_y_with_weapon": 44,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 82,
+        "right": 77,
+        "top": 44,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        130,
+        151
+      ],
+      "shoe_band_x": [
+        114,
+        220
+      ],
+      "weapon_length_px": 106.4,
+      "weapon_tip_xy": [
+        115,
+        57
+      ],
+      "grip_xy": [
+        174,
+        122
+      ]
+    },
+    {
+      "row": 0,
+      "weapon": "pipe",
+      "col": 4,
+      "bottom_y": 279,
+      "head_top_y_body": 46,
+      "top_y_with_weapon": 46,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 83,
+        "right": 79,
+        "top": 46,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        101,
+        206
+      ],
+      "shoe_band_x": [
+        85,
+        229
+      ],
+      "weapon_length_px": 106.53,
+      "weapon_tip_xy": [
+        116,
+        58
+      ],
+      "grip_xy": [
+        174,
+        124
+      ]
+    },
+    {
+      "row": 0,
+      "weapon": "pipe",
+      "col": 5,
+      "bottom_y": 279,
+      "head_top_y_body": 45,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 82,
+        "right": 77,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        162,
+        203
+      ],
+      "shoe_band_x": [
+        126,
+        204
+      ],
+      "weapon_length_px": 106.4,
+      "weapon_tip_xy": [
+        115,
+        58
+      ],
+      "grip_xy": [
+        174,
+        123
+      ]
+    },
+    {
+      "row": 0,
+      "weapon": "pipe",
+      "col": 6,
+      "bottom_y": 279,
+      "head_top_y_body": 42,
+      "top_y_with_weapon": 42,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 79,
+        "right": 82,
+        "top": 42,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        139,
+        177
+      ],
+      "shoe_band_x": [
+        139,
+        187
+      ],
+      "weapon_length_px": 106.07,
+      "weapon_tip_xy": [
+        114,
+        56
+      ],
+      "grip_xy": [
+        174,
+        120
+      ]
+    },
+    {
+      "row": 0,
+      "weapon": "pipe",
+      "col": 7,
+      "bottom_y": 279,
+      "head_top_y_body": 44,
+      "top_y_with_weapon": 44,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 83,
+        "right": 77,
+        "top": 44,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        132,
+        151
+      ],
+      "shoe_band_x": [
+        114,
+        220
+      ],
+      "weapon_length_px": 106.4,
+      "weapon_tip_xy": [
+        115,
+        57
+      ],
+      "grip_xy": [
+        174,
+        122
+      ]
+    },
+    {
+      "row": 1,
+      "weapon": "bat",
+      "col": 0,
+      "bottom_y": 279,
+      "head_top_y_body": 46,
+      "top_y_with_weapon": 46,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 83,
+        "right": 78,
+        "top": 46,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        102,
+        206
+      ],
+      "shoe_band_x": [
+        85,
+        229
+      ],
+      "weapon_length_px": 114.77,
+      "weapon_tip_xy": [
+        110,
+        51
+      ],
+      "grip_xy": [
+        174,
+        124
+      ]
+    },
+    {
+      "row": 1,
+      "weapon": "bat",
+      "col": 1,
+      "bottom_y": 279,
+      "head_top_y_body": 45,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 86,
+        "right": 79,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        162,
+        203
+      ],
+      "shoe_band_x": [
+        128,
+        204
+      ],
+      "weapon_length_px": 114.77,
+      "weapon_tip_xy": [
+        110,
+        50
+      ],
+      "grip_xy": [
+        174,
+        123
+      ]
+    },
+    {
+      "row": 1,
+      "weapon": "bat",
+      "col": 2,
+      "bottom_y": 279,
+      "head_top_y_body": 42,
+      "top_y_with_weapon": 42,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 80,
+        "right": 84,
+        "top": 42,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        139,
+        177
+      ],
+      "shoe_band_x": [
+        137,
+        184
+      ],
+      "weapon_length_px": 114.59,
+      "weapon_tip_xy": [
+        109,
+        48
+      ],
+      "grip_xy": [
+        174,
+        120
+      ]
+    },
+    {
+      "row": 1,
+      "weapon": "bat",
+      "col": 3,
+      "bottom_y": 279,
+      "head_top_y_body": 44,
+      "top_y_with_weapon": 44,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 82,
+        "right": 77,
+        "top": 44,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        130,
+        151
+      ],
+      "shoe_band_x": [
+        114,
+        220
+      ],
+      "weapon_length_px": 114.77,
+      "weapon_tip_xy": [
+        110,
+        49
+      ],
+      "grip_xy": [
+        174,
+        122
+      ]
+    },
+    {
+      "row": 1,
+      "weapon": "bat",
+      "col": 4,
+      "bottom_y": 279,
+      "head_top_y_body": 46,
+      "top_y_with_weapon": 46,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 83,
+        "right": 79,
+        "top": 46,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        101,
+        206
+      ],
+      "shoe_band_x": [
+        85,
+        229
+      ],
+      "weapon_length_px": 114.77,
+      "weapon_tip_xy": [
+        110,
+        51
+      ],
+      "grip_xy": [
+        174,
+        124
+      ]
+    },
+    {
+      "row": 1,
+      "weapon": "bat",
+      "col": 5,
+      "bottom_y": 279,
+      "head_top_y_body": 45,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 82,
+        "right": 77,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        162,
+        203
+      ],
+      "shoe_band_x": [
+        126,
+        204
+      ],
+      "weapon_length_px": 114.77,
+      "weapon_tip_xy": [
+        110,
+        50
+      ],
+      "grip_xy": [
+        174,
+        123
+      ]
+    },
+    {
+      "row": 1,
+      "weapon": "bat",
+      "col": 6,
+      "bottom_y": 279,
+      "head_top_y_body": 42,
+      "top_y_with_weapon": 42,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 79,
+        "right": 82,
+        "top": 42,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        139,
+        177
+      ],
+      "shoe_band_x": [
+        139,
+        187
+      ],
+      "weapon_length_px": 114.59,
+      "weapon_tip_xy": [
+        109,
+        48
+      ],
+      "grip_xy": [
+        174,
+        120
+      ]
+    },
+    {
+      "row": 1,
+      "weapon": "bat",
+      "col": 7,
+      "bottom_y": 279,
+      "head_top_y_body": 44,
+      "top_y_with_weapon": 44,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 83,
+        "right": 77,
+        "top": 44,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        132,
+        151
+      ],
+      "shoe_band_x": [
+        114,
+        220
+      ],
+      "weapon_length_px": 114.77,
+      "weapon_tip_xy": [
+        110,
+        49
+      ],
+      "grip_xy": [
+        174,
+        122
+      ]
+    },
+    {
+      "row": 2,
+      "weapon": "knife",
+      "col": 0,
+      "bottom_y": 279,
+      "head_top_y_body": 46,
+      "top_y_with_weapon": 46,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 83,
+        "right": 78,
+        "top": 46,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        102,
+        206
+      ],
+      "shoe_band_x": [
+        85,
+        229
+      ],
+      "weapon_length_px": 66.31,
+      "weapon_tip_xy": [
+        219,
+        100
+      ],
+      "grip_xy": [
+        174,
+        124
+      ]
+    },
+    {
+      "row": 2,
+      "weapon": "knife",
+      "col": 1,
+      "bottom_y": 279,
+      "head_top_y_body": 45,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 86,
+        "right": 79,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        162,
+        203
+      ],
+      "shoe_band_x": [
+        128,
+        204
+      ],
+      "weapon_length_px": 66.21,
+      "weapon_tip_xy": [
+        218,
+        97
+      ],
+      "grip_xy": [
+        174,
+        123
+      ]
+    },
+    {
+      "row": 2,
+      "weapon": "knife",
+      "col": 2,
+      "bottom_y": 279,
+      "head_top_y_body": 42,
+      "top_y_with_weapon": 42,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 80,
+        "right": 84,
+        "top": 42,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        139,
+        177
+      ],
+      "shoe_band_x": [
+        137,
+        184
+      ],
+      "weapon_length_px": 67.8,
+      "weapon_tip_xy": [
+        218,
+        94
+      ],
+      "grip_xy": [
+        174,
+        120
+      ]
+    },
+    {
+      "row": 2,
+      "weapon": "knife",
+      "col": 3,
+      "bottom_y": 279,
+      "head_top_y_body": 44,
+      "top_y_with_weapon": 44,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 82,
+        "right": 77,
+        "top": 44,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        130,
+        151
+      ],
+      "shoe_band_x": [
+        114,
+        220
+      ],
+      "weapon_length_px": 66.21,
+      "weapon_tip_xy": [
+        218,
+        96
+      ],
+      "grip_xy": [
+        174,
+        122
+      ]
+    },
+    {
+      "row": 2,
+      "weapon": "knife",
+      "col": 4,
+      "bottom_y": 279,
+      "head_top_y_body": 46,
+      "top_y_with_weapon": 46,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 83,
+        "right": 79,
+        "top": 46,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        101,
+        206
+      ],
+      "shoe_band_x": [
+        85,
+        229
+      ],
+      "weapon_length_px": 66.31,
+      "weapon_tip_xy": [
+        219,
+        100
+      ],
+      "grip_xy": [
+        174,
+        124
+      ]
+    },
+    {
+      "row": 2,
+      "weapon": "knife",
+      "col": 5,
+      "bottom_y": 279,
+      "head_top_y_body": 45,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 82,
+        "right": 77,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        162,
+        203
+      ],
+      "shoe_band_x": [
+        126,
+        204
+      ],
+      "weapon_length_px": 66.21,
+      "weapon_tip_xy": [
+        218,
+        97
+      ],
+      "grip_xy": [
+        174,
+        123
+      ]
+    },
+    {
+      "row": 2,
+      "weapon": "knife",
+      "col": 6,
+      "bottom_y": 279,
+      "head_top_y_body": 42,
+      "top_y_with_weapon": 42,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 79,
+        "right": 82,
+        "top": 42,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        139,
+        177
+      ],
+      "shoe_band_x": [
+        139,
+        187
+      ],
+      "weapon_length_px": 67.8,
+      "weapon_tip_xy": [
+        218,
+        94
+      ],
+      "grip_xy": [
+        174,
+        120
+      ]
+    },
+    {
+      "row": 2,
+      "weapon": "knife",
+      "col": 7,
+      "bottom_y": 279,
+      "head_top_y_body": 44,
+      "top_y_with_weapon": 44,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 83,
+        "right": 77,
+        "top": 44,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        132,
+        151
+      ],
+      "shoe_band_x": [
+        114,
+        220
+      ],
+      "weapon_length_px": 66.21,
+      "weapon_tip_xy": [
+        218,
+        96
+      ],
+      "grip_xy": [
+        174,
+        122
+      ]
+    },
+    {
+      "row": 3,
+      "weapon": "katana",
+      "col": 0,
+      "bottom_y": 279,
+      "head_top_y_body": 46,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 83,
+        "right": 78,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        102,
+        206
+      ],
+      "shoe_band_x": [
+        85,
+        229
+      ],
+      "weapon_length_px": 137.93,
+      "weapon_tip_xy": [
+        91,
+        46
+      ],
+      "grip_xy": [
+        174,
+        124
+      ]
+    },
+    {
+      "row": 3,
+      "weapon": "katana",
+      "col": 1,
+      "bottom_y": 279,
+      "head_top_y_body": 45,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 86,
+        "right": 79,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        162,
+        203
+      ],
+      "shoe_band_x": [
+        128,
+        204
+      ],
+      "weapon_length_px": 137.9,
+      "weapon_tip_xy": [
+        90,
+        46
+      ],
+      "grip_xy": [
+        174,
+        123
+      ]
+    },
+    {
+      "row": 3,
+      "weapon": "katana",
+      "col": 2,
+      "bottom_y": 279,
+      "head_top_y_body": 42,
+      "top_y_with_weapon": 42,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 80,
+        "right": 84,
+        "top": 42,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        139,
+        177
+      ],
+      "shoe_band_x": [
+        137,
+        184
+      ],
+      "weapon_length_px": 137.97,
+      "weapon_tip_xy": [
+        89,
+        44
+      ],
+      "grip_xy": [
+        174,
+        120
+      ]
+    },
+    {
+      "row": 3,
+      "weapon": "katana",
+      "col": 3,
+      "bottom_y": 279,
+      "head_top_y_body": 44,
+      "top_y_with_weapon": 44,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 82,
+        "right": 77,
+        "top": 44,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        130,
+        151
+      ],
+      "shoe_band_x": [
+        114,
+        220
+      ],
+      "weapon_length_px": 137.9,
+      "weapon_tip_xy": [
+        90,
+        45
+      ],
+      "grip_xy": [
+        174,
+        122
+      ]
+    },
+    {
+      "row": 3,
+      "weapon": "katana",
+      "col": 4,
+      "bottom_y": 279,
+      "head_top_y_body": 46,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 83,
+        "right": 79,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        101,
+        206
+      ],
+      "shoe_band_x": [
+        85,
+        229
+      ],
+      "weapon_length_px": 137.93,
+      "weapon_tip_xy": [
+        91,
+        46
+      ],
+      "grip_xy": [
+        174,
+        124
+      ]
+    },
+    {
+      "row": 3,
+      "weapon": "katana",
+      "col": 5,
+      "bottom_y": 279,
+      "head_top_y_body": 45,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 82,
+        "right": 77,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        162,
+        203
+      ],
+      "shoe_band_x": [
+        126,
+        204
+      ],
+      "weapon_length_px": 137.9,
+      "weapon_tip_xy": [
+        90,
+        46
+      ],
+      "grip_xy": [
+        174,
+        123
+      ]
+    },
+    {
+      "row": 3,
+      "weapon": "katana",
+      "col": 6,
+      "bottom_y": 279,
+      "head_top_y_body": 42,
+      "top_y_with_weapon": 42,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 79,
+        "right": 82,
+        "top": 42,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        139,
+        177
+      ],
+      "shoe_band_x": [
+        139,
+        187
+      ],
+      "weapon_length_px": 137.97,
+      "weapon_tip_xy": [
+        89,
+        44
+      ],
+      "grip_xy": [
+        174,
+        120
+      ]
+    },
+    {
+      "row": 3,
+      "weapon": "katana",
+      "col": 7,
+      "bottom_y": 279,
+      "head_top_y_body": 44,
+      "top_y_with_weapon": 44,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 83,
+        "right": 77,
+        "top": 44,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        132,
+        151
+      ],
+      "shoe_band_x": [
+        114,
+        220
+      ],
+      "weapon_length_px": 137.9,
+      "weapon_tip_xy": [
+        90,
+        45
+      ],
+      "grip_xy": [
+        174,
+        122
+      ]
+    },
+    {
+      "row": 4,
+      "weapon": "crowbar",
+      "col": 0,
+      "bottom_y": 279,
+      "head_top_y_body": 46,
+      "top_y_with_weapon": 46,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 83,
+        "right": 78,
+        "top": 46,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        102,
+        206
+      ],
+      "shoe_band_x": [
+        85,
+        229
+      ],
+      "weapon_length_px": 112.43,
+      "weapon_tip_xy": [
+        113,
+        51
+      ],
+      "grip_xy": [
+        174,
+        124
+      ]
+    },
+    {
+      "row": 4,
+      "weapon": "crowbar",
+      "col": 1,
+      "bottom_y": 279,
+      "head_top_y_body": 45,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 86,
+        "right": 79,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        162,
+        203
+      ],
+      "shoe_band_x": [
+        128,
+        204
+      ],
+      "weapon_length_px": 112.43,
+      "weapon_tip_xy": [
+        112,
+        51
+      ],
+      "grip_xy": [
+        174,
+        123
+      ]
+    },
+    {
+      "row": 4,
+      "weapon": "crowbar",
+      "col": 2,
+      "bottom_y": 279,
+      "head_top_y_body": 42,
+      "top_y_with_weapon": 42,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 80,
+        "right": 84,
+        "top": 42,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        139,
+        177
+      ],
+      "shoe_band_x": [
+        137,
+        184
+      ],
+      "weapon_length_px": 112.61,
+      "weapon_tip_xy": [
+        110,
+        50
+      ],
+      "grip_xy": [
+        174,
+        120
+      ]
+    },
+    {
+      "row": 4,
+      "weapon": "crowbar",
+      "col": 3,
+      "bottom_y": 279,
+      "head_top_y_body": 44,
+      "top_y_with_weapon": 44,
+      "hip_x_body": 160.0,
+      "margins_px": {
+        "left": 82,
+        "right": 77,
+        "top": 44,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        130,
+        151
+      ],
+      "shoe_band_x": [
+        114,
+        220
+      ],
+      "weapon_length_px": 112.43,
+      "weapon_tip_xy": [
+        112,
+        50
+      ],
+      "grip_xy": [
+        174,
+        122
+      ]
+    },
+    {
+      "row": 4,
+      "weapon": "crowbar",
+      "col": 4,
+      "bottom_y": 279,
+      "head_top_y_body": 46,
+      "top_y_with_weapon": 46,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 83,
+        "right": 79,
+        "top": 46,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        101,
+        206
+      ],
+      "shoe_band_x": [
+        85,
+        229
+      ],
+      "weapon_length_px": 112.43,
+      "weapon_tip_xy": [
+        113,
+        51
+      ],
+      "grip_xy": [
+        174,
+        124
+      ]
+    },
+    {
+      "row": 4,
+      "weapon": "crowbar",
+      "col": 5,
+      "bottom_y": 279,
+      "head_top_y_body": 45,
+      "top_y_with_weapon": 45,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 82,
+        "right": 77,
+        "top": 45,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        162,
+        203
+      ],
+      "shoe_band_x": [
+        126,
+        204
+      ],
+      "weapon_length_px": 112.43,
+      "weapon_tip_xy": [
+        112,
+        51
+      ],
+      "grip_xy": [
+        174,
+        123
+      ]
+    },
+    {
+      "row": 4,
+      "weapon": "crowbar",
+      "col": 6,
+      "bottom_y": 279,
+      "head_top_y_body": 42,
+      "top_y_with_weapon": 42,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 79,
+        "right": 82,
+        "top": 42,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        139,
+        177
+      ],
+      "shoe_band_x": [
+        139,
+        187
+      ],
+      "weapon_length_px": 112.61,
+      "weapon_tip_xy": [
+        110,
+        50
+      ],
+      "grip_xy": [
+        174,
+        120
+      ]
+    },
+    {
+      "row": 4,
+      "weapon": "crowbar",
+      "col": 7,
+      "bottom_y": 279,
+      "head_top_y_body": 44,
+      "top_y_with_weapon": 44,
+      "hip_x_body": 161.0,
+      "margins_px": {
+        "left": 83,
+        "right": 77,
+        "top": 44,
+        "bottom": 40
+      },
+      "min_margin_px": 40,
+      "connected_components": 1,
+      "haze_pixels": 0,
+      "grounded_x": [
+        132,
+        151
+      ],
+      "shoe_band_x": [
+        114,
+        220
+      ],
+      "weapon_length_px": 112.43,
+      "weapon_tip_xy": [
+        112,
+        50
+      ],
+      "grip_xy": [
+        174,
+        122
+      ]
+    }
+  ]
+}

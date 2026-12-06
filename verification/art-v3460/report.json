@@ -1,0 +1,183 @@
+{
+  "version": "3.47.0",
+  "checks": {
+    "sheets": 123,
+    "reach": {
+      "guard": [
+        118,
+        115
+      ],
+      "enforcer": [
+        145,
+        95
+      ],
+      "inmate": [
+        114,
+        95
+      ],
+      "shanker": [
+        107,
+        115
+      ],
+      "chainbrute": [
+        134,
+        95
+      ]
+    },
+    "grab": [
+      {
+        "k": "guard",
+        "face": 1,
+        "dx": 43,
+        "near": -21,
+        "far": 74
+      },
+      {
+        "k": "guard",
+        "face": -1,
+        "dx": -43,
+        "near": -20,
+        "far": 75
+      },
+      {
+        "k": "inmate",
+        "face": 1,
+        "dx": 43,
+        "near": -31,
+        "far": 64
+      },
+      {
+        "k": "inmate",
+        "face": -1,
+        "dx": -43,
+        "near": -30,
+        "far": 65
+      }
+    ],
+    "getup": [
+      "HIT_AIR:down-guard:0",
+      "KNOCKDOWN:getup-guard:0",
+      "KNOCKDOWN:down-guard:1",
+      "WAKEUP:getup-guard:1",
+      "WAKEUP:getup-guard:2",
+      "WAKEUP:getup-guard:3",
+      "IDLE:idle-guard:0"
+    ],
+    "feet": {
+      "guard": [
+        [
+          -57,
+          61
+        ],
+        [
+          -57,
+          61
+        ]
+      ],
+      "enforcer": [
+        [
+          -64,
+          65
+        ],
+        [
+          -64,
+          65
+        ]
+      ],
+      "inmate": [
+        [
+          -68,
+          65
+        ],
+        [
+          -68,
+          65
+        ]
+      ],
+      "shanker": [
+        [
+          -65,
+          64
+        ],
+        [
+          -65,
+          65
+        ]
+      ],
+      "chainbrute": [
+        [
+          -83,
+          73
+        ],
+        [
+          -83,
+          72
+        ]
+      ],
+      "automaton": [
+        [
+          -65,
+          48
+        ],
+        [
+          -65,
+          48
+        ]
+      ],
+      "gunbot": [
+        [
+          -54,
+          43
+        ],
+        [
+          -54,
+          43
+        ]
+      ],
+      "heavybot": [
+        [
+          -77,
+          77
+        ],
+        [
+          -77,
+          76
+        ]
+      ],
+      "bg_luka": [
+        [
+          -55,
+          62
+        ],
+        [
+          -55,
+          62
+        ]
+      ],
+      "bg_misha": [
+        [
+          -67,
+          45
+        ],
+        [
+          -67,
+          45
+        ]
+      ],
+      "boss": [
+        [
+          -51,
+          80
+        ],
+        [
+          -51,
+          79
+        ]
+      ]
+    },
+    "ash": 0.26302117158072474
+  },
+  "fails": [],
+  "errors": [],
+  "ok": true
+}

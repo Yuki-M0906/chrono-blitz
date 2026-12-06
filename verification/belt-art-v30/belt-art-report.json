@@ -1,7 +1,7 @@
 {
-  "version": "3.34.0",
+  "version": "3.47.0",
   "loaded": {
-    "images": 91,
+    "images": 269,
     "districts": 5,
     "factory": 5,
     "monsterCells": 24,
@@ -118,6 +118,138 @@
         "ratio": 0.8488359375
       },
       {
+        "id": "v3350-holdwalk-volt",
+        "ratio": 0.859658935546875
+      },
+      {
+        "id": "v3350-holdwalk-kagura",
+        "ratio": 0.84915625
+      },
+      {
+        "id": "v3350-holdwalk-freya",
+        "ratio": 0.81935546875
+      },
+      {
+        "id": "v3350-holdwalk-titan",
+        "ratio": 0.804060791015625
+      },
+      {
+        "id": "v3350-holdwalk-ayame",
+        "ratio": 0.855331787109375
+      },
+      {
+        "id": "v3350-holdwalk-celine",
+        "ratio": 0.857991943359375
+      },
+      {
+        "id": "v3360-holdrun-kagura",
+        "ratio": 0.82766357421875
+      },
+      {
+        "id": "v3360-holdrun-volt",
+        "ratio": 0.83414453125
+      },
+      {
+        "id": "v3360-holdrun-freya",
+        "ratio": 0.816928955078125
+      },
+      {
+        "id": "v3360-holdrun-titan",
+        "ratio": 0.77505078125
+      },
+      {
+        "id": "v3360-holdrun-ayame",
+        "ratio": 0.839390380859375
+      },
+      {
+        "id": "v3360-holdrun-celine",
+        "ratio": 0.83761328125
+      },
+      {
+        "id": "mook-punk-m",
+        "ratio": 0.9282944997151693
+      },
+      {
+        "id": "mook-punk-m-motion",
+        "ratio": 0.9434674580891927
+      },
+      {
+        "id": "mook-punk-m-throw",
+        "ratio": 0.8879419962565104
+      },
+      {
+        "id": "mook-punk-m-locomotion",
+        "ratio": 0.9279340108235677
+      },
+      {
+        "id": "mook-punk-f",
+        "ratio": 0.9367904663085938
+      },
+      {
+        "id": "mook-punk-f-motion",
+        "ratio": 0.9483687082926432
+      },
+      {
+        "id": "mook-punk-f-throw",
+        "ratio": 0.8913110097249349
+      },
+      {
+        "id": "mook-punk-f-locomotion",
+        "ratio": 0.9449513753255209
+      },
+      {
+        "id": "mook-knife-m",
+        "ratio": 0.9299856821695963
+      },
+      {
+        "id": "mook-knife-m-motion",
+        "ratio": 0.9452775319417318
+      },
+      {
+        "id": "mook-knife-m-throw",
+        "ratio": 0.8834635416666666
+      },
+      {
+        "id": "mook-knife-m-locomotion",
+        "ratio": 0.9304307301839193
+      },
+      {
+        "id": "mook-knife-f",
+        "ratio": 0.9392496744791666
+      },
+      {
+        "id": "mook-knife-f-motion",
+        "ratio": 0.9448210398356119
+      },
+      {
+        "id": "mook-knife-f-throw",
+        "ratio": 0.8901704152425131
+      },
+      {
+        "id": "mook-knife-f-locomotion",
+        "ratio": 0.9425411224365234
+      },
+      {
+        "id": "mook-brute-m",
+        "ratio": 0.8890787760416666
+      },
+      {
+        "id": "mook-brute-m-motion",
+        "ratio": 0.9174264272054037
+      },
+      {
+        "id": "mook-brute-m-throw",
+        "ratio": 0.8535569508870443
+      },
+      {
+        "id": "mook-brute-m-locomotion",
+        "ratio": 0.8928337097167969
+      },
+      {
+        "id": "v3370-boss-fx",
+        "ratio": 0.7342478434244791
+      },
+      {
         "id": "beach-coral",
         "ratio": 0.814202626546224
       },
@@ -194,6 +326,506 @@
         "ratio": 0.9187895456949869
       },
       {
+        "id": "v3380-train-midcar",
+        "ratio": 0.20431603325737846
+      },
+      {
+        "id": "v3380-metro-signage",
+        "ratio": 0.7285280227661133
+      },
+      {
+        "id": "prison-sheet-guard",
+        "ratio": 0.7781507703993056
+      },
+      {
+        "id": "prison-sheet-inmate",
+        "ratio": 0.7438320583767362
+      },
+      {
+        "id": "prison-sheet-robot",
+        "ratio": 0.7176965784143519
+      },
+      {
+        "id": "prison-sheet-warden",
+        "ratio": 0.6830274793836806
+      },
+      {
+        "id": "prison-sheet-luka",
+        "ratio": 0.8261628327546297
+      },
+      {
+        "id": "prison-sheet-misha",
+        "ratio": 0.8225934063946759
+      },
+      {
+        "id": "prison-sheet-down-guard",
+        "ratio": 0.8172087492766203
+      },
+      {
+        "id": "prison-sheet-down-inmate",
+        "ratio": 0.7551495587384259
+      },
+      {
+        "id": "prison-sheet-down-robot",
+        "ratio": 0.7683670609085648
+      },
+      {
+        "id": "prison-sheet-down-warden",
+        "ratio": 0.7542792426215278
+      },
+      {
+        "id": "prison-sheet-down-luka",
+        "ratio": 0.8428231698495371
+      },
+      {
+        "id": "prison-sheet-down-misha",
+        "ratio": 0.8289840133101852
+      },
+      {
+        "id": "prison-sheet-down-shanker",
+        "ratio": 0.8612331814236112
+      },
+      {
+        "id": "prison-sheet-down-chainbrute",
+        "ratio": 0.8207962601273148
+      },
+      {
+        "id": "prison-sheet-melee-robot",
+        "ratio": 0.7269603587962963
+      },
+      {
+        "id": "prison-sheet-melee-warden",
+        "ratio": 0.6900386103877315
+      },
+      {
+        "id": "prison-sheet-shanker",
+        "ratio": 0.7865634494357638
+      },
+      {
+        "id": "prison-sheet-chainbrute",
+        "ratio": 0.6979302300347222
+      },
+      {
+        "id": "prison-sheet-walk-guard",
+        "ratio": 0.8196467646846065
+      },
+      {
+        "id": "prison-sheet-walk-inmate",
+        "ratio": 0.7977826153790509
+      },
+      {
+        "id": "prison-sheet-walk-robot",
+        "ratio": 0.7448018391927084
+      },
+      {
+        "id": "prison-sheet-walk-warden",
+        "ratio": 0.7220379864728009
+      },
+      {
+        "id": "prison-sheet-walk-luka",
+        "ratio": 0.8652976707175926
+      },
+      {
+        "id": "prison-sheet-walk-misha",
+        "ratio": 0.8525153266059028
+      },
+      {
+        "id": "prison-sheet-walk-shanker",
+        "ratio": 0.8169521755642362
+      },
+      {
+        "id": "prison-sheet-walk-chainbrute",
+        "ratio": 0.7366898148148148
+      },
+      {
+        "id": "prison-sheet-shoot-robot",
+        "ratio": 0.6969920970775463
+      },
+      {
+        "id": "prison-sheet-fire-warden",
+        "ratio": 0.6758541531032987
+      },
+      {
+        "id": "prison-sheet-burn-guard",
+        "ratio": 0.8360505280671297
+      },
+      {
+        "id": "prison-sheet-burn-inmate",
+        "ratio": 0.8042353877314815
+      },
+      {
+        "id": "prison-sheet-burn-robot",
+        "ratio": 0.7729085286458334
+      },
+      {
+        "id": "prison-sheet-burn-warden",
+        "ratio": 0.7721037688078703
+      },
+      {
+        "id": "prison-sheet-burn-luka",
+        "ratio": 0.8597005208333334
+      },
+      {
+        "id": "prison-sheet-burn-misha",
+        "ratio": 0.8423077618634259
+      },
+      {
+        "id": "prison-sheet-burn-shanker",
+        "ratio": 0.8711163556134259
+      },
+      {
+        "id": "prison-sheet-burn-chainbrute",
+        "ratio": 0.8330281575520834
+      },
+      {
+        "id": "prison-sheet-wreck-robot",
+        "ratio": 0.7349887424045138
+      },
+      {
+        "id": "prison-sheet-defeat-warden",
+        "ratio": 0.8343844943576388
+      },
+      {
+        "id": "prison-sheet-warden-p2",
+        "ratio": 0.6822148075810185
+      },
+      {
+        "id": "prison-sheet-walk-warden-p2",
+        "ratio": 0.7217068142361112
+      },
+      {
+        "id": "prison-sheet-fx-gatling",
+        "ratio": 0.9248792860243056
+      },
+      {
+        "id": "prison-sheet-fx-droppod",
+        "ratio": 0.7541639539930556
+      },
+      {
+        "id": "prison-sheet-idle-guard",
+        "ratio": 0.7850138346354166
+      },
+      {
+        "id": "prison-sheet-idle-inmate",
+        "ratio": 0.7505764431423612
+      },
+      {
+        "id": "prison-sheet-idle-robot",
+        "ratio": 0.7211665400752315
+      },
+      {
+        "id": "prison-sheet-idle-warden",
+        "ratio": 0.7064186378761574
+      },
+      {
+        "id": "prison-sheet-idle-luka",
+        "ratio": 0.8394956235532407
+      },
+      {
+        "id": "prison-sheet-idle-misha",
+        "ratio": 0.8295016818576388
+      },
+      {
+        "id": "prison-sheet-idle-shanker",
+        "ratio": 0.7921639901620371
+      },
+      {
+        "id": "prison-sheet-idle-chainbrute",
+        "ratio": 0.7016714590567129
+      },
+      {
+        "id": "prison-sheet-fire-warden-p2",
+        "ratio": 0.676025390625
+      },
+      {
+        "id": "prison-sheet-melee-warden-p2",
+        "ratio": 0.6900386103877315
+      },
+      {
+        "id": "prison-sheet-down-warden-p2",
+        "ratio": 0.7542792426215278
+      },
+      {
+        "id": "prison-sheet-idle-warden-p2",
+        "ratio": 0.7055505823206019
+      },
+      {
+        "id": "prison-sheet-defeat-warden-p2",
+        "ratio": 0.8343844943576388
+      },
+      {
+        "id": "prison-sheet-attack-guard",
+        "ratio": 0.7870754665798612
+      },
+      {
+        "id": "prison-sheet-attack-inmate",
+        "ratio": 0.7437947591145834
+      },
+      {
+        "id": "prison-sheet-attack-shanker",
+        "ratio": 0.7937025282118055
+      },
+      {
+        "id": "prison-sheet-attack-chainbrute",
+        "ratio": 0.7270751953125
+      },
+      {
+        "id": "prison-sheet-attack-luka",
+        "ratio": 0.8210340711805556
+      },
+      {
+        "id": "prison-sheet-attack-misha",
+        "ratio": 0.8112277560763889
+      },
+      {
+        "id": "prison-sheet-hit-guard",
+        "ratio": 0.8162587483723959
+      },
+      {
+        "id": "prison-sheet-hit-inmate",
+        "ratio": 0.7881317138671875
+      },
+      {
+        "id": "prison-sheet-hit-shanker",
+        "ratio": 0.8121151394314237
+      },
+      {
+        "id": "prison-sheet-hit-chainbrute",
+        "ratio": 0.7573310004340278
+      },
+      {
+        "id": "prison-sheet-hit-robot",
+        "ratio": 0.758819580078125
+      },
+      {
+        "id": "prison-sheet-hit-luka",
+        "ratio": 0.8444010416666666
+      },
+      {
+        "id": "prison-sheet-hit-misha",
+        "ratio": 0.8343353271484375
+      },
+      {
+        "id": "prison-sheet-hit-warden",
+        "ratio": 0.7176937527126737
+      },
+      {
+        "id": "prison-sheet-hit-warden-p2",
+        "ratio": 0.7176937527126737
+      },
+      {
+        "id": "prison-sheet-getup-guard",
+        "ratio": 0.8109724256727431
+      },
+      {
+        "id": "prison-sheet-getup-inmate",
+        "ratio": 0.7902543809678819
+      },
+      {
+        "id": "prison-sheet-getup-shanker",
+        "ratio": 0.8423970540364584
+      },
+      {
+        "id": "prison-sheet-getup-chainbrute",
+        "ratio": 0.80145263671875
+      },
+      {
+        "id": "prison-sheet-getup-robot",
+        "ratio": 0.7756093343098959
+      },
+      {
+        "id": "prison-sheet-getup-luka",
+        "ratio": 0.8397115071614584
+      },
+      {
+        "id": "prison-sheet-getup-misha",
+        "ratio": 0.8189815945095487
+      },
+      {
+        "id": "prison-sheet-getup-warden",
+        "ratio": 0.7638397216796875
+      },
+      {
+        "id": "prison-sheet-getup-warden-p2",
+        "ratio": 0.7638397216796875
+      },
+      {
+        "id": "prison-sheet-aim-warden",
+        "ratio": 0.6790274160879629
+      },
+      {
+        "id": "prison-sheet-aim-warden-p2",
+        "ratio": 0.6790274160879629
+      },
+      {
+        "id": "prison-sheet-summon-warden",
+        "ratio": 0.6990203857421875
+      },
+      {
+        "id": "prison-sheet-summon-warden-p2",
+        "ratio": 0.6990203857421875
+      },
+      {
+        "id": "prison-sheet-enrage-warden",
+        "ratio": 0.6800582320601852
+      },
+      {
+        "id": "prison-sheet-enforcer",
+        "ratio": 0.7862887912326388
+      },
+      {
+        "id": "prison-sheet-walk-enforcer",
+        "ratio": 0.7982652452256944
+      },
+      {
+        "id": "prison-sheet-idle-enforcer",
+        "ratio": 0.7748277452256944
+      },
+      {
+        "id": "prison-sheet-down-enforcer",
+        "ratio": 0.8237508138020834
+      },
+      {
+        "id": "prison-sheet-burn-enforcer",
+        "ratio": 0.8363014503761574
+      },
+      {
+        "id": "prison-sheet-hit-enforcer",
+        "ratio": 0.8081834581163194
+      },
+      {
+        "id": "prison-sheet-getup-enforcer",
+        "ratio": 0.8153601752387153
+      },
+      {
+        "id": "prison-sheet-gunbot",
+        "ratio": 0.8373582628038194
+      },
+      {
+        "id": "prison-sheet-walk-gunbot",
+        "ratio": 0.8396436903211806
+      },
+      {
+        "id": "prison-sheet-idle-gunbot",
+        "ratio": 0.8452374493634259
+      },
+      {
+        "id": "prison-sheet-down-gunbot",
+        "ratio": 0.8562282986111112
+      },
+      {
+        "id": "prison-sheet-burn-gunbot",
+        "ratio": 0.8699634693287037
+      },
+      {
+        "id": "prison-sheet-hit-gunbot",
+        "ratio": 0.8432278103298612
+      },
+      {
+        "id": "prison-sheet-getup-gunbot",
+        "ratio": 0.8593716091579862
+      },
+      {
+        "id": "prison-sheet-heavybot",
+        "ratio": 0.7034584327980324
+      },
+      {
+        "id": "prison-sheet-walk-heavybot",
+        "ratio": 0.7279448332609953
+      },
+      {
+        "id": "prison-sheet-idle-heavybot",
+        "ratio": 0.6759507921006944
+      },
+      {
+        "id": "prison-sheet-down-heavybot",
+        "ratio": 0.8048547815393519
+      },
+      {
+        "id": "prison-sheet-burn-heavybot",
+        "ratio": 0.8223899558738426
+      },
+      {
+        "id": "prison-sheet-hit-heavybot",
+        "ratio": 0.7711452907986112
+      },
+      {
+        "id": "prison-sheet-getup-heavybot",
+        "ratio": 0.8035549587673612
+      },
+      {
+        "id": "prison-sheet-attack-enforcer",
+        "ratio": 0.7954698350694445
+      },
+      {
+        "id": "prison-sheet-shoot-gunbot",
+        "ratio": 0.8588324652777778
+      },
+      {
+        "id": "prison-sheet-melee-gunbot",
+        "ratio": 0.8268568250868056
+      },
+      {
+        "id": "prison-sheet-wreck-gunbot",
+        "ratio": 0.8673756917317709
+      },
+      {
+        "id": "prison-sheet-melee-heavybot",
+        "ratio": 0.7264743381076388
+      },
+      {
+        "id": "prison-sheet-wreck-heavybot",
+        "ratio": 0.7955135769314237
+      },
+      {
+        "id": "prison-sheet-fx-slam",
+        "ratio": 0.9603822496202257
+      },
+      {
+        "id": "prison-sheet-fx-plasma",
+        "ratio": 0.9802424112955729
+      },
+      {
+        "id": "prison-sheet-fx-hit",
+        "ratio": 0.9772836190682871
+      },
+      {
+        "id": "prison-sheet-fore-0",
+        "ratio": 0.9705847665044326
+      },
+      {
+        "id": "prison-sheet-fore-1",
+        "ratio": 0.9415350266705279
+      },
+      {
+        "id": "prison-sheet-fore-2",
+        "ratio": 0.9723993899875756
+      },
+      {
+        "id": "prison-sheet-fore-3",
+        "ratio": 0.9584084560987229
+      },
+      {
+        "id": "prison-sheet-fore-4",
+        "ratio": 0.9683077293151606
+      },
+      {
+        "id": "prison-sheet-fore-5",
+        "ratio": 0.9444805786243425
+      },
+      {
+        "id": "prison-sheet-fore-6",
+        "ratio": 0.9528816781413771
+      },
+      {
+        "id": "prison-sheet-fore-6-p2",
+        "ratio": 0.9465643595803712
+      },
+      {
+        "id": "prison-sheet-ambient",
+        "ratio": 0.9731869167751737
+      },
+      {
         "id": "dash-kagura",
         "ratio": 0.6457227071126302
       },
@@ -230,7 +862,7 @@
     "randomCalls": 0,
     "fallback": true,
     "bossStates": true,
-    "meanRenderMs": 1.0324999998013178
+    "meanRenderMs": 0.3808333333581686
   },
   "browserErrors": []
 }

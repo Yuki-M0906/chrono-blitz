@@ -102,8 +102,10 @@ await run('C7',()=>{const r=[];
   // Armed walk: three cells, one full stride in the time of the eight unarmed cells.
   const s=T.fresh(1,0);T.room(s,0);const pl=s.player;s.equipWeapon({type:'pipe'});pl.state='WALK_F';pl.walkBack=false;
   const at=g=>{pl.gait=g;return T.body(pl);},hold=BeltArt.strideHold;
-  r.push([T.same(at(0),at(hold*2-1))&&!T.same(at(0),at(hold*2)),'C7 armed walk: each cell lasts two holds']);
-  r.push([T.same(at(0),at(hold*8))&&T.same(at(hold*2),at(hold*6)),'C7 armed walk: the cycle is as long as the unarmed stride']);return r;});
+  // v3.35.0 A hero with a holdwalk sheet (eight armed cells) changes cell every hold, like the unarmed walk.
+  const eight=BeltArt.weaponWalkSheets.has(pl.data.id),span=eight?1:2;
+  r.push([T.same(at(0),at(hold*span-1))&&!T.same(at(0),at(hold*span)),'C7 armed walk: each cell lasts '+(eight?'one hold (eight cells)':'two holds')]);
+  r.push([T.same(at(0),at(hold*8))&&(eight?!T.same(at(hold*2),at(hold*6)):T.same(at(hold*2),at(hold*6))),'C7 armed walk: the cycle is as long as the unarmed stride']);return r;});
 await p.evaluate(()=>{const s=T.fresh(4,0);T.room(s,0);s.equipWeapon({type:'katana'});s.popups=[];const e=s.spawnEnemy('punk',s.player.x+120,550);e.cooldown=1e9;e.hp=e.maxHp=1e6;T.step(2);T.step(1,{KeyJ:1},{KeyJ:1});T.step(7);});
 await shot('c7-ayame-attack');
 

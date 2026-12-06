@@ -1,0 +1,14 @@
+{
+  "character": "mook-punk-f",
+  "ref_hero": "ayame",
+  "primary_color": "purple",
+  "sources": {
+    "idle": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_f_idle_v3_1795261225893.jpg",
+    "attack6": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_f_punch_sheet_1795306908280.jpg",
+    "hurt7": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_f_hurt7_1795306911225.jpg",
+    "throwA": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_f_throw_a_3x2_1795306914320.jpg",
+    "throwB": "C:\\Users\\User\\.gemini\\antigravity\\brain\\c19d25bc-fd00-42e1-ad75-af066aeda128\\mook_punk_f_thrown_recovery_3x2_1795306920948.jpg"
+  },
+  "notes": "Single-shot cel-shaded anime sheets + 4x-supersampled curved IK walk (28px/frame).",
+  "post_processing_script": "scratch/build_mook_generic.py"
+}

@@ -1,0 +1,112 @@
+{
+  "character": "titan",
+  "method": "Direct pixel-exact composition from approved titan-locomotion.png (frames 0..7 shifted +32,+30 without scaling), personal weapon removed with interior-only inpainting, + hand-painted weapon sprites (props.png / v3280/items.png) + titan own drawn hand/glove/gauntlet patch over weapon grip.",
+  "references": {
+    "walk_base": "assets/sprites/design-v33/titan-locomotion.png (frames 0..7)",
+    "hold_reference": "assets/belt/art/v3290/hold-titan.png (col 0)",
+    "weapon_art": [
+      "assets/belt/art/props.png (pipe)",
+      "assets/belt/art/v3280/items.png (bat, knife, katana, crowbar)"
+    ]
+  },
+  "script": "scratch/build_v3350_holdwalk_rest5.py",
+  "weapon_scale": 1.12,
+  "per_frame_anchors_256px": [
+    {
+      "frame": 0,
+      "hand_xy_256": [
+        176,
+        86
+      ],
+      "hand_xy_320": [
+        208,
+        116
+      ],
+      "angle_deg_ccw": 42.0
+    },
+    {
+      "frame": 1,
+      "hand_xy_256": [
+        176,
+        86
+      ],
+      "hand_xy_320": [
+        208,
+        116
+      ],
+      "angle_deg_ccw": 43.0
+    },
+    {
+      "frame": 2,
+      "hand_xy_256": [
+        176,
+        84
+      ],
+      "hand_xy_320": [
+        208,
+        114
+      ],
+      "angle_deg_ccw": 44.0
+    },
+    {
+      "frame": 3,
+      "hand_xy_256": [
+        182,
+        84
+      ],
+      "hand_xy_320": [
+        214,
+        114
+      ],
+      "angle_deg_ccw": 43.0
+    },
+    {
+      "frame": 4,
+      "hand_xy_256": [
+        176,
+        86
+      ],
+      "hand_xy_320": [
+        208,
+        116
+      ],
+      "angle_deg_ccw": 42.0
+    },
+    {
+      "frame": 5,
+      "hand_xy_256": [
+        178,
+        86
+      ],
+      "hand_xy_320": [
+        210,
+        116
+      ],
+      "angle_deg_ccw": 43.0
+    },
+    {
+      "frame": 6,
+      "hand_xy_256": [
+        176,
+        84
+      ],
+      "hand_xy_320": [
+        208,
+        114
+      ],
+      "angle_deg_ccw": 44.0
+    },
+    {
+      "frame": 7,
+      "hand_xy_256": [
+        180,
+        84
+      ],
+      "hand_xy_320": [
+        212,
+        114
+      ],
+      "angle_deg_ccw": 43.0
+    }
+  ]
+}

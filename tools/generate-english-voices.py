@@ -91,7 +91,7 @@ KOKORO_DIR = ROOT / "tools" / "english-voice-runtime" / "kokoro"
 _kokoro = None
 
 
-def kokoro_request(text: str, voice: str, rate_str: str, pitch_str: str) -> array.array:
+def kokoro_request(text: str, voice: str, rate_str: str, pitch_str: str, is_phonemes: bool = False) -> array.array:
     """Local synthesis. `voice` is "<kokoro voice>|<register>"; a voice may be a blend "a*0.6+b*0.4"."""
     global _kokoro
     import numpy as np
@@ -107,7 +107,7 @@ def kokoro_request(text: str, voice: str, rate_str: str, pitch_str: str) -> arra
     typical_f0 = {"male": 115.0, "female": 205.0}.get(register, 100.0)  # titan / boss / monster are low voices
     ratio = max(0.8, min(1.25, 1.0 + int(pitch_str[:-2]) / typical_f0))
     lang = "en-gb" if name.startswith("b") else "en-us"
-    audio, rate = _kokoro.create(text, voice=style, speed=max(0.5, min(2.0, speed / ratio)), lang=lang)
+    audio, rate = _kokoro.create(text, voice=style, speed=max(0.5, min(2.0, speed / ratio)), lang=lang, is_phonemes=is_phonemes)
     assert rate == RATE, rate
     audio = np.asarray(audio, dtype=np.float64)
     if abs(ratio - 1.0) > 1e-3:  # play faster / slower: pitch moves by `ratio`, tempo returns to the requested speed
@@ -142,14 +142,16 @@ def azure_request(text: str, voice: str, rate_str: str, pitch_str: str) -> array
     return pcm
 
 
-async def fetch_tts_segment(sem, text: str, voice: str, rate_str: str, pitch_str: str) -> array.array:
-    key = hashlib.sha256(f"{voice}|{rate_str}|{pitch_str}|{text}".encode("utf-8")).hexdigest()[:24]
+async def fetch_tts_segment(sem, text: str, voice: str, rate_str: str, pitch_str: str, ipa: str | None = None) -> array.array:
+    use_ipa = bool(ipa and ENGINE == "kokoro")
+    payload = ipa if use_ipa else text
+    key = hashlib.sha256(f"{voice}|{rate_str}|{pitch_str}|{'ipa:' if use_ipa else ''}{payload}".encode("utf-8")).hexdigest()[:24]
     cached = CACHE_DIR / (f"{key}.wav" if ENGINE == "edge" else f"{ENGINE}-{key}.wav")
     if cached.is_file():
         return read_wav_pcm(cached)
     if ENGINE == "kokoro":
         async with sem:
-            pcm = await asyncio.to_thread(kokoro_request, text, voice, rate_str, pitch_str)
+            pcm = await asyncio.to_thread(kokoro_request, payload, voice, rate_str, pitch_str, use_ipa)
             save_pcm(cached, pcm)
             return pcm
     if ENGINE == "azure":
@@ -375,7 +377,23 @@ def apply_theatrical_acting(pcm: array.array, event: str, register: str) -> arra
             lambda u, t: 2.0 * (1.0 - u) - 3.4 * (u ** 1.2) + 0.42 * math.sin(2.0 * math.pi * 17.5 * t),
             lambda u, t: 1.06 - 0.16 * u,
         )
-    elif dur < 0.95 and event in ("light0", "light1", "jump", "throw", "burst", "throw_release", "heavy0", "heavy1"):
+    elif event == "dash":
+        # Ultra-snappy non-verbal sprint kiai burst: sharp upward onset kick, tight athletic release!
+        pcm = ncc_psola(
+            pcm,
+            f0,
+            lambda u, t: 2.4 * math.exp(-u * 3.8) - 1.2 * (u ** 1.4),
+            lambda u, t: 1.12 - 0.16 * u,
+        )
+    elif event == "throw_release":
+        # Explosive Japanese-arcade throwing heave ("Oryah!"): low-grunt windup surging into a ferocious peak!
+        pcm = ncc_psola(
+            pcm,
+            f0,
+            lambda u, t: (-0.8 + 4.2 * (u / 0.42)) if u < 0.42 else (3.4 - 3.8 * ((u - 0.42) / 0.58) ** 1.25),
+            lambda u, t: 0.94 + 0.24 * math.sin(math.pi * min(1.0, u / 0.72)),
+        )
+    elif dur < 0.95 and event in ("light0", "light1", "jump", "throw", "burst", "heavy0", "heavy1"):
         pcm = ncc_psola(
             pcm,
             f0,
@@ -407,8 +425,10 @@ def master_voice(pcm: array.array, event: str, register: str) -> array.array:
     x = peaking_eq(x, 3200.0, 0.90, 3.4 if is_shout else 2.2)
     x = peaking_eq(x, 7400.0, 0.80, 2.0)
 
-    if event in ("defeat", "super", "finish") or register in ("boss", "monster"):
-        x = add_stage_hall(x, mix=0.34 if event == "defeat" or register == "monster" else 0.16, tail_sec=0.30 if event == "defeat" else 0.12)
+    if event in ("defeat", "super", "finish", "throw_release") or register in ("boss", "monster"):
+        hall_mix = 0.34 if event == "defeat" or register == "monster" else (0.14 if event == "throw_release" else 0.16)
+        hall_tail = 0.30 if event == "defeat" else (0.10 if event == "throw_release" else 0.12)
+        x = add_stage_hall(x, mix=hall_mix, tail_sec=hall_tail)
 
     env = 0.0
     att = math.exp(-1.0 / (RATE * 0.0025))
@@ -442,7 +462,7 @@ def master_voice(pcm: array.array, event: str, register: str) -> array.array:
     return res
 
 
-async def build_all(install: bool) -> None:
+async def build_all(install: bool, only_events: set[str] | None = None) -> None:
     cfg = json.loads(CFG_PATH.read_text(encoding="utf-8"))
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -467,12 +487,14 @@ async def build_all(install: bool) -> None:
         sbase = int(profile["speedBase"])
         segs_map = profile.get("segments", {})
         for event, line_text in profile["lines"].items():
+            if only_events and event not in only_events:
+                continue
             if event in segs_map:
                 segs = segs_map[event]
             else:
                 rd, pd = event_deltas(event)
                 segs = [{"text": line_text, "rate": fmt_delta(sbase + rd, "%"), "pitch": fmt_delta(pbase + pd, "Hz")}]
-            coros = [fetch_tts_segment(sem, s["text"], nvoice, s["rate"], s["pitch"]) for s in segs]
+            coros = [fetch_tts_segment(sem, s["text"], nvoice, s["rate"], s["pitch"], s.get("ipa")) for s in segs]
             tasks.append(asyncio.gather(*coros))
             meta.append((char_id, profile, event, line_text, segs))
 
@@ -534,12 +556,17 @@ async def build_all(install: bool) -> None:
     (OUT_DIR / "audio-report.json").write_bytes((json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 
     if install:
-        # Keep casts that are not generated here (VESPER's creature sounds come from tools/render-vesper-voices.mjs)
-        # and keep the existing order: the build embeds manifest.json as it is.
+        # Keep casts & events that were not regenerated in this run, and preserve profile/key order.
         current = json.loads((VOICES / "manifest.json").read_text(encoding="utf-8"))
         merged = {}
         for char_id, old in current.get("profiles", {}).items():
-            merged[char_id] = manifest["profiles"].get(char_id, old)
+            if char_id in manifest["profiles"]:
+                prof = dict(old)
+                prof["lines"] = dict(old.get("lines", {}))
+                prof["lines"].update(manifest["profiles"][char_id]["lines"])
+                merged[char_id] = prof
+            else:
+                merged[char_id] = old
         for char_id, new in manifest["profiles"].items():
             merged.setdefault(char_id, new)
         manifest["profiles"] = merged
@@ -558,6 +585,7 @@ def main() -> None:
     parser.add_argument("--install", action="store_true", help="Copy validated WAVs & manifest into assets/voices/")
     parser.add_argument("--engine", choices=("kokoro", "azure", "edge"), default="kokoro",
                         help="kokoro: local Kokoro-82M (default). azure: Azure AI Speech. edge: edge-tts, local audition only.")
+    parser.add_argument("--events", default="", help="Comma-separated event filter (e.g. dash,throw_release)")
     args = parser.parse_args()
     global ENGINE
     ENGINE = args.engine
@@ -567,7 +595,8 @@ def main() -> None:
         sys.exit("Kokoro model files are missing in " + str(KOKORO_DIR) + " (see the header of this script).")
     if ENGINE == "edge" and args.install:
         sys.exit("--engine edge is for local auditions only; its clips are not installed. Use the Azure engine to install.")
-    asyncio.run(build_all(args.install))
+    only = {e.strip() for e in args.events.split(",") if e.strip()} or None
+    asyncio.run(build_all(args.install, only))
 
 
 if __name__ == "__main__":

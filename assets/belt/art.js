@@ -17,6 +17,18 @@ const BeltArt = {
   actionSheets: new Map(),
   weaponSheets: new Map(),
   weaponHoldSheets: new Map(),
+  weaponWalkSheets: new Map(), // v3.35.0 holdwalk-<hero>.png: 8 walk cells x 5 weapons, 320 px cells
+  weaponRunSheets: new Map(),  // v3.36.0 holdrun-<hero>.png: 8 run cells x 5 weapons, 320 px cells
+  weaponCellW: 448,            // v3.36.0 cell width of the repaired weapon-attack sheets (384 + 64 for the swing trail)
+  weaponRepairs: new Map(),    // v3.36.0 hero -> what prepareWeaponSheet() moved (read by the tests)
+  mookSheets: new Map(),       // v3.35.0 own bodies of the street enemies: id -> { atlas, cells:Set, ghost }
+  bossP2Boards: new Map(),     // v3.37.0 Phase-2 awakened boss arena boards (stage 0..3)
+  bossFx3370: [],              // v3.37.0 3x2 painted boss climax VFX sprites
+  metroMidFrames: [],          // v3.38.0 2-row articulated mid-car & halted smoking subway car
+  metroSignage: [],            // v3.38.0 2x2 hanging LED board, EXIT sign, volumetric steam, flying newspaper
+  prisonBoards: new Map(),     // v3.41.0 Stage 6 Blackgate Penitentiary 7 panoramic areas (0..6)
+  prisonP2Board: null,         // v3.41.0 Stage 6 Boss Phase-2 shattered lockdown arena
+  prisonSheets: new Map(),     // v3.41.0 Optional bespoke 3x2 painted character sheets for Stage 6
   containers3280: [],
   items3280: [],
   weaponOrder: ['pipe', 'bat', 'knife', 'katana', 'crowbar'],
@@ -76,8 +88,42 @@ const BeltArt = {
           else if (id === 'props') this.prepareProps(img);
           else if (id === 'v3280-containers') this.prepareGridBounds(img, 4, 2, this.containers3280);
           else if (id === 'v3280-items') this.prepareGridBounds(img, 3, 3, this.items3280);
-          else if (id.startsWith('v3280-wp-')) this.weaponSheets.set(id.slice(9), img);
+          else if (id.startsWith('v3280-wp-')) this.weaponSheets.set(id.slice(9), this.prepareWeaponSheet(id.slice(9), img));
           else if (id.startsWith('v3290-hold-')) this.weaponHoldSheets.set(id.slice(11), img);
+          else if (id.startsWith('v3350-holdwalk-')) this.weaponWalkSheets.set(id.slice(15), img);
+          else if (id.startsWith('v3360-holdrun-')) this.weaponRunSheets.set(id.slice(14), img);
+          else if (id === 'v3370-boss-fx') this.prepareGridBounds(img, 3, 2, this.bossFx3370);
+          else if (id === 'v3380-train-midcar') {
+            const cc = document.createElement('canvas'); cc.width = img.width; cc.height = img.height;
+            const g = cc.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+            this.metroMidFrames = [
+              this.bounds(g, 0, 0, img.width, Math.floor(img.height / 2)),
+              this.bounds(g, 0, Math.floor(img.height / 2), img.width, Math.floor(img.height / 2))
+            ];
+          }
+          else if (id === 'v3380-metro-signage') this.prepareGridBounds(img, 2, 2, this.metroSignage);
+          // The painted floor and the six joining thresholds are already registered in the JPEGs.
+          else if (id === 'prison-p2-warden') this.prisonP2Board = img;
+          else if (/^prison-[0-6]$/.test(id)) this.prisonBoards.set(Number(id.slice(7)), img);
+          else if (id.startsWith('prison-sheet-')) this.prisonSheets.set(id.slice(13), img);
+          else if (id.startsWith('v3370-bg-p2-')) {
+            const st = Number(id.slice(-1));
+            if (st === 3) {
+              const board = document.createElement('canvas'); board.width = 1920; board.height = 641;
+              const bc = board.getContext('2d'), split = Math.round(img.height * (entry.horizon || 0.70));
+              bc.drawImage(img, 0, 0, img.width, split, 0, 0, 1920, 440);
+              bc.drawImage(img, 0, split, img.width, img.height - split, 0, 440, 1920, 201);
+              this.bossP2Boards.set(3, board);
+            } else if (st >= 0 && st <= 2) {
+              const board = document.createElement('canvas'); board.width = this.boardWidth; board.height = this.floorBottom;
+              const bc = board.getContext('2d'), split = Math.round(img.height * (entry.horizon || 0.71));
+              bc.imageSmoothingEnabled = true; bc.imageSmoothingQuality = 'high';
+              bc.drawImage(img, 0, 0, img.width, split, 0, 0, board.width, this.curbY);
+              bc.drawImage(img, 0, split, img.width, img.height - split, 0, this.curbY, board.width, board.height - this.curbY);
+              this.bossP2Boards.set(st, board);
+            }
+          }
+          else if (id.startsWith('mook-')) this.prepareMook(id, img);
           else if (id.startsWith('voss-')) this.prepareBoss(id, img);
           else if (id.startsWith('dash-')) this.prepareDash(id.slice(5), img);
           else if (id.startsWith('rise-') || id === 'fx-fire') this.actionSheets.set(id, FighterSprites.prepareAtlas(img, id));
@@ -88,6 +134,146 @@ const BeltArt = {
       img.src = entry.src;
     })));
     return this.ready;
+  },
+
+  // v3.36.0 [ART-286] The weapon-attack sheets (wp-<hero>.png, 3 x 5 cells of 384 px) were cut out of wider pictures
+  // with a window that was too small: what stuck out to the right of a cell (the swing trail) lies at the left of
+  // the next cell, and what stuck out above a cell (a weapon raised overhead) lies below the feet of the cell above.
+  // In the game the trail was cut off in front and its rest showed behind the next pose. The pieces are moved back:
+  //   - a loose piece at the left of a cell whose cut edge lines up with the cut edge at the right of the previous
+  //     cell is appended to that cell (the new sheet has 448 px wide cells for it);
+  //   - the same the other way round for a piece at the right of a cell that belongs to the left of the next one;
+  //   - a loose piece under the feet whose cut edge lines up with the top of the cell below is put on top of that cell.
+  // Loose pieces that match nothing stay where they are. `weaponRepairs` lists the moves.
+  prepareWeaponSheet(hero, image) {
+    const CW = 384, CH = 384, W = this.weaponCellW, cols = 3, rows = 5, TH = 24, moves = [];
+    const src = document.createElement('canvas'); src.width = image.width; src.height = image.height;
+    const sc = src.getContext('2d', { willReadFrequently: true }); sc.drawImage(image, 0, 0);
+    const out = document.createElement('canvas'); out.width = W * cols; out.height = CH * rows;
+    const oc = out.getContext('2d'), cells = [], stack = new Int32Array(CW * CH);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const data = sc.getImageData(c * CW, r * CH, CW, CH), a = data.data, label = new Int32Array(CW * CH), comps = [];
+      for (let start = 0; start < CW * CH; start++) {
+        if (label[start] || a[start * 4 + 3] <= TH) continue;
+        const k = comps.length + 1, comp = { n: 0, minX: CW, maxX: 0, minY: CH, maxY: 0, to: null };
+        let top = 0; stack[top++] = start; label[start] = k;
+        while (top) {
+          const i = stack[--top], x = i % CW, y = (i - x) / CW;
+          comp.n++; if (x < comp.minX) comp.minX = x; if (x > comp.maxX) comp.maxX = x; if (y < comp.minY) comp.minY = y; if (y > comp.maxY) comp.maxY = y;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= CW || yy >= CH) continue;
+            const j = yy * CW + xx;
+            if (!label[j] && a[j * 4 + 3] > TH) { label[j] = k; stack[top++] = j; }
+          }
+        }
+        comps.push(comp);
+      }
+      let main = 0; comps.forEach((q, i) => { if (q.n > comps[main].n) main = i; });
+      cells.push({ data, label, comps, main });
+    }
+    // Opaque extent along one column (vertical) or one row of a cell, counting only the given pieces (null = all).
+    const span = (cell, at, vertical, only) => {
+      let lo = -1, hi = -1, n = 0;
+      for (let t = 0; t < (vertical ? CH : CW); t++) {
+        const k = cell.label[vertical ? t * CW + at : at * CW + t];
+        if (!k || (only && !only.has(k - 1))) continue;
+        if (lo < 0) lo = t; hi = t; n++;
+      }
+      return { lo, hi, n };
+    };
+    const lined = (p, q) => p.n >= 6 && q.n >= 6 && Math.min(p.hi, q.hi) - Math.max(p.lo, q.lo) >= .5 * Math.min(p.hi - p.lo, q.hi - q.lo);
+    const sum = (cell, set) => [...set].reduce((n, i) => n + cell.comps[i].n, 0);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const cell = cells[r * cols + c];
+      if (c > 0) {
+        const prev = cells[r * cols + c - 1], loose = new Set();
+        cell.comps.forEach((q, i) => { if (i !== cell.main && q.n >= 12 && q.maxX < 130 && !q.to) loose.add(i); });
+        if (loose.size) {
+          const base = Math.min(...[...loose].map(i => cell.comps[i].minX)), cut = Math.max(...prev.comps.filter(q => q.n >= 12).map(q => q.maxX));
+          if (lined(span(cell, base, true, loose), span(prev, cut, true, null))) {
+            const to = { r, c: c - 1, dx: cut + 1 - base, dy: 0 };
+            for (const i of loose) cell.comps[i].to = to;
+            moves.push({ row: r, from: c, to: c - 1, kind: 'right', px: sum(cell, loose), reach: to.dx + Math.max(...[...loose].map(i => cell.comps[i].maxX)) });
+          }
+        }
+      }
+      if (c < cols - 1) {
+        // The other way round: the tip of a weapon pointing backwards stuck out to the left of the next cell.
+        const next = cells[r * cols + c + 1], loose = new Set();
+        cell.comps.forEach((q, i) => { if (i !== cell.main && q.n >= 12 && q.minX >= 280 && !q.to) loose.add(i); });
+        if (loose.size) {
+          const base = Math.max(...[...loose].map(i => cell.comps[i].maxX)), cut = Math.min(...next.comps.filter(q => q.n >= 12 && q.maxX >= 130).map(q => q.minX));
+          if (lined(span(cell, base, true, loose), span(next, cut, true, null))) {
+            const to = { r, c: c + 1, dx: cut - 1 - base, dy: 0 };
+            for (const i of loose) cell.comps[i].to = to;
+            moves.push({ row: r, from: c, to: c + 1, kind: 'left', px: sum(cell, loose), reach: to.dx + Math.min(...[...loose].map(i => cell.comps[i].minX)) });
+          }
+        }
+      }
+      if (r < rows - 1) {
+        const next = cells[(r + 1) * cols + c], loose = new Set();
+        cell.comps.forEach((q, i) => { if (i !== cell.main && q.n >= 12 && q.minY >= 270 && !q.to) loose.add(i); });
+        if (loose.size) {
+          const base = Math.max(...[...loose].map(i => cell.comps[i].maxY)), cut = Math.min(...next.comps.filter(q => q.n >= 12).map(q => q.minY));
+          if (lined(span(cell, base, false, loose), span(next, cut, false, null))) {
+            const to = { r: r + 1, c, dx: 0, dy: cut - 1 - base };
+            for (const i of loose) cell.comps[i].to = to;
+            moves.push({ row: r, from: c, to: c, kind: 'above', px: sum(cell, loose), top: to.dy + Math.min(...[...loose].map(i => cell.comps[i].minY)) });
+          }
+        }
+      }
+    }
+    const part = document.createElement('canvas'); part.width = CW; part.height = CH;
+    const pc = part.getContext('2d');
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const cell = cells[r * cols + c], a = cell.data.data, targets = new Set([null]);
+      cell.comps.forEach((q) => { if (q.to) targets.add(q.to); });
+      for (const to of targets) {
+        const copy = new ImageData(CW, CH), b = copy.data;
+        for (let i = 0; i < CW * CH; i++) {
+          const k = cell.label[i];
+          if (!k || cell.comps[k - 1].to !== to) continue;
+          b[i * 4] = a[i * 4]; b[i * 4 + 1] = a[i * 4 + 1]; b[i * 4 + 2] = a[i * 4 + 2]; b[i * 4 + 3] = a[i * 4 + 3];
+        }
+        pc.clearRect(0, 0, CW, CH); pc.putImageData(copy, 0, 0);
+        if (!to) { oc.drawImage(part, c * W, r * CH); continue; }
+        oc.save(); oc.beginPath(); oc.rect(to.c * W, to.r * CH, W, CH); oc.clip();
+        oc.drawImage(part, to.c * W + to.dx, to.r * CH + to.dy); oc.restore();
+      }
+    }
+    this.weaponRepairs.set(hero, moves);
+    return out;
+  },
+
+  // v3.35.0 A street enemy body: same 6 x 4 sheet format as the heroes (256 px cells, moved into 384 px cells).
+  // The enemies use only some cells; `cells` lists the painted ones so that a missing cell can be replaced.
+  prepareMook(id, image) {
+    const atlas = FighterSprites.prepareAtlas(image, id), c = atlas.getContext('2d', { willReadFrequently: true }), cell = FighterSprites.cell;
+    // Painted cells are read from the source picture: in the atlas an empty cell holds the overhang of its neighbours
+    // (prepareAtlas copies 64 px around every cell), which is wiped here.
+    const raw = document.createElement('canvas'); raw.width = image.width; raw.height = image.height;
+    const r = raw.getContext('2d', { willReadFrequently: true }); r.drawImage(image, 0, 0);
+    const cells = new Set();
+    for (let i = 0; i < 24; i++) {
+      try { this.bounds(r, i % 6 * 256, Math.floor(i / 6) * 256, 256, 256); cells.add(i); }
+      catch (empty) { c.clearRect(i % 6 * cell, Math.floor(i / 6) * cell, cell, cell); }
+    }
+    let made = null;
+    this.mookSheets.set(id, { atlas, cells, get ghost() {
+      if (made) return made;
+      made = document.createElement('canvas'); made.width = atlas.width; made.height = atlas.height;
+      const g = made.getContext('2d'); g.drawImage(atlas, 0, 0); g.globalCompositeOperation = 'source-in';
+      g.fillStyle = '#ff5a6a'; g.fillRect(0, 0, made.width, made.height);
+      return made;
+    } });
+  },
+  // One walk cell lasts this many units of actor.gait (= frames at full speed). Set from the art: the planted foot
+  // moves back 28 source px a cell (punk), 30 (knife), 22 (brute); speed x hold = that distance on screen.
+  mookWalkHold: { punk: 9, knife: 8, brute: 12 },
+  mookWalkCell(role, gait, back) {
+    const step = Math.floor((gait || 0) / (this.mookWalkHold[role] || 9)) % 8;
+    return 72 + (back ? (8 - step) % 8 : step);
   },
 
   prepareDash(id, image) {
@@ -195,6 +381,10 @@ const BeltArt = {
   },
   drawBurn(actor, c) {
     if (!(actor.burnTicks > 0 || actor.blueBurnTicks > 0) || !['HIT_AIR','KNOCKDOWN','DEAD'].includes(actor.state)) return false;
+    // v3.44.0 [STAGE6-340] The Stage 6 cast burns in its own painted cells (drawPrisonSheet tints them). It used to fall
+    // through to the lines below: the twins turned into their beach selves, the warden into IRON VOSS, the rest into
+    // the generic burning figure.
+    if (actor.prisonRole && this.prisonSheets.has(this.prisonBodyKey(actor))) return false;
     if (actor.monster) return this.drawMonster(actor, c);
     if (actor.resort) return this.drawResortActor(actor,c);
     if (actor.kind === 'boss' && !actor.alien) return this.drawBoss(actor, c, actor.state, actor.f);
@@ -291,14 +481,38 @@ const BeltArt = {
     c.imageSmoothingQuality = 'high';
     if (actor.invuln > 0 && Math.floor(actor.animTick / 3) % 2) c.globalAlpha *= 0.72;
     if (actor.flashTimer > 0 && actor.flashTimer % 4 < 2) c.filter = 'brightness(1.48)';
+    // v3.36.0 The repaired sheet has 448 px wide cells (prepareWeaponSheet); the extra 64 px are on the right.
     c.drawImage(
       sheet,
-      col * cell, row * cell, cell, cell,
+      col * this.weaponCellW, row * cell, this.weaponCellW, cell,
       -Math.round(FighterSprites.pivotX * scale),
       -Math.round(FighterSprites.pivotY * scale),
-      Math.round(cell * scale),
+      Math.round(this.weaponCellW * scale),
       Math.round(cell * scale)
     );
+    c.restore();
+    return true;
+  },
+  // v3.35.0 / v3.36.0 One cell of an armed walk or run sheet (320 px cells; the 256 px unarmed cell sits at (+32, +30),
+  // which puts the fighter pivot (128, 244) at (160, 274)). `trail` adds the two afterimages of the dash.
+  drawArmedCell(actor, c, sheet, col, row, nudge, trail) {
+    const scale = FighterSprites.scaleFor(actor.data.id);
+    c.save();
+    c.scale(actor.facing, 1);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    if (actor.invuln > 0 && Math.floor(actor.animTick / 3) % 2) c.globalAlpha *= 0.72;
+    if (actor.flashTimer > 0 && actor.flashTimer % 4 < 2) c.filter = 'brightness(1.48)';
+    if (nudge) c.translate(Math.round(nudge.x * scale), Math.round(nudge.y * scale));
+    const draw = offset => c.drawImage(sheet, col * 320, row * 320, 320, 320,
+      -Math.round(160 * scale) + offset, -Math.round(274 * scale), Math.round(320 * scale), Math.round(320 * scale));
+    if (trail) {
+      const alpha = c.globalAlpha;
+      c.globalAlpha = alpha * 0.12; draw(-32);
+      c.globalAlpha = alpha * 0.22; draw(-16);
+      c.globalAlpha = alpha;
+    }
+    draw(0);
     c.restore();
     return true;
   },
@@ -317,6 +531,19 @@ const BeltArt = {
     if (actor.state === 'IDLE') {
       col = 0;
       nudge = this.heroNudge(id, '', 0, 'IDLE');
+    } else if (actor.state === 'WALK_F' && this.weaponWalkSheets.get(id)) {
+      // v3.35.0 Eight armed walk cells: the unarmed walk cells with the weapon in hand, so the same cell, pace and
+      // foot correction as the unarmed walk. The 256 px walk cell sits at (+32, +30) in the 320 px cell, which puts
+      // the fighter pivot (128, 244) at (160, 274).
+      const walk = this.heroWalkCell(id, actor.gait, actor.walkBack) - 72;
+      return this.drawArmedCell(actor, c, this.weaponWalkSheets.get(id), walk, row,
+        this.heroNudge(id, '-locomotion', walk, actor.walkBack ? 'WALK_B' : 'WALK_F'), false);
+    } else if (actor.state === 'STREET_DASH' && this.weaponRunSheets.get(id)) {
+      // v3.36.0 [ART-285] Eight armed run cells: the unarmed run cells (12-19) with the weapon in hand, at the same
+      // pace and with the same foot correction. Until v3.35.0 the armed dash was one still picture sliding along.
+      const run = this.runCell(actor.f);
+      return this.drawArmedCell(actor, c, this.weaponRunSheets.get(id), run - 12, row,
+        this.heroNudge(id, '-locomotion', run, 'DASH_F'), true);
     } else if (actor.state === 'WALK_F') {
       const hold = this.strideHold + (id === 'titan' ? 1 : 0);
       // v3.31.0 The three armed walk cells (1,2,3,2) are one full stride: they take as long as the eight unarmed
@@ -433,24 +660,33 @@ const BeltArt = {
   },
   drawResortStreet(s,c) {
     if(this.resortBoards.size!==5)return false;
-    const t=s.tick;c.save();c.fillStyle='#a8e8ff';c.fillRect(0,0,W,H);c.translate(-Math.round(s.camera),0);
+    const t=s.tick, p2=s.area===4 ? (s.bossPhaseBlend||0) : 0;
+    c.save();c.fillStyle=p2>0.4?'#220a2e':'#a8e8ff';c.fillRect(0,0,W,H);c.translate(-Math.round(s.camera),0);
     for(const i of [s.area]){
       const x=s.stage.areas[i].left; // Same world origin as actors, props and collision bounds.
       c.save();c.beginPath();c.rect(s.camera,0,W,641);c.clip();
       c.drawImage(this.resortBoards.get(i),x,0);
       const water=this.resortWater.get(i);
       // Move only the water pixels: boats, rails and architecture remain anchored.
-      for(let y=216;y<420;y+=4){const shift=Math.sin(t*.045+y*.09+i)*2.8;c.drawImage(water,0,y,1432,4,x+shift,y,1432,4);}
+      if(p2<0.95) for(let y=216;y<420;y+=4){const shift=Math.sin(t*.045+y*.09+i)*2.8;c.drawImage(water,0,y,1432,4,x+shift,y,1432,4);}
+      // v3.37.0 Phase-2 Crimson Typhoon Eclipse arena transformation!
+      const p2Board = i===4 ? this.bossP2Boards.get(2) : null;
+      if(p2Board && p2>0.01){
+        c.save(); c.globalAlpha = Math.min(1, p2);
+        c.drawImage(p2Board, x, 0);
+        c.restore();
+      }
       c.save();c.globalCompositeOperation='screen';c.globalAlpha=.22+.12*Math.sin(t*.04+i);
-      for(let n=0;n<14;n++){const wx=x+550+n*51,wy=280+(n*31)%115;const blink=Math.max(0,Math.sin(t*.06+n));c.fillStyle='rgba(230,255,255,'+blink+')';c.fillRect(wx+Math.sin(t*.02+n)*7,wy,8+blink*12,1);}
+      for(let n=0;n<14;n++){const wx=x+550+n*51,wy=280+(n*31)%115;const blink=Math.max(0,Math.sin(t*.06+n));c.fillStyle=p2>0.3?'rgba(255,150,210,'+blink+')':'rgba(230,255,255,'+blink+')';c.fillRect(wx+Math.sin(t*.02+n)*7,wy,8+blink*12,1);}
       c.restore();
-      c.save();c.translate(x+30,-18);c.rotate(Math.sin(t*.025+i)*.045);this.drawBeachDecor(c,0,0,0,200,220);c.restore();
-      c.save();c.translate(x+1260,-22);c.rotate(-Math.sin(t*.027+i)*.05);this.drawBeachDecor(c,1,-170,0,200,220);c.restore();
-      if(i===4){for(let j=0;j<2;j++){c.save();c.translate(x+350+j*320,90);c.transform(1,0,Math.sin(t*.04+j)*.045,1,0,0);this.drawBeachDecor(c,4+j,0,0,65,160);c.restore();}}
+      c.save();c.translate(x+30,-18);c.rotate(Math.sin(t*(p2>0.3?.09:.025)+i)*(p2>0.3?.11:.045));this.drawBeachDecor(c,0,0,0,200,220);c.restore();
+      c.save();c.translate(x+1260,-22);c.rotate(-Math.sin(t*(p2>0.3?.095:.027)+i)*(p2>0.3?.12:.05));this.drawBeachDecor(c,1,-170,0,200,220);c.restore();
+      if(i===4&&p2<0.5){for(let j=0;j<2;j++){c.save();c.translate(x+350+j*320,90);c.transform(1,0,Math.sin(t*.04+j)*.045,1,0,0);this.drawBeachDecor(c,4+j,0,0,65,160);c.restore();}}
       c.restore();
     }
     c.restore();c.save();
-    for(let j=0;j<3;j++){const x=(t*(.8+j*.18)+j*440)%(W+140)-70,y=150+j*35+Math.sin(t*.02+j)*12;this.drawBeachDecor(c,Math.floor(t/12+j)%2?2:3,x,y,46,30);}
+    if(p2>0.05) this.drawPhase2Atmosphere(s, c, p2);
+    else for(let j=0;j<3;j++){const x=(t*(.8+j*.18)+j*440)%(W+140)-70,y=150+j*35+Math.sin(t*.02+j)*12;this.drawBeachDecor(c,Math.floor(t/12+j)%2?2:3,x,y,46,30);}
     c.restore();return true;
   },
   lifeBeat(tick, spans) {
@@ -560,6 +796,49 @@ const BeltArt = {
     const key=id+':'+hue;if(this.beachPalettes.has(key))return this.beachPalettes.get(key);
     const src=this.beachSheets.get(id);if(!src)return null;
     if(!hue)return src;
+    // v3.41.0 Stage 6 Mid-Boss Blackgate Luka & Misha: transform beach outfits into Syndicate Penal Enforcer armored bodysuits!
+    if(hue==='blackgate_luka'||hue==='blackgate_misha'){
+      const isLuka=hue==='blackgate_luka';
+      const canvas=document.createElement('canvas');canvas.width=src.width;canvas.height=src.height;
+      const c=canvas.getContext('2d',{willReadFrequently:true});c.drawImage(src,0,0);
+      const img=c.getImageData(0,0,src.width,src.height),d=img.data,cell=FighterSprites.cell,w=src.width;
+      for(let py=0;py<src.height;py++){
+        const cy=py%cell;
+        const bodyZone=cy>120&&cy<318; // torso, midriff & legs (keeps blonde ponytail & face natural!)
+        for(let px=0;px<w;px++){
+          const i=(py*w+px)*4;
+          if(d[i+3]<30)continue;
+          const r=d[i],g=d[i+1],b=d[i+2];
+          const max=Math.max(r,g,b),min=Math.min(r,g,b),sat=max?(max-min)/max:0;
+          const isBlonde=r>175&&g>145&&b>85&&b<195&&r-b>24&&cy<175;
+          const isSkin=r>155&&g>95&&b>65&&r>g&&g>=b-10&&sat>0.14&&sat<0.58;
+          const isOutfit=isLuka
+            ?((r>g*1.75&&r>b*1.65)||(r>150&&g>115&&b<68&&r-b>95)) // crimson bikini + gold gauntlets/tonfas only (keeps face/skin natural!)
+            :((b>r*1.22&&b>g*1.05)||(b>135&&r>115&&g>115&&Math.abs(r-b)<45&&cy>140)); // blue bikini + silver chakrams
+          if(isBlonde)continue;
+          if(isOutfit){
+            // Glowing Syndicate crimson-gold (Luka) or electric-violet-silver (Misha) tactical armor trim!
+            if(isLuka){
+              d[i]=Math.min(255,Math.round(r*1.05+30));
+              d[i+1]=Math.round(g*0.18+10);
+              d[i+2]=Math.round(b*0.24+16);
+            }else{
+              d[i]=Math.min(255,Math.round(b*0.72+68));
+              d[i+1]=Math.round(g*0.28+24);
+              d[i+2]=Math.min(255,Math.round(b*1.12+48));
+            }
+          }else if(isSkin&&bodyZone&&cy>146&&cy<296){
+            // Sleek matte obsidian-charcoal tactical bodysuit fabric over torso/thighs!
+            const lum=0.299*r+0.587*g+0.114*b;
+            const shade=Math.max(18,Math.min(78,Math.round(lum*0.28)));
+            d[i]=isLuka?Math.min(92,shade+12):Math.min(86,shade+8);
+            d[i+1]=Math.max(16,shade-2);
+            d[i+2]=isLuka?Math.max(20,shade+4):Math.min(108,shade+22);
+          }
+        }
+      }
+      c.putImageData(img,0,0);this.beachPalettes.set(key,canvas);return canvas;
+    }
     const canvas=document.createElement('canvas');canvas.width=src.width;canvas.height=src.height;const c=canvas.getContext('2d',{willReadFrequently:true});c.drawImage(src,0,0);const original=c.getImageData(0,0,src.width,src.height);
     c.clearRect(0,0,src.width,src.height);c.filter='hue-rotate('+hue+'deg)';c.drawImage(src,0,0);c.filter='none';const d=c.getImageData(0,0,src.width,src.height),a=original.data;
     const base=id.startsWith('coral')?'coral':id.startsWith('azure')?'azure':id.startsWith('pearl')?'pearl':'';
@@ -781,19 +1060,43 @@ const BeltArt = {
       c.restore();
     }
 
-    // Emergency brake wheel sparks flashing up outside the windows
+    // Emergency brake wheel sparks & billowing smoke flashing up outside ALL side windows!
     const ev = s.metroEvent;
-    if (ev?.kind === 'stop' && !ev.swapped && ev.f >= ev.brakeAt && ev.f < ev.stopAt) {
+    if (ev?.kind === 'stop' && !ev.swapped) {
       const v = s.metroBrakeSpeed();
-      for (let n = 0; n < 7; n++) {
-        const h = Math.sin((ev.f * 7 + n) * 12.9898) * 43758.5453, r = h - Math.floor(h);
-        if (r < 0.55 * v + 0.12) {
-          const sx = x + 30 + ((n * 397 + ev.f * 53) % 1650);
-          const g = c.createLinearGradient(0, 314, 0, 200);
-          g.addColorStop(0, 'rgba(255,178,76,' + (0.65 * v + 0.14) + ')');
-          g.addColorStop(1, 'rgba(255,140,40,0)');
-          c.fillStyle = g;
-          c.fillRect(sx, 200, 48 + r * 120, 114);
+      if (ev.f >= ev.brakeAt && ev.f < ev.stopAt) {
+        c.save(); c.globalCompositeOperation = 'lighter';
+        // Warm under-carriage spark wash flashing across the glass
+        for (let n = 0; n < 9; n++) {
+          const h = Math.sin((ev.f * 7 + n) * 12.9898) * 43758.5453, r = h - Math.floor(h);
+          if (r < 0.65 * v + 0.16) {
+            const sx = x + 30 + ((n * 373 + ev.f * 59) % 1780);
+            const g = c.createLinearGradient(0, 314, 0, 195);
+            g.addColorStop(0, 'rgba(255,185,78,' + (0.78 * v + 0.16) + ')');
+            g.addColorStop(0.55, 'rgba(255,110,35,' + (0.38 * v) + ')');
+            g.addColorStop(1, 'rgba(255,80,20,0)');
+            c.fillStyle = g;
+            c.fillRect(sx, 195, 52 + r * 130, 119);
+          }
+        }
+        // Incandescent diagonal steel friction spark streaks whipping across the windows!
+        for (let sp = 0; sp < 28; sp++) {
+          const sx = x + ((sp * 197 + ev.f * (18 + 26 * v)) % 1920);
+          const sy = 312 - ((sp * 43 + ev.f * (6 + 9 * v)) % 122);
+          const len = 18 + 38 * v;
+          c.strokeStyle = sp % 3 === 0 ? '#fff9d8' : '#ffae38';
+          c.lineWidth = sp % 3 === 0 ? 2.5 : 1.7;
+          c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + len, sy - len * 0.34); c.stroke();
+        }
+        c.restore();
+      }
+      // Rising brake smoke plumes rolling past the bottom of the side windows as the train slows & halts!
+      if (ev.f >= ev.brakeAt + 50) {
+        const sm = Math.min(1, (ev.f - (ev.brakeAt + 50)) / 70);
+        for (let k = 0; k < 7; k++) {
+          const drift = ((ev.f * 1.6 + k * 270) % 1920);
+          const lift = Math.sin(ev.f * 0.04 + k) * 14;
+          this.drawMetroSignage(c, 2, x + drift, 295 - sm * 24 + lift, 220, 120, 0, 0.44 * sm);
         }
       }
     }
@@ -813,7 +1116,7 @@ const BeltArt = {
     }
     c.restore();
 
-    // Front Driver Cab Windshield: 3D-perspective rushing tunnel arches & tracks!
+    // Front Driver Cab Windshield: 3D-perspective rushing tunnel arches, tracks & EMERGENCY STOP BARRICADE!
     const [fx, fy, fw, fh] = frontWindow;
     c.save();
     c.beginPath();
@@ -844,37 +1147,363 @@ const BeltArt = {
       c.fillStyle = ring % 2 ? 'rgba(170,235,255,' + (0.25 + z * 0.65) + ')' : 'rgba(255,190,95,' + (0.25 + z * 0.65) + ')';
       c.fillRect(vpx - (2 + z * 10), ly, 4 + z * 20, 2 + z * 4);
     }
-    // Distant crimson signal beacon inside tunnel
-    const pulse = 0.65 + 0.35 * Math.sin(s.tick * 0.14);
-    const sig = c.createRadialGradient(vpx + fw * 0.22, vpy - fh * 0.14, 1, vpx + fw * 0.22, vpy - fh * 0.14, 16);
-    sig.addColorStop(0, 'rgba(255,90,70,' + pulse + ')');
-    sig.addColorStop(1, 'rgba(255,40,30,0)');
-    c.fillStyle = sig;
-    c.fillRect(vpx + fw * 0.22 - 16, vpy - fh * 0.14 - 16, 32, 32);
+    // v3.38.0 During Emergency Brake: Looming Steel Stop-Buffer Barricade & Blinding Red Signal rushing toward windshield!
+    if (i === 2 && ev?.kind === 'stop' && !ev.swapped && ev.f >= ev.brakeAt) {
+      const approach = STREET.clamp(1 - speedRatio, 0, 1);
+      const scale = 0.22 + 0.78 * Math.pow(approach, 1.35);
+      const bw = fw * 0.76 * scale, bh = 18 * scale;
+      const by = vpy + 12 + 16 * scale;
+      // Weathered steel rail stop-buffer crossbar with diagonal hazard stripes & dim tunnel shadow
+      c.save();
+      c.beginPath(); c.rect(vpx - bw / 2, by - bh / 2, bw, bh); c.clip();
+      c.fillStyle = '#1b1f26';
+      c.fillRect(vpx - bw / 2, by - bh / 2, bw, bh);
+      c.fillStyle = 'rgba(218,158,42,0.78)';
+      const step = Math.max(10, 18 * scale);
+      for (let sx = -bw / 2 - bh; sx < bw / 2 + bh; sx += step) {
+        c.beginPath();
+        c.moveTo(vpx + sx, by - bh / 2); c.lineTo(vpx + sx + step * 0.48, by - bh / 2);
+        c.lineTo(vpx + sx + step * 0.48 - bh * 0.6, by + bh / 2); c.lineTo(vpx + sx - bh * 0.6, by + bh / 2);
+        c.closePath(); c.fill();
+      }
+      // Top steel bevel & dark grime vignette
+      c.strokeStyle = 'rgba(140,152,168,0.45)'; c.lineWidth = 1.5;
+      c.strokeRect(vpx - bw / 2, by - bh / 2, bw, bh);
+      c.restore();
+      // Blazing crimson stop-signal lamp looming huge on right side of windshield
+      const rRad = 18 + 46 * scale;
+      const sPulse = 0.72 + 0.28 * Math.sin(ev.f * 0.45);
+      const sig = c.createRadialGradient(vpx + fw * 0.20, vpy - fh * 0.10, 2, vpx + fw * 0.20, vpy - fh * 0.10, rRad);
+      sig.addColorStop(0, '#fff4e0');
+      sig.addColorStop(0.28, 'rgba(255,55,40,' + sPulse + ')');
+      sig.addColorStop(1, 'rgba(255,20,15,0)');
+      c.save(); c.globalCompositeOperation = 'lighter';
+      c.fillStyle = sig;
+      c.fillRect(vpx + fw * 0.20 - rRad, vpy - fh * 0.10 - rRad, rRad * 2, rRad * 2);
+      // Radial sparks streaking outward past front windshield while braking!
+      if (ev.f < ev.stopAt) {
+        for (let k = 0; k < 10; k++) {
+          const ang = (k * 0.63 + ev.f * 0.19) % (Math.PI * 2);
+          const r0 = 14 + ((ev.f * 9 + k * 23) % 75);
+          c.strokeStyle = k % 2 ? '#fff4c4' : '#ff9832'; c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(vpx + Math.cos(ang) * r0, vpy + Math.sin(ang) * r0 * 0.6);
+          c.lineTo(vpx + Math.cos(ang) * (r0 + 24), vpy + Math.sin(ang) * (r0 + 24) * 0.6);
+          c.stroke();
+        }
+      }
+      c.restore();
+    } else {
+      // Distant crimson signal beacon inside tunnel
+      const pulse = 0.65 + 0.35 * Math.sin(s.tick * 0.14);
+      const sig = c.createRadialGradient(vpx + fw * 0.22, vpy - fh * 0.14, 1, vpx + fw * 0.22, vpy - fh * 0.14, 16);
+      sig.addColorStop(0, 'rgba(255,90,70,' + pulse + ')');
+      sig.addColorStop(1, 'rgba(255,40,30,0)');
+      c.fillStyle = sig;
+      c.fillRect(vpx + fw * 0.22 - 16, vpy - fh * 0.14 - 16, 32, 32);
+    }
+    c.restore();
+  },
+  // v3.38.0 Draw a sprite from metro-signage.png (0:LED arrival board, 1:EXIT sign, 2:volumetric steam, 3:flying newspaper)
+  drawMetroSignage(c, idx, x, y, w, h, rot = 0, alpha = 1) {
+    const img = this.images.get('v3380-metro-signage'), box = this.metroSignage[idx];
+    if (!img || !box) return false;
+    c.save();
+    c.globalAlpha *= alpha;
+    c.translate(Math.round(x), Math.round(y));
+    if (rot) c.rotate(rot);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(img, box.x, box.y, box.w, box.h, -Math.round(w / 2), -Math.round(h / 2), Math.round(w), Math.round(h));
+    c.restore();
+    return true;
+  },
+  // v3.38.0 Full-width anime subway cinema cut-in banner (0:ARRIVAL, 1:EMERGENCY BRAKE, 2:DISEMBARK)
+  drawMetroCutIn(c, stripIdx, kicker, title, sub, accent, progress) {
+    const img = this.images.get('v3380-metro-cutins');
+    if (!img) return false;
+    const st = Math.max(0, Math.min(2, stripIdx | 0));
+    const stripH = Math.floor(img.height / 3);
+    const easeIn = progress < 0.18 ? 1 - Math.pow(1 - progress / 0.18, 3) : 1;
+    const easeOut = progress > 0.80 ? Math.pow((progress - 0.80) / 0.20, 2) : 0;
+    const slideX = Math.round((1 - easeIn) * 480 - easeOut * 560);
+    const alpha = Math.min(1, progress < 0.10 ? progress / 0.10 : 1 - easeOut);
+    const bandY = 186, bandH = 192;
+
+    c.save();
+    c.fillStyle = 'rgba(4,6,14,' + (0.48 * alpha) + ')';
+    c.fillRect(0, 0, W, 641);
+    c.save();
+    c.globalAlpha = alpha;
+    c.beginPath();
+    c.moveTo(0, bandY + 10); c.lineTo(W, bandY - 10);
+    c.lineTo(W, bandY + bandH - 10); c.lineTo(0, bandY + bandH + 10);
+    c.closePath();
+    c.clip();
+    c.drawImage(img, 0, st * stripH, img.width, stripH, slideX - 36, bandY - 12, W + 72, bandH + 24);
+    const scrim = c.createLinearGradient(0, 0, 720, 0);
+    scrim.addColorStop(0, 'rgba(6,8,16,0.90)');
+    scrim.addColorStop(0.65, 'rgba(6,8,16,0.52)');
+    scrim.addColorStop(1, 'rgba(6,8,16,0)');
+    c.fillStyle = scrim;
+    c.fillRect(0, bandY - 14, 740, bandH + 28);
+    if (progress < 0.14) {
+      c.fillStyle = 'rgba(255,255,255,' + ((1 - progress / 0.14) * 0.55) + ')';
+      c.fillRect(0, bandY - 14, W, bandH + 28);
+    }
+    c.restore();
+    c.globalAlpha = alpha;
+    c.strokeStyle = accent || '#ffb84d'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(0, bandY + 10); c.lineTo(W, bandY - 10); c.stroke();
+    c.beginPath(); c.moveTo(0, bandY + bandH + 10); c.lineTo(W, bandY + bandH - 10); c.stroke();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, bandY + 14); c.lineTo(W, bandY - 6); c.stroke();
+    c.beginPath(); c.moveTo(0, bandY + bandH + 6); c.lineTo(W, bandY + bandH - 14); c.stroke();
+    const tx = 64 - Math.round((1 - easeIn) * 150 + easeOut * 170);
+    STREET.text(c, kicker, tx, bandY + 52, 16, accent || '#ffd080', 'left', '900', true);
+    STREET.text(c, title, tx, bandY + 112, 46, '#ffffff', 'left', '900', true);
+    if (sub) STREET.text(c, sub, tx + 2, bandY + 154, 20, '#ffe4b5', 'left', '800', true);
+    c.restore();
+    return true;
+  },
+  // v3.38.0 Hanging Illuminated Subway LED Arrival Displays & Trackside Warning Beacons on Area 0 Platform!
+  drawMetroPlatformSignage(s, c, x) {
+    const ev = s.metroEvent, arrival = ev?.kind === 'arrival' && !ev.swapped;
+    const t = s.tick;
+    let msg = 'LINE 09  //  DEADLINE EXPRESS  //  STAND CLEAR', col = '#ffbe48', alert = false;
+    if (arrival) {
+      if (ev.f < ev.stopAt) { msg = '>> EXPRESS APPROACHING  //  列車接近中 <<'; col = '#ff5a3c'; alert = true; }
+      else if (ev.f < ev.closeAt) { msg = 'BOARDING NOW  //  乗車してください'; col = '#52ff9a'; }
+      else { msg = 'DOORS CLOSING  //  発車します'; col = '#ff5a3c'; alert = true; }
+    }
+    for (const bx of [x + 870, x + 1460]) {
+      if (bx + 200 < s.camera || bx - 200 > s.camera + W) continue;
+      // Painted hanging steel LED housing (Cell 0)
+      this.drawMetroSignage(c, 0, bx, 84, 300, 152, 0, 1);
+      // Scrolling glowing LED matrix text vertically centered inside the recessed dark glass screen
+      c.save();
+      c.beginPath(); c.rect(bx - 122, 90, 244, 46); c.clip();
+      const scroll = ((t * (alert ? 2.6 : 1.4)) % 520);
+      c.font = '900 15px Consolas, "Courier New", monospace';
+      c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 10;
+      c.fillText(msg, bx + 125 - scroll, 118);
+      c.fillText(msg, bx + 645 - scroll, 118);
+      c.restore();
+      // Alternating flashing caged warning strobes on left & right shoulders during arrival/departure!
+      if (alert) {
+        const side = Math.floor(t / 7) % 2;
+        const sx = bx + (side ? 114 : -114), sy = 62;
+        c.save(); c.globalCompositeOperation = 'lighter';
+        const rg = c.createRadialGradient(sx, sy, 3, sx, sy, 52);
+        rg.addColorStop(0, '#fff4cc'); rg.addColorStop(0.35, 'rgba(255,70,40,0.85)'); rg.addColorStop(1, 'rgba(255,40,20,0)');
+        c.fillStyle = rg; c.beginPath(); c.arc(sx, sy, 52, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+    }
+    // Pulsing trackside amber/crimson approach beacons along y = 438 (strictly < 446 so floor stays untouched!)
+    if (arrival && ev.f < ev.stopAt) {
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 10; k++) {
+        const px = x + 320 + k * 155;
+        const wave = 0.5 + 0.5 * Math.sin(t * 0.36 - k * 0.7);
+        const bg = c.createRadialGradient(px, 438, 1, px, 438, 18);
+        bg.addColorStop(0, 'rgba(255,210,110,' + (0.75 * wave) + ')');
+        bg.addColorStop(0.5, 'rgba(255,65,35,' + (0.45 * wave) + ')');
+        bg.addColorStop(1, 'rgba(255,40,20,0)');
+        c.fillStyle = bg; c.fillRect(px - 18, 420, 36, 24);
+      }
+      c.restore();
+    }
+  },
+  // v3.38.0 Live Cab Interior Spectacle (Area 2): Rotating red siren, console arcs, fluorescent buzz & OPENING EXIT DOOR!
+  drawMetroCabEffects(s, c, x) {
+    const ev = s.metroEvent, isStop = ev?.kind === 'stop' && !ev.swapped;
+    if (!isStop) return;
+    const f = ev.f, braking = f >= ev.brakeAt && f < ev.stopAt;
+
+    // 1. Flickering ceiling fluorescent light glow during braking!
+    if (braking && f % 6 < 3) {
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (const lx of [360, 950]) {
+        const fg = c.createRadialGradient(x + lx, 105, 4, x + lx, 105, 110);
+        fg.addColorStop(0, 'rgba(255,244,210,0.34)'); fg.addColorStop(1, 'rgba(255,210,150,0)');
+        c.fillStyle = fg; c.fillRect(x + lx - 110, 45, 220, 140);
+      }
+      c.restore();
+    }
+
+    // 2. Rotating Red Caged Emergency Siren Beacon sweeping volumetric crimson beams across the cab!
+    const bx = x + 1510, by = 148;
+    const sweep = Math.sin(f * 0.24);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const dir of [-1, 1]) {
+      const ang = (dir > 0 ? 0.55 : -0.55) + sweep * 0.65;
+      c.save(); c.translate(bx, by); c.rotate(ang);
+      const beam = c.createLinearGradient(0, 0, 0, 440);
+      beam.addColorStop(0, 'rgba(255,48,36,0.46)');
+      beam.addColorStop(0.55, 'rgba(255,32,24,0.18)');
+      beam.addColorStop(1, 'rgba(255,20,15,0)');
+      c.fillStyle = beam;
+      c.beginPath(); c.moveTo(-10, 0); c.lineTo(10, 0); c.lineTo(130, 440); c.lineTo(-130, 440); c.closePath(); c.fill();
+      c.restore();
+    }
+    const orb = c.createRadialGradient(bx, by, 3, bx, by, 68);
+    orb.addColorStop(0, '#fff2e0'); orb.addColorStop(0.35, 'rgba(255,48,36,0.92)'); orb.addColorStop(1, 'rgba(255,25,20,0)');
+    c.fillStyle = orb; c.beginPath(); c.arc(bx, by, 68, 0, Math.PI * 2); c.fill();
+
+    // 3. Driver Console Short-Circuit Electric Arcs & Smoke during emergency braking!
+    if (braking && f % 5 < 3) {
+      const cx = x + 1555 + ((f * 19) % 70) - 35, cy = 312;
+      c.strokeStyle = '#92f0ff'; c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(cx, cy);
+      for (let k = 1; k <= 4; k++) c.lineTo(cx + Math.sin(f * 3.1 + k * 7) * 28, cy - k * 14);
+      c.stroke();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1.2; c.stroke();
+      const sparkGlow = c.createRadialGradient(cx, cy, 2, cx, cy, 38);
+      sparkGlow.addColorStop(0, 'rgba(210,252,255,0.85)'); sparkGlow.addColorStop(1, 'rgba(80,200,255,0)');
+      c.fillStyle = sparkGlow; c.beginPath(); c.arc(cx, cy, 38, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+
+    // 4. ANIMATED EMERGENCY EXIT DOOR OPENING (far right of cab.png: x + 1776..1892, y = 178..442)!
+    const exitOpenStart = ev.stopAt + 12;
+    const openT = STREET.clamp((f - exitOpenStart) / 22, 0, 1);
+    const ex = x + 1834;
+    // Illuminated emerald backlit EXIT sign mounted right above the EXIT door!
+    this.drawMetroSignage(c, 1, ex, 152, 92, 42, 0, 0.72 + 0.28 * Math.sin(f * 0.25));
+    if (openT > 0.01) {
+      const dw = Math.round(112 * openT);
+      c.save();
+      // Reveal glowing red-brick disused tunnel & amber tunnel lantern light right through the opening EXIT doorway!
+      c.beginPath(); c.rect(x + 1778, 178, dw, 266); c.clip();
+      const tBoard = this.metroBoards.get(3);
+      if (tBoard) c.drawImage(tBoard, 120, 160, 140, 280, x + 1778, 178, 118, 266);
+      const tunGlow = c.createLinearGradient(x + 1778, 178, x + 1778 + 118, 444);
+      tunGlow.addColorStop(0, 'rgba(255,155,68,0.34)');
+      tunGlow.addColorStop(1, 'rgba(255,75,35,0.22)');
+      c.fillStyle = tunGlow; c.fillRect(x + 1778, 178, 118, 266);
+      // Recessed steel doorway inner shadow frame so the open door reads as real 3D architecture!
+      const topSh = c.createLinearGradient(0, 178, 0, 206);
+      topSh.addColorStop(0, 'rgba(8,10,14,0.82)'); topSh.addColorStop(1, 'rgba(8,10,14,0)');
+      c.fillStyle = topSh; c.fillRect(x + 1778, 178, dw, 28);
+      const leftSh = c.createLinearGradient(x + 1778, 0, x + 1796, 0);
+      leftSh.addColorStop(0, 'rgba(8,10,14,0.75)'); leftSh.addColorStop(1, 'rgba(8,10,14,0)');
+      c.fillStyle = leftSh; c.fillRect(x + 1778, 178, 18, 266);
+      c.strokeStyle = 'rgba(24,28,34,0.92)'; c.lineWidth = 4;
+      c.strokeRect(x + 1778, 178, dw, 266);
+      c.restore();
+      // Volumetric golden-red tunnel light shaft spilling diagonally across the smoky dark cab floor!
+      c.save(); c.globalCompositeOperation = 'lighter';
+      const shaft = c.createLinearGradient(x + 1885, 240, x + 1480, 560);
+      shaft.addColorStop(0, 'rgba(255,182,88,' + (0.36 * openT) + ')');
+      shaft.addColorStop(0.55, 'rgba(255,105,45,' + (0.15 * openT) + ')');
+      shaft.addColorStop(1, 'rgba(255,80,30,0)');
+      c.fillStyle = shaft;
+      c.beginPath();
+      c.moveTo(x + 1778, 178); c.lineTo(x + 1778 + dw, 178);
+      c.lineTo(x + 1778 + dw, 444); c.lineTo(x + 1500, 595); c.lineTo(x + 1410, 444);
+      c.closePath(); c.fill();
+      c.restore();
+      // Pneumatic steam puff venting from the unlocked emergency door latch!
+      const puffAge = f - exitOpenStart;
+      if (puffAge < 48) {
+        const pa = Math.sin((puffAge / 48) * Math.PI);
+        this.drawMetroSignage(c, 2, x + 1775 - puffAge * 2.2, 340 - puffAge * 0.9, 140 + puffAge * 2.5, 92 + puffAge * 1.4, 0, pa * 0.72);
+      }
+    }
+  },
+  // v3.38.0 Area 3 (DISUSED TUNNEL / tracks.png): Park the actual halted, smoking, open-door DEADLINE EXPRESS train right on the rails!
+  drawMetroParkedTrain(s, c, x) {
+    const img = this.images.get('v3380-train-midcar'), box = this.metroMidFrames[1];
+    if (!img || !box) return;
+    const h = 342, w = Math.round(box.w / box.h * h);
+    // Position so the wide-open illuminated center doorway aligns right at x + 220 (where hero disembarks!)
+    const tx = x + 220 - Math.round(w * 0.516), ty = 440 - Math.round(h * 0.785);
+    if (tx + w < s.camera - 120 || tx > s.camera + W + 120) return;
+    c.save();
+    // Clip cleanly above y = 446 so the foreground wet concrete walkway stays in front of the tracks!
+    c.beginPath(); c.rect(s.camera, 0, W, 446); c.clip();
+    // Dim dusty headlight glow piercing into the dark brick tunnel to the left
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const hl = c.createRadialGradient(tx + 30, ty + h * 0.64, 4, tx + 30, ty + h * 0.64, 150);
+    hl.addColorStop(0, 'rgba(255,228,155,0.58)'); hl.addColorStop(1, 'rgba(255,190,100,0)');
+    c.fillStyle = hl; c.fillRect(tx - 120, ty + h * 0.64 - 150, 300, 300);
+    c.restore();
+
+    // Draw the halted, wide-open-doorway subway car right on the tracks!
+    c.drawImage(img, box.x, box.y, box.w, box.h, tx, ty, w, h);
+
+    // Warm golden cabin light pouring down onto the doorway & tracks + pulsing red emergency hazard beacons!
+    const t = s.tick, blink = 0.5 + 0.5 * Math.sin(t * 0.22);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const spill = c.createLinearGradient(x + 220, ty + 70, x + 220, 446);
+    spill.addColorStop(0, 'rgba(255,215,125,0.34)');
+    spill.addColorStop(1, 'rgba(255,180,80,0.08)');
+    c.fillStyle = spill;
+    c.beginPath(); c.moveTo(x + 170, ty + 75); c.lineTo(x + 270, ty + 75); c.lineTo(x + 315, 446); c.lineTo(x + 125, 446); c.closePath(); c.fill();
+    for (const bx of [tx + w * 0.505, tx + w * 0.945]) {
+      const rg = c.createRadialGradient(bx, ty + 48, 2, bx, ty + 48, 42);
+      rg.addColorStop(0, 'rgba(255,235,215,' + (0.9 * blink) + ')');
+      rg.addColorStop(0.35, 'rgba(255,48,36,' + (0.78 * blink) + ')');
+      rg.addColorStop(1, 'rgba(255,25,20,0)');
+      c.fillStyle = rg; c.beginPath(); c.arc(bx, ty + 48, 42, 0, Math.PI * 2); c.fill();
+    }
+    // Residual glowing brake-pad embers & rising sparks from the overheated bogies!
+    for (let k = 0; k < 10; k++) {
+      const age = (t * 1.4 + k * 23) % 72;
+      const sx = x + 60 + ((k * 107) % 680) + Math.sin(age * 0.1 + k) * 14;
+      const sy = 438 - age * 1.65;
+      c.fillStyle = k % 2 ? 'rgba(255,215,115,' + ((1 - age / 72) * 0.78) + ')' : 'rgba(255,105,40,' + ((1 - age / 72) * 0.65) + ')';
+      c.beginPath(); c.arc(sx, sy, 1.8 + (k % 2), 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+
+    // Lush drifting white-gray brake smoke plumes rising steadily from under the halted train!
+    for (let k = 0; k < 6; k++) {
+      const age = (t * 0.9 + k * 36) % 140;
+      const u = age / 140;
+      const sx = x + 40 + k * 128 + u * 44;
+      const sy = 434 - u * 115;
+      const a = Math.sin(u * Math.PI) * 0.56;
+      this.drawMetroSignage(c, 2, sx, sy, 130 + u * 110, 74 + u * 56, 0, a);
+    }
     c.restore();
   },
   drawMetroStreet(s,c) {
     if(!this.metroBoards.size)return false;
+    const p2 = s.area===4 ? (s.bossPhaseBlend||0) : 0;
     c.save();c.fillStyle='#080d14';c.fillRect(0,0,W,H);
     const swayY=(s.area===1||s.area===2)&&(!s.metroEvent||s.metroBrakeSpeed()>0.05)?Math.sin(s.metroTravel()*0.26)*1.1*s.metroBrakeSpeed():0;
     c.translate(-Math.round(s.camera),Math.round(swayY));
     for(const i of [s.area]){const x=s.areaData().left,board=this.metroBoards.get(i);if(!board)continue;
       c.save();c.beginPath();c.rect(s.camera,0,W,641);c.clip();c.drawImage(board,x,0);
+      if(i===0) this.drawMetroPlatformSignage(s, c, x);
       if(i===1||i===2) this.drawMetroWindowScenery(s, c, x, i);
+      if(i===2) this.drawMetroCabEffects(s, c, x);
+      if(i===3) this.drawMetroParkedTrain(s, c, x);
+      const p2Board = i===4 ? this.bossP2Boards.get(3) : null;
+      if(p2Board && p2>0.01){
+        c.save(); c.globalAlpha = Math.min(1, p2);
+        c.drawImage(p2Board, x, 0);
+        c.restore();
+      }
       if(i===4){const image=this.images.get('arena-crowd');if(image)for(let tier=0;tier<3;tier++){
         const width=[150,180,220][tier],height=328*width/768,base=[170,270,355][tier];
-        for(let j=0;j<Math.ceil(1920/width)+1;j++){const frame=Math.floor(s.tick/12+j+tier)%4;
+        for(let j=0;j<Math.ceil(1920/width)+1;j++){const frame=Math.floor(s.tick/(p2>0.3?7:12)+j+tier)%4;
           c.drawImage(image,frame%2*768,Math.floor(frame/2)*512+88,768,328,x+j*width-25,base-height,width,height);
         }
       }}
       c.restore();
-    }c.restore();return true;
+    }c.restore();
+    if(p2>0.05) this.drawPhase2Atmosphere(s, c, p2);
+    return true;
   },
   drawStreet(street, c) {
+    if(street.stageIndex===5)return this.drawPrisonStreet(street,c);
     if(street.stageIndex===3)return this.drawMetroStreet(street,c);
     if(street.stageIndex===2)return this.drawResortStreet(street,c);
     const boards = street.stageIndex === 1 ? this.factoryBoards : this.boards;
     if (boards.size !== 5) return false;
+    const p2 = street.area === 4 ? (street.bossPhaseBlend || 0) : 0;
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.fillStyle = '#101924'; c.fillRect(0, 0, W, H);
     c.translate(-Math.round(street.camera), 0);
@@ -882,6 +1511,14 @@ const BeltArt = {
       const x = i * 1240 - 96;
       if (x > street.camera + W || x + this.boardWidth < street.camera) continue;
       c.drawImage(boards.get(i), x, 0);
+      if (i === 4 && p2 > 0.01) {
+        const p2Board = this.bossP2Boards.get(street.stageIndex);
+        if (p2Board) {
+          c.save(); c.globalAlpha = Math.min(1, p2);
+          c.drawImage(p2Board, x, 0);
+          c.restore();
+        }
+      }
     }
     // Subtle moving reflections/steam/rain sit over painted detail without obscuring the lane warnings.
     const t = street.tick;
@@ -904,21 +1541,735 @@ const BeltArt = {
     c.restore();
     c.save();
     if (street.stageIndex === 1) {
-      for (let i = 0; i < 48; i++) {
-        const x = (i * 173 + Math.sin(t * .03 + i) * 28 + t * .25) % W;
-        const y = 641 - ((i * 97 + t * (1.1 + (i % 3) * .35)) % 641);
-        const r = 1.1 + (i % 3) * .55;
-        c.fillStyle = i % 3 === 0 ? 'rgba(255,214,112,.52)' : 'rgba(255,126,52,.38)';
+      const count = p2 > 0.2 ? 95 : 48;
+      for (let i = 0; i < count; i++) {
+        const x = (i * 173 + Math.sin(t * .04 + i) * 34 + t * (p2 > 0.2 ? .55 : .25)) % W;
+        const y = 641 - ((i * 97 + t * (1.1 + (i % 3) * .45 + p2 * 1.4)) % 641);
+        const r = (1.1 + (i % 3) * .65) * (1 + p2 * 0.45);
+        c.fillStyle = i % 3 === 0 ? 'rgba(255,224,122,.72)' : 'rgba(255,112,42,.52)';
         c.beginPath(); c.arc((x + W) % W, y, r, 0, Math.PI * 2); c.fill();
       }
     } else {
-      c.strokeStyle = 'rgba(176,207,223,.17)'; c.lineWidth = 1;
+      c.strokeStyle = p2 > 0.3 ? 'rgba(255,170,130,.22)' : 'rgba(176,207,223,.17)'; c.lineWidth = 1;
       for (let i = 0; i < 62; i++) {
         const x = (i * 173 + t * 2) % W, y = (i * 91 + t * 8) % 641;
         c.beginPath(); c.moveTo(x, y); c.lineTo(x - 5, y + 14); c.stroke();
       }
     }
-    c.restore(); return true;
+    c.restore();
+    if (p2 > 0.05) this.drawPhase2Atmosphere(street, c, p2);
+    return true;
+  },
+
+  // v3.37.0 Live animated Phase-2 atmospheric drama layer (searchlights, embers, storm lightning, pyro sparks)
+  drawPhase2Atmosphere(street, c, blend) {
+    const t = street.tick, st = street.stageIndex;
+    c.save();
+    c.beginPath(); c.rect(0, 0, W, 641); c.clip();
+    if (st === 0) {
+      // Stage 1: Sweeping crimson lockdown searchlights + rising molten embers + red alert pulse
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 2; i++) {
+        const sx = i === 0 ? 190 : 1090;
+        const ang = (i === 0 ? 0.55 : -0.55) + Math.sin(t * 0.035 + i * 2.1) * 0.42;
+        c.save(); c.translate(sx, 28); c.rotate(ang);
+        const g = c.createLinearGradient(0, 0, 0, 560);
+        g.addColorStop(0, 'rgba(255,65,45,' + (0.28 * blend) + ')');
+        g.addColorStop(1, 'rgba(255,35,20,0)');
+        c.fillStyle = g;
+        c.beginPath(); c.moveTo(-18, 0); c.lineTo(18, 0); c.lineTo(155, 560); c.lineTo(-155, 560); c.closePath(); c.fill();
+        c.restore();
+      }
+      for (let i = 0; i < 55; i++) {
+        const x = ((i * 197 + t * 1.1 + Math.sin(t * 0.04 + i) * 32) % W + W) % W;
+        const y = 640 - ((i * 83 + t * (1.8 + (i % 3) * 0.6)) % 640);
+        c.fillStyle = i % 2 ? 'rgba(255,210,110,' + (0.65 * blend) + ')' : 'rgba(255,80,35,' + (0.55 * blend) + ')';
+        c.beginPath(); c.arc(x, y, 1.5 + (i % 3) * 0.8, 0, Math.PI * 2); c.fill();
+      }
+    } else if (st === 1) {
+      // Stage 2: Pulsing furnace meltdown orange glow + white-hot core shimmer
+      c.globalCompositeOperation = 'lighter';
+      const pulse = (0.12 + 0.07 * Math.sin(t * 0.11)) * blend;
+      const g = c.createRadialGradient(W / 2, 340, 40, W / 2, 340, 560);
+      g.addColorStop(0, 'rgba(255,190,70,' + (pulse * 1.4) + ')');
+      g.addColorStop(0.55, 'rgba(255,70,15,' + pulse + ')');
+      g.addColorStop(1, 'rgba(255,20,0,0)');
+      c.fillStyle = g; c.fillRect(0, 0, W, 641);
+    } else if (st === 2) {
+      // Stage 3: Crimson Typhoon wind-whipped storm rain + periodic turquoise sky lightning + glowing petals
+      c.strokeStyle = 'rgba(175,245,255,' + (0.26 * blend) + ')'; c.lineWidth = 1.4;
+      for (let i = 0; i < 85; i++) {
+        const x = ((i * 151 - t * 9.5) % W + W) % W;
+        const y = (i * 89 + t * 15) % 641;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x - 14, y + 24); c.stroke();
+      }
+      // Periodic storm sky lightning flash
+      const boltPhase = t % 135;
+      if (boltPhase < 7) {
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = 'rgba(130,245,255,' + (0.24 * (1 - boltPhase / 7) * blend) + ')';
+        c.fillRect(0, 0, W, 440);
+        const bx = 760 + ((Math.floor(t / 135) * 193) % 420);
+        c.strokeStyle = 'rgba(220,255,255,' + (0.9 * (1 - boltPhase / 7) * blend) + ')';
+        c.lineWidth = 3.5; c.beginPath(); c.moveTo(bx, 0);
+        for (let k = 1; k <= 6; k++) c.lineTo(bx + Math.sin(k * 7.3 + t) * 28, k * 58);
+        c.stroke();
+      }
+      for (let i = 0; i < 24; i++) {
+        const x = ((i * 211 - t * 4.5) % W + W) % W;
+        const y = (i * 97 + Math.sin(t * 0.06 + i) * 35 + t * 1.4) % 641;
+        c.fillStyle = i % 2 ? 'rgba(255,120,175,' + (0.72 * blend) + ')' : 'rgba(90,240,255,' + (0.68 * blend) + ')';
+        c.beginPath(); c.ellipse(x, y, 5, 2.5, t * 0.08 + i, 0, Math.PI * 2); c.fill();
+      }
+    } else if (st === 3) {
+      // Stage 4: Iron Pit sweeping golden-crimson stadium beams + cascading pyro sparks
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) {
+        const sx = 240 + i * 400;
+        const ang = Math.sin(t * 0.045 + i * 1.9) * 0.36;
+        c.save(); c.translate(sx, 0); c.rotate(ang);
+        const g = c.createLinearGradient(0, 0, 0, 620);
+        g.addColorStop(0, i === 1 ? 'rgba(255,215,100,' + (0.24 * blend) + ')' : 'rgba(255,85,40,' + (0.22 * blend) + ')');
+        g.addColorStop(1, 'rgba(255,150,40,0)');
+        c.fillStyle = g;
+        c.beginPath(); c.moveTo(-24, 0); c.lineTo(24, 0); c.lineTo(140, 620); c.lineTo(-140, 620); c.closePath(); c.fill();
+        c.restore();
+      }
+      for (let i = 0; i < 48; i++) {
+        const x = ((i * 181 + Math.sin(t * 0.05 + i) * 24) % W + W) % W;
+        const y = 640 - ((i * 113 + t * (2.1 + (i % 3) * 0.5)) % 640);
+        c.fillStyle = i % 3 === 0 ? 'rgba(255,245,165,' + (0.75 * blend) + ')' : 'rgba(255,125,45,' + (0.62 * blend) + ')';
+        c.beginPath(); c.arc(x, y, 1.5 + (i % 3) * 0.7, 0, Math.PI * 2); c.fill();
+      }
+    }
+    c.restore();
+  },
+
+  // v3.37.0 Draw painted cel-shaded boss VFX sprite from boss-fx-atlas.png (0:magma meteor, 1:iron mortar,
+  // 2:tsunami wave, 3:shogun crescent wave, 4:bio-acid meteor, 5:glowing lava crater)
+  // v3.38.1 [BOSS-297] The crater of stage 5 in acid green: cell 5 of the effect sheet, recoloured once.
+  acidCrater() {
+    if (this.acidCraterArt) return this.acidCraterArt;
+    const img = this.images.get('v3370-boss-fx'), box = this.bossFx3370[5];
+    if (!img || !box) return null;
+    const cv = document.createElement('canvas'); cv.width = box.w; cv.height = box.h;
+    const g = cv.getContext('2d'); g.filter = 'hue-rotate(78deg) saturate(1.15)'; g.drawImage(img, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
+    return this.acidCraterArt = cv;
+  },
+  drawBossFx(c, idx, x, y, w, h, flipX = false, rot = 0, alpha = 1) {
+    const img = this.images.get('v3370-boss-fx'), box = this.bossFx3370[idx];
+    if (!img || !box) return false;
+    c.save();
+    c.globalAlpha *= alpha;
+    c.translate(Math.round(x), Math.round(y));
+    if (rot) c.rotate(rot);
+    if (flipX) c.scale(-1, 1);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(img, box.x, box.y, box.w, box.h, -Math.round(w / 2), -Math.round(h / 2), Math.round(w), Math.round(h));
+    c.restore();
+    return true;
+  },
+
+  // v3.41.0 Stage 6: BLACKGATE PENITENTIARY — 7 distinct panoramic prison environments + Phase-2 Storm Lockdown!
+  drawPrisonStreet(street, c) {
+    if (this.prisonBoards.size < 7) return false;
+    const t = street.tick, cam = Math.round(street.camera);
+    const areas = street.stage.areas;
+    const p2 = street.area === areas.length - 1 ? STREET.clamp(street.bossPhaseBlend || 0, 0, 1) : 0;
+    c.save();
+    c.imageSmoothingEnabled = true;
+    c.fillStyle = '#0a0f16'; c.fillRect(0, 0, W, H);
+    // Each opaque painting owns a fixed interval of world space. The middle 2480 px are playable;
+    // the 96 px bleed at either end continues the neighbour's floor and steel expansion joint.
+    for (let area = 0; area < areas.length; area++) {
+      const room = areas[area], board = this.prisonBoards.get(area);
+      const roomWidth = room.right - room.left, bleed = (board.width - roomWidth) / 2;
+      const origin = room.left - bleed;
+      const x0 = Math.max(0, (area === 0 ? origin : room.left) - cam);
+      const x1 = Math.min(W, (area === areas.length - 1 ? room.right + bleed : room.right) - cam);
+      if (x1 <= x0) continue;
+      const sx = cam + x0 - origin, width = x1 - x0;
+      c.drawImage(board, sx, 0, width, board.height, x0, 0, width, this.floorBottom);
+      if (area === areas.length - 1 && p2 && this.prisonP2Board) {
+        c.save(); c.globalAlpha = p2;
+        c.drawImage(this.prisonP2Board, sx, 0, width, board.height, x0, 0, width, this.floorBottom);
+        c.restore();
+      }
+      const localLeft = room.left - cam;
+      c.save();
+      c.beginPath(); c.rect(x0, 0, x1 - x0, 641); c.clip();
+      const props = this.drawPrisonAmbient(c, area, origin, cam, t, p2); // v3.47.0 [STAGE6-377]
+      if (area === 0 || area === 4) {
+        // Stormy outdoor causeway & rain-soaked exercise yard: sweeping white searchlights + freezing downpour!
+        c.save(); c.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 2; i++) {
+          const sx = localLeft + roomWidth * (i === 0 ? 0.18 : 0.82);
+          const ang = (i === 0 ? 0.42 : -0.42) + Math.sin(t * 0.024 + i * 2.4) * 0.38;
+          c.save(); c.translate(sx, 22); c.rotate(ang);
+          const g = c.createLinearGradient(0, 0, 0, 560);
+          g.addColorStop(0, 'rgba(205,235,255,0.22)'); g.addColorStop(1, 'rgba(160,210,245,0)');
+          c.fillStyle = g;
+          c.beginPath(); c.moveTo(-16, 0); c.lineTo(16, 0); c.lineTo(140, 560); c.lineTo(-140, 560); c.closePath(); c.fill();
+          c.restore();
+        }
+        c.restore();
+        c.strokeStyle = 'rgba(180,215,235,0.24)'; c.lineWidth = 1.1;
+        for (let i = 0; i < 88; i++) {
+          const rx = (((i * 157 + t * 3.2 + localLeft) % (W + 80) + W + 80) % (W + 80)) - 40;
+          const ry = (i * 83 + t * 11.5) % 641;
+          c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx - 6, ry + 18); c.stroke();
+        }
+      } else if (area === 1) {
+        // Iron Cellblock D: flickering sickly fluorescent lamp pulse + dripping condensation
+        if ((t % 97) < 4 || (t % 143) < 2) {
+          c.fillStyle = 'rgba(180,220,120,0.06)'; c.fillRect(0, 0, W, 641);
+        }
+        c.fillStyle = 'rgba(150,200,210,0.28)';
+        for (let i = 0; i < 16; i++) {
+          const dx = ((i * 211 + 80 + localLeft) % W + W) % W, dy = ((t * 5.5 + i * 57) % 340) + 120;
+          c.fillRect(dx, dy, 1.5, 9);
+        }
+      } else if (area === 2) {
+        // Mess Hall Riot: rotating red riot alarm strobes + venting kitchen steam!
+        const pulse = 0.08 + 0.09 * Math.max(0, Math.sin(t * 0.14));
+        c.fillStyle = 'rgba(255,36,24,' + pulse + ')'; c.fillRect(0, 0, W, 641);
+        if (!props) for (let i = 0; i < 8; i++) {
+          const age = (t + i * 24) % 160;
+          const sx = localLeft + (0.16 + (i % 4) * 0.22) * roomWidth + Math.sin(age * 0.04 + i) * 24;
+          const sy = 360 - age * 0.85;
+          c.fillStyle = 'rgba(210,225,235,' + (0.07 * Math.sin(age / 160 * Math.PI)) + ')';
+          c.beginPath(); c.arc(sx, sy, 22 + age * 0.22, 0, Math.PI * 2); c.fill();
+        }
+      } else if (area === 3) {
+        // Maximum Solitary (Mid-Boss Arena): crimson dungeon floor mist & ominous twin aura static
+        const g = c.createLinearGradient(0, 440, 0, 641);
+        g.addColorStop(0, 'rgba(255,35,60,0)'); g.addColorStop(1, 'rgba(190,20,55,' + (0.14 + 0.05 * Math.sin(t * 0.09)) + ')');
+        c.fillStyle = g; c.fillRect(0, 440, W, 201);
+      } else if (area === 5) {
+        // Automaton Foundry: overhead robot welding spark showers + scanning crimson laser
+        c.fillStyle = 'rgba(255,215,110,0.75)';
+        if (!props) for (let i = 0; i < 24; i++) {
+          const age = (t * 2 + i * 17) % 70;
+          const bx = localLeft + roomWidth * (i % 2 === 0 ? 0.23 : 0.76);
+          const sx = bx + Math.sin(i * 3.1) * age * 1.4;
+          const sy = 180 + age * age * 0.07;
+          c.globalAlpha = Math.max(0, 1 - age / 70);
+          c.fillRect(sx, sy, 2.5, 2.5);
+        }
+        c.globalAlpha = 1;
+      } else if (area === 6) {
+        // Warden's Sanctum: ocean storm lightning flashes + Phase-2 scarlet lockdown overload!
+        if ((t % 179) < 3 || (p2 > 0.3 && (t % 71) < 3)) {
+          c.fillStyle = p2 > 0.3 ? 'rgba(255,95,120,0.22)' : 'rgba(185,220,255,0.18)';
+          c.fillRect(0, 0, W, 641);
+        }
+        if (p2 > 0.05) {
+          c.save(); c.globalCompositeOperation = 'lighter';
+          const siren = (0.10 + 0.08 * Math.sin(t * 0.19)) * p2;
+          c.fillStyle = 'rgba(255,30,45,' + siren + ')'; c.fillRect(0, 0, W, 641);
+          for (let i = 0; i < 55; i++) {
+            const ex = ((i * 181 + t * 1.6 + Math.sin(t * 0.05 + i) * 28) % W + W) % W;
+            const ey = 640 - ((i * 79 + t * (2.1 + (i % 3) * 0.6)) % 640);
+            c.fillStyle = i % 2 ? 'rgba(255,210,105,' + (0.65 * p2) + ')' : 'rgba(255,65,45,' + (0.58 * p2) + ')';
+            c.beginPath(); c.arc(ex, ey, 1.5 + (i % 3) * 0.8, 0, Math.PI * 2); c.fill();
+          }
+          c.restore();
+        }
+      }
+      c.restore();
+    }
+    c.restore();
+    return true;
+  },
+
+  // v3.41.1 [STAGE6-323] Colour variants are painted once and kept, instead of filtering every frame. Only the parts
+  // named by `pick` change: the heavy robot's plating turns blue while the cyan discharge of its hit cell stays cyan
+  // (the whole-cell hue-rotate used to turn it peach), and the three inmates get different jumpsuits.
+  prisonVariants: new Map(),
+  prisonVariantSpec: {
+    heavybot:   { filter: 'hue-rotate(190deg) saturate(1.12)', pick: (r, g, b) => !(g > r + 36 && b > r + 36) },
+    gunbot:     { filter: 'hue-rotate(-14deg) saturate(1.18)', pick: (r, g, b) => !(g > r + 36 && b > r + 36) },
+    shanker:    { filter: 'saturate(0.2) brightness(1.1)', pick: (r, g, b) => r > 120 && g > 40 && g < r * 0.72 && b < g * 0.7 },
+    chainbrute: { filter: 'hue-rotate(-24deg) saturate(1.05) brightness(0.74)', pick: (r, g, b) => r > 120 && g > 40 && g < r * 0.72 && b < g * 0.7 }
+  },
+  prisonVariant(kind, sheet, tag = '') {
+    const spec = this.prisonVariantSpec[kind];
+    if (!spec || !sheet) return sheet;
+    const slot = kind + tag; // v3.42.0 one painted copy per kind and per sheet (base, down, walk, melee)
+    if (this.prisonVariants.has(slot)) return this.prisonVariants.get(slot) || sheet;
+    let out = null;
+    try {
+      const w = sheet.width, h = sheet.height;
+      const base = document.createElement('canvas'); base.width = w; base.height = h;
+      const bc = base.getContext('2d', { willReadFrequently: true }); bc.drawImage(sheet, 0, 0);
+      const tint = document.createElement('canvas'); tint.width = w; tint.height = h;
+      const tc = tint.getContext('2d', { willReadFrequently: true }); tc.filter = spec.filter; tc.drawImage(sheet, 0, 0); tc.filter = 'none';
+      const a = bc.getImageData(0, 0, w, h), b = tc.getImageData(0, 0, w, h), A = a.data, B = b.data;
+      for (let i = 0; i < A.length; i += 4) {
+        if (A[i + 3] && spec.pick(A[i], A[i + 1], A[i + 2])) { A[i] = B[i]; A[i + 1] = B[i + 1]; A[i + 2] = B[i + 2]; }
+      }
+      bc.putImageData(a, 0, 0);
+      out = base;
+    } catch (err) { out = null; }
+    this.prisonVariants.set(slot, out);
+    return out || sheet;
+  },
+
+  // v3.41.0 Dedicated high-detail 3x2 painted sprite renderer for Stage 6 BLACKGATE PENITENTIARY cast!
+  // Distance from the pivot to the back of the figure in the recoil cell (cell 5), per sheet. Only used when the
+  // painted knockdown sheet of v3.42.0 is missing.
+  prisonLie: { guard: 86, inmate: 84, robot: 84, warden: 96, luka: 78, misha: 84 },
+  // v3.42.0 [STAGE6-333] Length of one step in a walk sheet, in cell pixels (distance between the two feet in the
+  // contact cells 0 and 3, measured on the delivered art). One cell of the six lasts a third of it on the floor.
+  prisonStride: { guard: 181, inmate: 190, robot: 137, warden: 176, luka: 170, misha: 175, shanker: 189, chainbrute: 169, enforcer: 186, gunbot: 142, heavybot: 150 },
+  // The warden of melee-warden.png is painted at about five sixths of his size in the other sheets.
+  prisonMeleeScale: { warden: 1 }, // v3.45.0 [STAGE6-350] the sheet of prison-v3440 is at standing scale (was 1.2)
+  // v3.44.0 [STAGE6-341] The knockdown sheets were painted smaller than the standing sheets, each by a different
+  // amount (the inmate shrank by a fifth in the air). Draw-time factor per body, set by comparing head and torso
+  // against the idle cell.
+  // v3.45.0 [STAGE6-350] The six sheets redrawn in prison-v3440 are at standing scale, so every factor is 1 again.
+  prisonDownScale: { guard: 1, inmate: 1, robot: 1, warden: 1, luka: 1, misha: 1, shanker: 1, chainbrute: 1 },
+  // A lying body is drawn this many screen pixels below the sole line: seen from above it rests across its shadow,
+  // not on the far edge of it.
+  prisonLieDrop: 9,
+  prisonSheetKey(role) {
+    return role === 'blackgate_luka' ? 'luka' : role === 'blackgate_misha' ? 'misha' : role;
+  },
+  // v3.42.0 [STAGE6-332] The shanker and the chain brute have sheets of their own; without them they are recoloured
+  // inmates as in v3.41.1.
+  // v3.47.0 [STAGE6-375] So do the enforcer, the gunbot and the heavy robot (prison-v3470); without their sheets they
+  // are the guard and the recoloured robot as before.
+  prisonOwnBody: ['shanker', 'chainbrute', 'enforcer', 'gunbot', 'heavybot'],
+  prisonBodyKey(a) {
+    return this.prisonOwnBody.includes(a.kind) && this.prisonSheets.has(a.kind) ? a.kind : this.prisonSheetKey(a.prisonRole);
+  },
+  prisonScale(a, key) {
+    // Standardize screen height cleanly against heroes (~185-195 px standing) while keeping bruisers & Warden imposing!
+    let scale = key === 'warden' ? 0.56 : 0.62;
+    if (a.kind === 'enforcer' || a.kind === 'chainbrute' || a.kind === 'heavybot') scale *= 1.15;
+    else if (a.kind === 'shanker') scale *= 0.94;
+    if (a.midboss) scale = 0.56;
+    return scale;
+  },
+  // Which sheet and which cell a Stage 6 actor shows. Returned for the renderer and for the tests.
+  //  base  (3x2): 0 idle, 1-2 old stride, 3 windup / aim, 4 strike / fire, 5 hit recoil
+  //  down  (3x1): 0 knocked into the air, 1 lying (head behind), 2 getting up          [STAGE6-331]
+  //  melee (3x1): 0 windup, 1 hit, 2 recovery (robot punch, warden slam)              [STAGE6-331]
+  //  walk  (3x2): six-cell cycle, contact - down - passing for each foot              [STAGE6-333]
+  // v3.45.0 sheets of prison-v3440, all optional (without one the older picture is used):
+  //  shoot-robot (3x1): 0 aim, 1 fire, 2 recover                                      [STAGE6-349]
+  //  fire-warden (4x1): 0 fire A, 1 recoil, 2 fire B, 3 recoil                        [STAGE6-349]
+  //  burn-*      (3x1): 0 blown away, 1 scorched on the floor, 2 burnt out            [STAGE6-351]
+  //  wreck-robot (4x1): 0 hit, 1 knees, 2 falls, 3 dark wreck (played once)           [STAGE6-352]
+  //  defeat-warden (4x1): 0 staggers, 1 knees, 2 falls, 3 lies (played once)          [BOSS-353]
+  //  warden-p2 (3x2) and walk-warden-p2 (3x2): same cells as the base and the walk    [BOSS-354]
+  //  idle-*      (3x1): 0 rest, 1 breathe in, 2 breathe out                           [STAGE6-357]
+  // v3.46.0 sheets of prison-v3450 and prison-v3460, all optional:
+  //  fire-/melee-/down-/idle-/defeat-/hit-/getup-/aim-/summon-warden-p2: the Phase 2 look of the same cells   [BOSS-360..363]
+  //  aim-warden (3x1): 0 levelled, 1 barrels start to turn, 2 spinning                [BOSS-364]
+  //  summon-warden (4x1): 0 hand comes up, 1 raised, 2 points forward, 3 lowers       [BOSS-365]
+  //  enrage-warden (3x1): 0 recoils, 1 roars at the sky, 2 faces forward (once)       [BOSS-366]
+  //  attack-*    (5x1): 0 windup, 1 swing, 2 hit, 3 follow-through, 4 recovery        [STAGE6-367]
+  //  hit-*       (4x1): 0 struck on the head, 1 struck in the body, 2 staggers, 3 held by the collar [STAGE6-368]
+  //  getup-*     (4x1): 0 bounce of the landing, 1 on an elbow, 2 on a knee, 3 about to stand        [STAGE6-369]
+  // v3.47.0 sheets of prison-v3470: the enforcer, the gunbot and the heavy robot have every sheet above under their
+  //  own name (melee-/shoot-/wreck-gunbot, melee-/wreck-heavybot, attack-enforcer ...)                [STAGE6-375]
+  prisonIdleSeq: [0, 1, 0, 2],
+  // The warden once enraged (Phase 2) shows the sheets with the glowing barrels.
+  prisonP2(a) { return !!a.warden && !!a.enraged && this.prisonSheets.has('warden-p2'); },
+  // True while the breathing cells are shown: the actor's render() then leaves out its own breathing stretch.
+  prisonBreathes(a) {
+    // v3.46.0 [BOSS-362] Phase 2 breathes too once it has cells of its own.
+    return !!a.prisonRole && a.state === 'IDLE' && !a.dead && (!this.prisonP2(a) || this.prisonSheets.has('idle-warden-p2')) && this.prisonSheets.has('idle-' + this.prisonBodyKey(a));
+  },
+  // v3.46.0 [STAGE6-368] A held enemy is drawn this many screen pixels further from the hero, so the collar of the
+  // painted cell (232, 143) is in the hero's hands and the body is not hidden behind him.
+  prisonGrabBack: 34,
+  // v3.46.0 [STAGE6-367] Which attack cell a twin shows: the hit cell on the frames her blows or rings leave.
+  prisonTwinCell(a) {
+    const f = a.f || 0, mode = a.twinMode;
+    const marks = mode === 'tonfa' ? [12, 26] : mode === 'rings' ? [8, 22, 36] : [16, 32];
+    if (f >= marks[marks.length - 1] + 14) return 4;
+    for (const m of marks) { if (f >= m - 1 && f < m + 5) return 2; if (f >= m + 5 && f < m + 10) return 3; }
+    return 1;
+  },
+  prisonCell(a) {
+    const role = this.prisonSheetKey(a.prisonRole), key = this.prisonBodyKey(a);
+    const has = name => this.prisonSheets.has(name);
+    const t = a.animTick | 0, st = a.state, f = a.f || 0;
+    const p2 = this.prisonP2(a), base = p2 ? 'warden-p2' : key;
+    const out = { sheet: base, idx: 0, key, role, bobY: 0, rot: 0, lie: 0, squash: 1, lunge: 0, scale: 1, lying: false, burnt: false, p2, pivot: key === 'warden' ? 166 : 182 };
+    // v3.46.0 The warden's Phase 2 copy of a sheet when there is one, the sheet of the body otherwise.
+    const sk = name => (p2 && has(name + '-warden-p2')) ? name + '-warden-p2' : name + '-' + key;
+    const melee = (st === 'ATK_H' && a.robot && a.plan !== 'robot_shot') || (st === 'SLAM' && role === 'warden' && a.plan !== 'summon_robots');
+    const down = this.prisonDownScale[key] || 1;
+    const onFire = a.burnTicks > 0 || a.blueBurnTicks > 0;
+    // v3.44.0 [STAGE6-344] The windup shows what is coming: a robot about to punch and the warden about to slam raise
+    // the fist / the gun (melee cell 0). They used to show the gun-charging cell before a punch.
+    const meleeWindup = st === 'WINDUP' && has('melee-' + key) && ((a.robot && a.plan !== 'robot_shot') || (role === 'warden' && a.plan === 'slam'));
+    // v3.47.0 [STAGE6-375] A robot with a body of its own breaks down and shoots in its own cells.
+    const wreck = has('wreck-' + key) ? 'wreck-' + key : 'wreck-robot', shoot = has('shoot-' + key) ? 'shoot-' + key : 'shoot-robot';
+    if (a.dead && a.robot && has(wreck)) {
+      // v3.45.0 [STAGE6-352] A destroyed robot does not lie down like a man: it falls apart into a dark wreck.
+      // Struck down where it stood it plays the four cells once; landing from a throw or a launch it is the wreck.
+      out.sheet = wreck; out.pivot = 182;
+      out.idx = a.wreckSeq ? (f < 5 ? 0 : f < 11 ? 1 : f < 17 ? 2 : 3) : 3;
+      out.lying = out.idx === 3; if (out.lying) out.bobY = this.prisonLieDrop;
+    } else if (a.dead && a.defeatSeq && has('defeat-warden')) {
+      // v3.45.0 [BOSS-353] The last boss goes down in four cells (the finale runs the world at quarter speed).
+      out.sheet = sk('defeat'); out.pivot = 166; // v3.46.0 [BOSS-363] Phase 2: the barrels cool down as he falls
+      out.idx = f < 6 ? 0 : f < 13 ? 1 : f < 19 ? 2 : 3;
+      out.lying = out.idx === 3; if (out.lying) out.bobY = this.prisonLieDrop;
+    } else if (a.dead || st === 'DEAD' || st === 'KNOCKDOWN') {
+      out.lying = true;
+      // v3.46.0 [STAGE6-369] the first six frames on the floor: the bounce of the landing
+      if (st === 'KNOCKDOWN' && !a.dead && !onFire && f < 6 && has('getup-' + key)) { out.sheet = sk('getup'); out.idx = 0; out.pivot = 182; out.bobY = this.prisonLieDrop; }
+      else if (onFire && has('burn-' + key)) { out.sheet = 'burn-' + key; out.idx = a.dead && f > 20 ? 2 : 1; out.pivot = 182; out.scale = down; out.bobY = this.prisonLieDrop; out.burnt = true; }
+      else if (has('down-' + key)) { out.sheet = sk('down'); out.idx = 1; out.pivot = 182; out.scale = down; out.bobY = this.prisonLieDrop; }
+      else { out.idx = 5; out.lie = this.prisonLie[key] || 84; }
+    } else if (st === 'HIT_AIR' || (st === 'HIT_STAND' && a.z > 0)) {
+      if (onFire && st === 'HIT_AIR' && has('burn-' + key)) { out.sheet = 'burn-' + key; out.idx = 0; out.scale = down; out.burnt = true; }
+      else if (has('down-' + key)) { out.sheet = sk('down'); out.idx = 0; out.scale = down; }
+      else { out.idx = 5; out.rot = -Math.PI * 0.2; }
+    } else if (st === 'WAKEUP') {
+      // v3.46.0 [STAGE6-369] on an elbow, on a knee, about to stand (WAKEUP lasts 14 frames)
+      if (has('getup-' + key)) { out.sheet = sk('getup'); out.idx = f < 5 ? 1 : f < 10 ? 2 : 3; out.pivot = key === 'warden' && out.idx === 3 ? 166 : 182; } // the warden's last cell stands on his idle feet (pivot 166)
+      else if (has('down-' + key)) { out.sheet = sk('down'); out.idx = 2; out.scale = down; }
+      else { out.idx = 0; out.squash = 0.58 + 0.42 * Math.min(1, f / 16); }
+    } else if (meleeWindup) {
+      out.sheet = sk('melee'); out.scale = this.prisonMeleeScale[role] || 1; out.idx = 0;
+    } else if (a.robot && a.plan === 'robot_shot' && (st === 'WINDUP' || st === 'ATK_H') && has(shoot)) {
+      // v3.45.0 [STAGE6-349] Aim while charging, fire for nine frames, bring the gun back, stand.
+      if (st === 'WINDUP') { out.sheet = shoot; out.idx = 0; }
+      else if (f < 24) { out.sheet = shoot; out.idx = f < 9 ? 1 : 2; }
+    } else if (st === 'ATK_H' && a.robot && a.plan === 'robot_shot') {
+      // v3.44.0 [STAGE6-343] A shot: the muzzle flash flickers for a third of a second, then the gun comes down.
+      out.idx = f < 12 ? (f % 4 < 2 ? 4 : 3) : f < 24 ? 3 : 0;
+    } else if (melee && has('melee-' + key)) {
+      out.sheet = sk('melee'); out.scale = this.prisonMeleeScale[role] || 1;
+      out.idx = st === 'SLAM' ? (f < 18 ? 0 : f < 36 ? 1 : 2) : (f < 5 ? 0 : f < 18 ? 1 : 2);
+    } else if (melee) {
+      out.idx = 3; const hitAt = st === 'SLAM' ? 18 : 4;
+      out.lunge = f < hitAt ? -6 * Math.min(1, f / hitAt) : 22 * Math.max(0, 1 - (f - hitAt) / 14);
+      if (f >= hitAt) out.rot = 0.1 * Math.max(0, 1 - (f - hitAt) / 14);
+    } else if ((st === 'HIT_STAND' || st === 'GRABBED') && has('hit-' + key)) {
+      // v3.46.0 [STAGE6-368] Two hit cells alternate from blow to blow, then a stagger; a held enemy hangs by the collar.
+      out.sheet = sk('hit'); out.idx = st === 'GRABBED' ? 3 : f < 12 ? (a.hitVariant ? 1 : 0) : 2;
+      // v3.47.0 [STAGE6-379] ... and by the hero's own amount (STREET.prisonGrabHero): Celine holds closer, Titan further.
+      if (st === 'GRABBED') out.lunge = -(this.prisonGrabBack + (STREET.prisonGrabHero[a.grabBy] || 0)) / this.prisonScale(a, key);
+    } else if (st === 'HIT_STAND' || st === 'GRABBED') {
+      out.idx = 5;
+    } else if (st === 'GATLING_FIRE' || st === 'GATLING_SWEEP') {
+      // v3.45.0 [STAGE6-349] The picture follows the rounds: a round leaves on frame 1 of every `interval` frames
+      // (engine.js enemyAI), the fire cell shows for two frames, the recoil cell until the next round.
+      const interval = a.plan === 'super_warden' ? 4 : 5, n = Math.max(0, f - 1), flash = n % interval < 2, odd = Math.floor(n / interval) % 2;
+      // v3.46.0 [BOSS-360] Phase 2 has the same four cells with the glowing barrels.
+      if (has('fire-warden') && (!p2 || has('fire-warden-p2'))) { out.sheet = sk('fire'); out.idx = flash ? (odd ? 2 : 0) : (odd ? 3 : 1); }
+      else out.idx = flash ? 4 : 3; // without them Phase 2 keeps the glowing barrels of its own sheet
+      out.bobY = flash ? -2 : 0;
+    } else if (st === 'ENRAGE' && has('enrage-warden')) {
+      // v3.46.0 [BOSS-366] Entering Phase 2: recoils, roars, faces forward. Played once, 36 frames.
+      out.sheet = 'enrage-warden'; out.idx = f < 8 ? 0 : f < 28 ? 1 : 2;
+    } else if (st === 'GATLING_AIM' && has('aim-warden')) {
+      // v3.46.0 [BOSS-364] The barrels spin up while the sight line is out.
+      const aim = a.gatlingAim || 34;
+      out.sheet = sk('aim'); out.idx = f < aim * 0.3 ? 0 : f < aim * 0.62 ? 1 : 2;
+    } else if (role === 'warden' && a.plan === 'summon_robots' && (st === 'WINDUP' || st === 'SLAM') && has('summon-warden')) {
+      // v3.46.0 [BOSS-365] The hand comes up during the windup and points forward on the frame the pods are sent.
+      out.sheet = sk('summon'); out.idx = st === 'WINDUP' ? (f < (a.windup || 38) - 12 ? 0 : 1) : f < 26 ? 2 : 3;
+    } else if ((st === 'WINDUP' || st === 'ATK_H') && !a.robot && role !== 'warden' && has('attack-' + key)) {
+      // v3.46.0 [STAGE6-367] Five cells: the blow lands on frame 6 of ATK_H (cell 2 from frame 3).
+      out.sheet = 'attack-' + key; out.idx = st === 'WINDUP' ? 0 : f < 3 ? 1 : f < 12 ? 2 : f < 20 ? 3 : 4;
+    } else if ((st === 'TWIN_WINDUP' || st === 'TWIN_ATTACK') && has('attack-' + key)) {
+      out.sheet = 'attack-' + key; out.idx = st === 'TWIN_WINDUP' ? 0 : this.prisonTwinCell(a);
+    } else if (st === 'GATLING_AIM' || st === 'WINDUP' || st === 'TWIN_WINDUP') {
+      out.idx = 3;
+    } else if (st === 'ATK_H' || st === 'TWIN_ATTACK') {
+      out.idx = f < 4 ? 3 : 4;
+    } else if (st === 'SLAM') {
+      // Warden raises commanding hand (Cell 2) when summoning robots, or slams forward (Cell 4)
+      out.idx = (role === 'warden' && a.plan === 'summon_robots') ? 2 : (f < 18 ? 3 : 4);
+    } else if ((st === 'CHARGE' || st === 'WALK_F') && has('walk-' + key)) {
+      // The cell follows the distance walked (gait x speed), so a planted foot stays where it is on the floor.
+      out.sheet = p2 && has('walk-warden-p2') ? 'walk-warden-p2' : 'walk-' + key;
+      const hold = (this.prisonStride[key] || 175) * this.prisonScale(a, key) / 3;
+      const step = st === 'CHARGE' ? Math.floor(t / 4) % 6 : Math.floor((a.gait || 0) * (a.speed || 2.4) / hold) % 6;
+      out.idx = a.walkBack && st === 'WALK_F' ? (6 - step) % 6 : step;
+    } else if (st === 'CHARGE' || st === 'WALK_F') {
+      const seq = [1, 0, 2, 0];
+      const step = Math.floor((a.gait || t * 0.6) / (st === 'CHARGE' ? 4 : 7)) % 4;
+      out.idx = seq[step];
+      out.bobY = step % 2 === 1 ? -4 : 0;
+    } else if (this.prisonBreathes(a)) {
+      // v3.45.0 [STAGE6-357] Painted breathing; the feet are the same pixels in the three cells.
+      out.sheet = sk('idle'); out.idx = this.prisonIdleSeq[Math.floor(t / 14) % 4];
+    }
+    return out;
+  },
+  drawPrisonSheet(a, c) {
+    const cell = this.prisonCell(a);
+    const raw = cell.key && this.prisonSheets.get(cell.sheet);
+    if (!raw) return false;
+    const sheet = this.prisonVariant(a.kind === cell.key ? '' : a.kind, raw, ':' + cell.sheet);
+    const CELL = 384, SOLE = 358, PIVOT = cell.pivot;
+    const baseScale = this.prisonScale(a, cell.key) * cell.scale;
+    const cols = Math.max(1, Math.round(raw.width / CELL));
+    const sx = (cell.idx % cols) * CELL, sy = Math.floor(cell.idx / cols) * CELL;
+    c.save();
+    c.translate(0, cell.bobY);
+    c.scale(a.facing * baseScale, baseScale * cell.squash);
+    if (cell.lunge) c.translate(cell.lunge, 0);
+    // v3.44.0 [STAGE6-340] Burning: the same cell, scorched (orange) or lit cold (blue). The flames are drawn by the
+    // actor's render().
+    const burning = (a.burnTicks > 0 || a.blueBurnTicks > 0) && (cell.lying || a.state === 'HIT_AIR' || a.dead);
+    if (cell.lie) {
+      // A quarter turn puts the head behind the fighter and the back at the bottom; `lie` is how far the back is
+      // from the pivot in the cell, so lifting by it sets the back on the floor line.
+      c.translate(150, -cell.lie);
+      c.rotate(-Math.PI / 2);
+    } else if (cell.rot) {
+      c.translate(0, -150);
+      c.rotate(cell.rot);
+      c.translate(0, 150);
+    }
+    // v3.46.0 [STAGE6-370] The burn sheets of prison-v3460 are painted scorched (embers, then ash): no tint is laid
+    // over them. Under blue flames only the orange of the embers is taken down. Cells without a burn sheet keep the
+    // tint of v3.44.0.
+    if (a.flashTimer > 0) c.filter = 'brightness(2.1) contrast(1.15)';
+    else if (burning && a.blueBurnTicks > 0) c.filter = cell.burnt ? 'saturate(0.45)' : 'brightness(0.86) saturate(0.3) contrast(1.12)'; // the blue comes from the flames drawn over it
+    else if (burning) c.filter = cell.burnt ? 'none' : 'brightness(0.62) sepia(0.55) saturate(2.1)';
+    else if (a.kind === 'enforcer' && cell.key !== 'enforcer') c.filter = 'contrast(1.08) brightness(0.92)'; // only the guard standing in for him
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(sheet, sx, sy, CELL, CELL, -PIVOT, -SOLE, CELL, CELL);
+    c.filter = 'none';
+    // v3.47.0 [STAGE6-376] The enforcer's cells have no trail painted behind the baton (the guard's have): the slash
+    // of fx-hit.png (cells 4-7) is laid over the swing and the blow.
+    const trail = cell.sheet === 'attack-enforcer' && a.state === 'ATK_H' && (a.f || 0) < 12 && this.prisonSheets.get('fx-hit');
+    if (trail) {
+      const f = a.f || 0, n = f < 2 ? 4 : f < 5 ? 5 : f < 9 ? 6 : 7, at = this.prisonTrailAt;
+      const half = 192 * at[2];
+      c.drawImage(trail, (n % 4) * CELL, Math.floor(n / 4) * CELL, CELL, CELL, at[0] - half - PIVOT, at[1] - half - SOLE, half * 2, half * 2);
+    }
+    c.restore();
+    return true;
+  },
+  prisonTrailAt: [326, 180, 0.66], // centre and size of the slash in the enforcer's attack cells (the tip is at (366, 189))
+
+  // v3.47.0 [STAGE6-377] Animated props of ambient.png (4x4, 384 px cells) set into the paintings, per area:
+  // [row, x, y, scale, phase] with x, y the centre of the cell in the 2672 x 641 painting. Rows: 0 rotating warning
+  // lamp, 1 fluorescent lamp, 2 steam from a pipe, 3 falling sparks. `p2` props show in the warden's Phase 2 only.
+  prisonAmbient: {
+    1: [[1, 905, 52, 0.8, 0], [1, 1705, 52, 0.8, 31], [2, 2335, 250, 0.8, 0]],
+    2: [[0, 700, 70, 0.7, 0], [0, 2010, 70, 0.7, 2], [2, 1560, 250, 1, 0], [2, 1985, 235, 1, 17]],
+    3: [[0, 1010, 66, 0.7, 0], [0, 1650, 66, 0.7, 2], [2, 2085, 215, 0.8, 9]],
+    5: [[3, 666, 170, 1.1, 0], [3, 1981, 170, 1.1, 23], [2, 2215, 290, 0.9, 5]],
+    6: [[3, 800, 110, 1.1, 0, 'p2'], [3, 1830, 110, 1.1, 19, 'p2'], [3, 1300, 60, 1, 37, 'p2']]
+  },
+  prisonAmbientCell(row, t, phase) {
+    if (row === 0) return Math.floor((t + phase * 6) / 6) % 4;
+    if (row === 1) { const k = (t + phase) % 97; return k < 3 ? 1 : k < 6 ? 2 : k < 9 ? 3 : 0; } // lit, with a short flicker
+    if (row === 2) return Math.floor((t + phase) / 9) % 4;
+    const k = (t + phase) % 52; return k < 20 ? Math.floor(k / 5) : -1; // sparks fall in bursts
+  },
+  drawPrisonAmbient(c, area, origin, cam, t, p2) {
+    const sheet = this.prisonSheets.get('ambient'), list = this.prisonAmbient[area];
+    if (!sheet || !list) return false;
+    for (const [row, bx, by, scale, phase, when] of list) {
+      if (when === 'p2' && !(p2 > 0.3)) continue;
+      const x = origin + bx - cam, half = 192 * scale;
+      if (x < -half || x > W + half) continue;
+      const n = this.prisonAmbientCell(row, t, phase);
+      if (n < 0) continue;
+      c.drawImage(sheet, n * 384, row * 384, 384, 384, Math.round(x - half), Math.round(by - half), half * 2, half * 2);
+    }
+    return true;
+  },
+  // v3.47.0 [STAGE6-377] The painted foreground of an area (fore-0..6.png: posts, bollards, debris), drawn over the
+  // fighters. Same world interval as the painting behind; called with the canvas already moved by the camera.
+  drawPrisonFore(street, c) {
+    if (street.stageIndex !== 5 || street.lift || street.bonus) return false;
+    const areas = street.stage.areas, cam = Math.round(street.camera);
+    let drew = false;
+    for (let area = 0; area < areas.length; area++) {
+      const fore = this.prisonSheets.get('fore-' + area);
+      if (!fore) continue;
+      const room = areas[area], bleed = (fore.width - (room.right - room.left)) / 2, origin = room.left - bleed;
+      const x0 = Math.max(cam, area === 0 ? origin : room.left), x1 = Math.min(cam + W, area === areas.length - 1 ? room.right + bleed : room.right);
+      if (x1 <= x0) continue;
+      c.drawImage(fore, x0 - origin, 0, x1 - x0, fore.height, x0, 0, x1 - x0, this.floorBottom);
+      const p2 = area === areas.length - 1 ? STREET.clamp(street.bossPhaseBlend || 0, 0, 1) : 0, hot = p2 && this.prisonSheets.get('fore-6-p2');
+      if (hot) { c.save(); c.globalAlpha = p2; c.drawImage(hot, x0 - origin, 0, x1 - x0, hot.height, x0, 0, x1 - x0, this.floorBottom); c.restore(); }
+      drew = true;
+    }
+    return drew;
+  },
+
+  // v3.41.0 Character gear & weapon overlays for Stage 6 (fallback only when bespoke painted sheet is absent!)
+  drawPrisonOverlay(a, c) {
+    if (a.dead || a.state === 'KNOCKDOWN' || a.state === 'DEAD') return;
+    if (this.prisonSheets.has(this.prisonBodyKey(a))) return;
+    const role = a.prisonRole, dir = a.facing, t = a.animTick | 0;
+    c.save();
+    if (role === 'warden') {
+      // Peaked Syndicate Officer Cap + Glowing Crimson Cyber-Visor Eye (aligned to Voss boss head y≈-192!)
+      c.save(); c.scale(dir, 1);
+      c.fillStyle = '#14171f'; c.strokeStyle = '#d4a644'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(-22, -200); c.lineTo(24, -204); c.lineTo(17, -217); c.lineTo(-18, -213); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#0d1016'; c.fillRect(-14, -201, 40, 4.5);
+      c.fillStyle = '#e52b3c'; c.fillRect(2, -212, 7, 5);
+      // Glowing scarlet cyber-visor eye
+      c.fillStyle = '#ff2a3c'; c.shadowColor = '#ff1a2c'; c.shadowBlur = 10;
+      c.fillRect(4, -193, 12, 5);
+      c.shadowBlur = 0;
+
+      // MASSIVE 6-BARREL ROTARY GATLING MACHINE GUN (held at hip/waist y≈-106!)
+      const firing = a.state === 'GATLING_FIRE' || a.state === 'GATLING_SWEEP';
+      const aiming = a.state === 'GATLING_AIM';
+      const recoil = firing ? (t % 4 < 2 ? -6 : 0) : 0;
+      const gx = 16 + recoil, gy = aiming || firing ? -108 : -100;
+      // Drum ammo feed & receiver body
+      c.fillStyle = '#252a34'; c.strokeStyle = '#0f1218'; c.lineWidth = 2;
+      c.fillRect(gx - 22, gy - 11, 32, 22); c.strokeRect(gx - 22, gy - 11, 32, 22);
+      c.fillStyle = '#b88c34'; c.fillRect(gx - 18, gy + 9, 18, 11); // brass ammo drum
+      // 6 spinning rotary barrels
+      const spinOff = (firing ? (t * 2.5) : aiming ? (t * 1.1) : 0) % 6;
+      for (let b = 0; b < 4; b++) {
+        const by = gy - 7 + ((b * 5 + spinOff) % 16);
+        c.fillStyle = b % 2 ? '#788494' : '#4a5360';
+        c.fillRect(gx + 10, by, 54, 3.4);
+      }
+      // Barrel clamp rings
+      c.fillStyle = '#d4a644';
+      c.fillRect(gx + 26, gy - 9, 5, 18);
+      c.fillRect(gx + 52, gy - 9, 5, 18);
+      // Blazing golden-orange muzzle flash when firing!
+      if (firing && (t % 3 !== 0)) {
+        c.globalCompositeOperation = 'lighter';
+        const mf = c.createRadialGradient(gx + 74, gy, 3, gx + 74, gy, 38);
+        mf.addColorStop(0, 'rgba(255,255,230,0.95)'); mf.addColorStop(0.45, 'rgba(255,165,42,0.75)'); mf.addColorStop(1, 'rgba(255,60,15,0)');
+        c.fillStyle = mf; c.beginPath(); c.arc(gx + 74, gy, 38, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff9d6';
+        c.beginPath(); c.moveTo(gx + 64, gy - 12); c.lineTo(gx + 112, gy); c.lineTo(gx + 64, gy + 12); c.closePath(); c.fill();
+      }
+      c.restore();
+    } else if (role === 'robot') {
+      // Subtle crimson Syndicate targeting optic aura (replaced cleanly once bespoke robot sheet arrives)
+      c.save(); c.globalCompositeOperation = 'lighter';
+      const rg = c.createRadialGradient(dir * 8, -112, 2, dir * 8, -112, 26);
+      rg.addColorStop(0, 'rgba(255,48,64,0.42)'); rg.addColorStop(1, 'rgba(255,20,40,0)');
+      c.fillStyle = rg; c.beginPath(); c.arc(dir * 8, -112, 26, 0, Math.PI * 2); c.fill();
+      c.restore();
+    } else if (role === 'guard') {
+      // Subtle electric stun-baton arc pulse
+      if (t % 10 < 4) {
+        c.save(); c.scale(dir, 1);
+        c.strokeStyle = '#7ff4ff'; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(28, -92); c.lineTo(38, -106); c.lineTo(48, -98); c.stroke();
+        c.restore();
+      }
+    } else if (role === 'inmate') {
+      // Dangling broken iron prison chains on wrists
+      c.save(); c.scale(dir, 1);
+      c.strokeStyle = '#9aa6b2'; c.lineWidth = 2.4;
+      const sway = Math.sin(t * 0.16) * 5;
+      c.beginPath(); c.moveTo(18, -82); c.quadraticCurveTo(28 + sway, -64, 24 + sway * 1.4, -48); c.stroke();
+      c.restore();
+    } else if (role === 'blackgate_luka' || role === 'blackgate_misha') {
+      // Glowing crimson / electric-violet Syndicate energy weapon aura!
+      c.save(); c.globalCompositeOperation = 'lighter';
+      const col = role === 'blackgate_luka' ? 'rgba(255,48,88,0.28)' : 'rgba(176,72,255,0.30)';
+      const g = c.createRadialGradient(dir * 16, -86, 6, dir * 16, -86, 62);
+      g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(dir * 16, -86, 62, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    c.restore();
+  },
+
+  // Vertical centre of the band cut from a Stage 6 cut-in painting (share of its height): the faces.
+  prisonCutInFocus: { 5: 0.44, 6: 0.42 },
+  // v3.37.0 Full-width Capcom/Persona-style anime boss cut-in banner (slide-in, hold, flash, slide-out)
+  drawBossCutIn(c, stageIndex, kicker, title, sub, accent, progress) {
+    // v3.45.0 [STAGE6-348] Stage 6 has bands painted for this strip (1600 x 320, the faces in the right 60 %).
+    const wideImg = stageIndex === 5 ? this.images.get('v3440-cutin-warden') : stageIndex === 6 ? this.images.get('v3440-cutin-twins') : null;
+    const customImg = wideImg || (stageIndex === 5 ? this.images.get('v3410-cutin-warden') : stageIndex === 6 ? this.images.get('v3410-cutin-twins') : null);
+    const img = customImg || this.images.get('v3370-boss-cutins');
+    if (!img) return false;
+    const st = Math.max(0, Math.min(4, stageIndex | 0));
+    const stripH = customImg ? img.height : Math.floor(img.height / 5);
+    const srcY = customImg ? 0 : st * stripH;
+    // Ease in (0..0.16), hold (0.16..0.82), ease out (0.82..1.0)
+    const easeIn = progress < 0.16 ? 1 - Math.pow(1 - progress / 0.16, 3) : 1;
+    const easeOut = progress > 0.82 ? Math.pow((progress - 0.82) / 0.18, 2) : 0;
+    const slideX = Math.round((1 - easeIn) * 520 - easeOut * 620);
+    const alpha = Math.min(1, progress < 0.08 ? progress / 0.08 : 1 - easeOut);
+    const bandY = 178, bandH = 200;
+
+    c.save();
+    // Dark cinema letterbox vignette behind cut-in
+    c.fillStyle = 'rgba(4,6,14,' + (0.58 * alpha) + ')';
+    c.fillRect(0, 0, W, 641);
+
+    // Subtle diagonal parallelogram clip for razor-sharp anime cut-in impact!
+    c.save();
+    c.globalAlpha = alpha;
+    c.beginPath();
+    c.moveTo(0, bandY + 12);
+    c.lineTo(W, bandY - 12);
+    c.lineTo(W, bandY + bandH - 12);
+    c.lineTo(0, bandY + bandH + 12);
+    c.closePath();
+    c.clip();
+    if (wideImg) {
+      // The whole band at its own proportions (5:1), flush right; the dark left 40 % of the painting lies under the title.
+      const dh = bandH + 28, dw = Math.round(dh * img.width / img.height), dx = W + 40 - dw + slideX;
+      c.fillStyle = '#06080f'; c.fillRect(0, bandY - 14, W, dh);
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(img, 0, 0, img.width, img.height, dx, bandY - 14, dw, dh);
+    } else if (customImg) {
+      // v3.44.0 [STAGE6-342] The Stage 6 cut-ins are 16:9 paintings, not 6:1 strips: they were squeezed to a third of
+      // their height (3.4 times too wide). Now a band of the painting is shown at its own proportions, one image pixel
+      // to one screen pixel, on the right; the left, where the title stands, fades into the dark scrim.
+      const focus = this.prisonCutInFocus[stageIndex] || 0.5, dh = bandH + 28;
+      const sy = Math.round(STREET.clamp(img.height * focus - dh / 2, 0, img.height - dh)), dx = W - img.width + slideX;
+      c.fillStyle = '#06080f'; c.fillRect(0, bandY - 14, W, dh);
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(img, 0, sy, img.width, dh, dx, bandY - 14, img.width, dh);
+      const edge = c.createLinearGradient(dx, 0, dx + 300, 0);
+      edge.addColorStop(0, 'rgba(6,8,15,1)'); edge.addColorStop(1, 'rgba(6,8,15,0)');
+      c.fillStyle = edge; c.fillRect(dx - 2, bandY - 14, 304, dh);
+    } else
+    c.drawImage(img, 0, srcY, img.width, stripH, slideX - 40, bandY - 14, W + 80, bandH + 28);
+    // Left-side dark gradient scrim so bold Japanese/English callouts pop with 100% legibility
+    const scrim = c.createLinearGradient(0, 0, 740, 0);
+    scrim.addColorStop(0, 'rgba(6,8,16,0.88)');
+    scrim.addColorStop(0.68, 'rgba(6,8,16,0.52)');
+    scrim.addColorStop(1, 'rgba(6,8,16,0)');
+    c.fillStyle = scrim;
+    c.fillRect(0, bandY - 16, 760, bandH + 32);
+    // Impact white flash on arrival
+    if (progress < 0.14) {
+      c.fillStyle = 'rgba(255,255,255,' + ((1 - progress / 0.14) * 0.65) + ')';
+      c.fillRect(0, bandY - 16, W, bandH + 32);
+    }
+    c.restore();
+
+    // Glowing diagonal slash borders
+    c.globalAlpha = alpha;
+    c.strokeStyle = accent || '#ff7b52'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(0, bandY + 12); c.lineTo(W, bandY - 12); c.stroke();
+    c.beginPath(); c.moveTo(0, bandY + bandH + 12); c.lineTo(W, bandY + bandH - 12); c.stroke();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, bandY + 16); c.lineTo(W, bandY - 8); c.stroke();
+    c.beginPath(); c.moveTo(0, bandY + bandH + 8); c.lineTo(W, bandY + bandH - 16); c.stroke();
+
+    // High-impact anime typography on the left side
+    const tx = 64 - Math.round((1 - easeIn) * 160 + easeOut * 180);
+    STREET.text(c, kicker, tx, bandY + 54, 17, accent || '#ffd080', 'left', '900', true);
+    STREET.text(c, title, tx, bandY + 118, 48, '#ffffff', 'left', '900', true);
+    if (sub) STREET.text(c, sub, tx + 2, bandY + 160, 21, '#ffe4b5', 'left', '800', true);
+    c.restore();
+    return true;
   },
 
   object(c, frame, x, y, maxW, maxH) {

@@ -1,5 +1,5 @@
 {
-  "version": "3.34.0",
+  "version": "3.47.0",
   "checks": [
     "C1 briefing lasts about six seconds",
     "C1 no skip in the first frames",
@@ -38,7 +38,7 @@
     "C7 no second weapon over SP_1",
     "C7 no second weapon over CROUCH",
     "C7 no second weapon over BURST",
-    "C7 armed walk: each cell lasts two holds",
+    "C7 armed walk: each cell lasts one hold (eight cells)",
     "C7 armed walk: the cycle is as long as the unarmed stride",
     "C8 hero is marked in play",
     "C8 1P tag is drawn above the head",

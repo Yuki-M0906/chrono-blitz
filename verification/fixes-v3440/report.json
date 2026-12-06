@@ -1,0 +1,126 @@
+{
+  "passed": true,
+  "fails": [],
+  "results": {
+    "burn": {
+      "changed": 18781,
+      "flame": 7949
+    },
+    "size": {
+      "guard": {
+        "idle": 189,
+        "air": 175,
+        "lie": 182,
+        "up": 147,
+        "drop": 9
+      },
+      "enforcer": {
+        "idle": 219,
+        "air": 176,
+        "lie": 217,
+        "up": 163,
+        "drop": 9
+      },
+      "inmate": {
+        "idle": 189,
+        "air": 215,
+        "lie": 179,
+        "up": 172,
+        "drop": 9
+      },
+      "shanker": {
+        "idle": 178,
+        "air": 170,
+        "lie": 169,
+        "up": 122,
+        "drop": 9
+      },
+      "chainbrute": {
+        "idle": 224,
+        "air": 207,
+        "lie": 205,
+        "up": 150,
+        "drop": 9
+      },
+      "automaton": {
+        "idle": 194,
+        "air": 182,
+        "lie": 185,
+        "up": 144,
+        "drop": 9
+      },
+      "gunbot": {
+        "idle": 195,
+        "air": 152,
+        "lie": 187,
+        "up": 142,
+        "drop": 9
+      },
+      "heavybot": {
+        "idle": 224,
+        "air": 174,
+        "lie": 231,
+        "up": 163,
+        "drop": 9
+      },
+      "bg_luka": {
+        "idle": 174,
+        "air": 163,
+        "lie": 163,
+        "up": 139,
+        "drop": 9
+      },
+      "bg_misha": {
+        "idle": 174,
+        "air": 172,
+        "lie": 164,
+        "up": 135,
+        "drop": 9
+      },
+      "boss": {
+        "idle": 184,
+        "air": 157,
+        "lie": 173,
+        "up": 139,
+        "drop": 9
+      }
+    },
+    "shadow": {
+      "stand": 34,
+      "flat": 70
+    },
+    "robot": "WALK_Fx44,WINDUPx26,ATK_Hx34,IDLEx1,WALK_Fx35,WINDUPx26,ATK_Hx4",
+    "cutin5": [
+      0,
+      0,
+      1600,
+      320,
+      180,
+      164,
+      1140,
+      228
+    ],
+    "cutin6": [
+      0,
+      0,
+      1600,
+      320,
+      180,
+      164,
+      1140,
+      228
+    ],
+    "barrage": {
+      "real": 4,
+      "extra": 8,
+      "flash": 2
+    }
+  },
+  "shots": [
+    "cutin-5",
+    "cutin-6",
+    "gatling",
+    "lying-and-burning",
+    "airborne"
+  ]
+}
