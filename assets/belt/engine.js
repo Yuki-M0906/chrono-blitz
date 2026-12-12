@@ -2,7 +2,7 @@
 // Coordinates: x = street distance, y = floor depth, z = height above that floor.
 // Fixed 60 Hz simulation. Draw methods must not change simulation or consume random values.
 const STREET = {
-  version: '3.47.0',
+  version: '3.49.0',
   risingInput: { window: 14, buffer: 6 },
   // v3.31.0 presentation constants.
   introFrames: 360, // story briefing before a stage (was 150: too short to read); Enter / Space skips it after 25 frames
@@ -117,7 +117,7 @@ const STREET = {
       radio: []
     },
     {
-      chapter: 'FINAL CHAPTER  /  BLACKGATE PENITENTIARY',
+      chapter: 'CHAPTER 06  /  BLACKGATE PENITENTIARY',
       briefing: '最果ての絶海に建つ劣悪な重警備刑務所「ブラックゲート」。極悪看守と凶悪犯、新生した双子執行官、そして悪の組織と繋がる所長を撃破せよ！',
       quotes: {
         kagura: '「ここが組織の闇の終着点か…所長もロボット軍団も斬り伏せてやる！」',
@@ -135,6 +135,32 @@ const STREET = {
         'INTERCEPT // 双子執行官を突破！豪雨の中庭へ出た。監視塔の探照灯と重装囚人に警戒せよ！',
         'INTERCEPT // 地下に隠されたロボット兵器工場を発見！所長直轄の戦闘ロボ軍団が起動している！',
         'ALERT // 処刑塔・所長指令室に到達！極悪所長 WARDEN MALAKOV がガトリング砲とロボ軍団で迎撃してくる！'
+      ]
+    },
+    {
+      chapter: 'FINAL CHAPTER  /  ASTER INTERNATIONAL  →  MERIDIAN BAY',
+      briefing: '深夜便 CB-707 の乗客は全員、脱獄した凶悪犯。警察も乗務員も買収済みだ。機長を倒し、メリディアン湾へ機体を降ろせ！',
+      quotes: {
+        kagura: '「黒幕はもう機内か。出発にはまだ間に合う。」',
+        volt: '「搭乗券は片道でいい。俺が飛ばしてやる！」',
+        freya: '「着陸したら、乗客の皆様には刑務所にお戻りいただきます。」',
+        titan: '「俺の席は決めたぜ。いちばん前の左だ！」',
+        ayame: '「あの双子、今度はどんな顔で迎えてくれるかしら。」',
+        celine: '「貸し切りの夜間飛行ですって？　私もご一緒しますわ。」'
+      },
+      radio: [
+        '管制塔 // アスター国際空港、出発階を封鎖。犯人は第７ゲートへ向かっている。',
+        '情報班 // チェックイン記録を復元。乗客名簿はブラックゲートの脱獄者リストと一致した。',
+        '情報班 // 護送担当の警官たちが凶悪犯を通している。制服を信用するな！',
+        '管制塔 // 手荷物搬送ホールを横切れ。青い案内灯の先が出発ロビーだ。',
+        '管制塔 // 搭乗口７番、乗務員が封鎖を開始。扉を閉められる前に突破せよ！',
+        '管制塔 // 機長が出発許可を無視した。搭乗橋の先に CB-707 がいる。急げ！',
+        '管制塔 // 離陸を確認。機内はすでに連中の手の内だ。通路を抜けて前方へ！',
+        '情報班 // ギャレーの奥から聞き覚えのある声がする。２人分の乗務員証が偽造されている。',
+        '警告 // ブラックゲートの双子、ルカとミーシャだ！ 客室乗務員に変装して待ち伏せしていた。',
+        '管制塔 // 双子の封鎖を突破！ 貨物デッキを経由して、上階に回り込め。',
+        '管制塔 // メリディアン湾上空まであとわずか。スカイバーの奥に操縦室への扉がある。',
+        '管制塔 // 着陸許可を出した。機長ドレイクから操縦桿を奪い、機体を無事に降ろしてくれ！'
       ]
     }
   ],
@@ -157,8 +183,10 @@ const STREET = {
   // hands of the six heroes are not at the same distance in the hold cell.
   prisonGrabHero: { kagura: 0, ayame: 0, celine: -24, freya: 0, titan: 10, volt: 0 },
   prisonTwinCalls: ['CROSS FANG','CHAKRAM PINCER','CELL BREAK','CRIMSON SHOCKWAVE','BLACKGATE ECLIPSE CROSS'],
+  flightTwinCalls: ['CABIN CROSS','AISLE PINCER','SKYFALL DUET','TURBULENCE','RED-EYE EXPRESS'],
   interlude: 'VESPER 撃墜。だが残骸の通信記録は、組織の黒幕が絶海の監獄「BLACKGATE」にいると告げていた。',
-  epilogue: 'CHRONO SYNDICATE 完全壊滅。夜明けの光がネオン都市を照らし、伝説の反逆者たちの名が街に刻まれた――。',
+  manifestLead: '所長の金庫から航空券が見つかった。今夜、脱獄した凶悪犯たちがアスター国際空港から飛び立つ！',
+  epilogue: 'CB-707、メリディアン湾国際空港に無事着陸。脱獄犯は全員拘束され、シンジケートの逃走劇は幕を閉じた。',
   // v2.6.0 hit detection tuning. One table so the feel can be adjusted without hunting through the methods.
   // Rule of thumb: the player's attacks are generous (wide lane, several active frames), enemy attacks are honest
   // (one frame, narrow lane) so that stepping up/down out of a telegraphed blow reliably works.
@@ -464,13 +492,63 @@ const PRISON_AREAS = [
   ['06 / AUTOMATON FOUNDRY', '所長直轄のロボット兵器工場', [['automaton','gunbot','automaton'], ['heavybot','gunbot','gunbot','automaton']]],
   ['07 / WARDEN\'S SANCTUM', '最果ての処刑塔・所長指令室', [['boss']]]
 ].map(([name, jp, waves], i) => ({ left: i * 2480, right: (i + 1) * 2480, name, jp, waves }));
+// v3.49.0 MIDNIGHT EXPRESS. These are independent painted bodies; never allocate a recoloured
+// hero atlas for them. The four liveries of each role also carry distinct names in the target HUD.
+const FLIGHT_ENEMIES = {
+  flightRunner:    { char:1, role:'punk', hp:148, speed:3.35, damage:32, score:550, windup:20, reach:114, names:['SKIP','RICO','DUST','JINX'] },
+  flightBruiser:   { char:3, role:'brute', hp:288, speed:1.93, damage:48, score:940, windup:32, reach:120, names:['BIG REX','BULL','ROCCO','BONES'] },
+  flightOfficer:   { char:0, role:'punk', hp:180, speed:2.78, damage:37, score:650, windup:23, reach:108, names:['SGT. COLE','SGT. PRICE','SGT. LANE','SGT. WELLS'] },
+  flightRiot:      { char:3, role:'brute', hp:320, speed:1.80, damage:50, score:990, windup:32, reach:118, names:['RIOT-01','RIOT-02','RIOT-03','RIOT-04'] },
+  flightAgent:     { char:4, role:'knife', hp:166, speed:3.25, damage:38, score:725, windup:23, reach:132, names:['AGENT BELL','AGENT FOX','AGENT REED','AGENT WU'] },
+  flightAttendant: { char:5, role:'knife', hp:154, speed:3.46, damage:35, score:695, windup:20, reach:105, names:['CA VERA','CA IRIS','CA NOVA','CA RINA'] },
+  flightLuka:  { char:2, role:'knife', hp:1940, speed:3.40, damage:49, score:12500, name:'CA LUKA', twin:'luka', midboss:true },
+  flightMisha: { char:5, role:'knife', hp:1830, speed:3.25, damage:46, score:12500, name:'CA MISHA', twin:'misha', midboss:true }
+};
+const FLIGHT_AREAS = [
+  ['01 / TERMINAL DRIVE', 'アスター国際空港', [
+    ['flightRunner','flightRunner','flightBruiser'], ['flightOfficer','flightRunner','flightOfficer']]],
+  ['02 / DEPARTURES', '出発カウンター', [
+    ['flightAgent','flightOfficer','flightRunner'], ['flightRunner','flightBruiser','flightAgent']]],
+  ['03 / CONCOURSE', '中央コンコース', [
+    ['flightRiot','flightOfficer','flightOfficer'], ['flightAgent','flightAgent'], ['flightBruiser','flightRiot','flightOfficer']]],
+  ['04 / BAGGAGE HALL', '手荷物搬送ホール', [
+    ['flightRunner','flightOfficer','flightBruiser','flightRunner'], ['flightRiot','flightAgent','flightBruiser']]],
+  ['05 / GATE 07', '第７搭乗口', [
+    ['flightAttendant','flightOfficer','flightAgent'], ['flightRiot','flightRunner','flightAttendant','flightRiot']]],
+  ['06 / JET BRIDGE', 'ガラスの搭乗橋', [
+    ['flightAgent','flightRunner'], ['flightAttendant','flightBruiser','flightAttendant']]],
+  ['07 / ECONOMY', 'CB-707普通客室', [
+    ['flightRunner','flightRunner','flightAttendant'], ['flightBruiser','flightOfficer','flightRunner'], ['flightAttendant','flightAttendant','flightRiot']]],
+  ['08 / GALLEY', '中央ギャレー', [
+    ['flightAgent','flightBruiser','flightAttendant'], ['flightAttendant','flightAttendant','flightOfficer']]],
+  ['09 / FIRST CLASS', 'ファーストクラス', [
+    ['flightAttendant','flightAttendant'], ['flightLuka','flightMisha']]],
+  ['10 / CARGO DECK', '下層貨物デッキ', [
+    ['flightBruiser','flightRunner','flightRunner'], ['flightRiot','flightOfficer','flightAgent'], ['flightBruiser','flightBruiser','flightAttendant']]],
+  ['11 / SKY BAR', '上層スカイバー', [
+    ['flightAttendant','flightAgent','flightAttendant'], ['flightOfficer','flightRiot','flightBruiser','flightAgent']]],
+  ['12 / FLIGHT DECK', '操縦室', [
+    ['boss']]]
+].map(([name,jp,waves],i) => ({
+  name, jp, waves, left: i * 2360, right: i * 2360 + (i === 11 ? 1600 : 2360),
+  seconds: i === 11 ? 300 : i === 8 ? 270 : 210,
+  // Break each long walk into bouts. Do not send all the enemies to the entrance at once.
+  encounters: waves.length === 3 ? [0, 800, 1500] : [0, 1200]
+}));
+const FLIGHT_LOOT = [
+  ['food','pipe','gold'], ['drink','knife','food'], ['bat','ramen','overdrive'],
+  ['food','crowbar','drink'], ['knife','steak','overdrive'], ['food','pipe','drink'],
+  ['bat','ramen','food'], ['drink','knife','steak'], ['steak','katana','overdrive'],
+  ['food','crowbar','ramen'], ['overdrive','steak','bat'], ['steak','overdrive','drink']
+];
 const STREET_STAGES = [
  {title:'BLACK VEIN',jp:'法の消えた街。鉄門の首領、IRON VOSSを倒せ。',areas:STREET.areas,boss:'voss',bossName:'IRON VOSS',music:5},
  {title:'INFERNAL WORKS',jp:'闇に沈む廃工場。炉心に潜む巨大な怪物を倒せ。',areas:FACTORY_AREAS,boss:'maw',bossName:'FURNACE MAW',music:1},
  {title:'AZURE MIRAGE',jp:'真昼の海辺を支配する双子、ルカとミーシャを倒せ。',areas:RESORT_AREAS,boss:'luka',bossName:'LUKA & MISHA',music:4},
  {title:'DEADLINE EXPRESS',jp:'廃地下鉄の先、地下闘技場の巨漢を倒せ。',areas:METRO_AREAS,boss:'voss',bossName:'OSWALD / IRON SHOGUN',music:3},
  Skyhook.stage,
- {title:'BLACKGATE PENITENTIARY',jp:'最果ての絶海監獄。極悪看守・凶悪犯・新生双子・そしてロボット軍団を操る所長を倒せ。',areas:PRISON_AREAS,boss:'warden',bossName:'WARDEN MALAKOV',music:1}
+ {title:'BLACKGATE PENITENTIARY',jp:'最果ての絶海監獄。極悪看守・凶悪犯・新生双子・そしてロボット軍団を操る所長を倒せ。',areas:PRISON_AREAS,boss:'warden',bossName:'WARDEN MALAKOV',music:1},
+ {title:'MIDNIGHT EXPRESS',jp:'空港から飛び立った CB-707 を奪還し、メリディアン湾へ降ろせ。',areas:FLIGHT_AREAS,boss:'drake',bossName:'CAPTAIN DRAKE',music:9}
 ];
 
 const STREET_STARTS = [...STREET_STAGES.map((stage,index)=>({id:index,label:'STAGE '+(index+1),title:stage.title})),
@@ -727,6 +805,9 @@ const MetroAmbience={buffer:null,node:null,
     }
   }
 };
+function streetEnemySpec(kind) {
+  return STREET.enemies[kind] || RESORT_ENEMIES[kind] || METRO_ENEMIES[kind] || PRISON_ENEMIES[kind] || FLIGHT_ENEMIES[kind];
+}
 class StreetActor extends Fighter {
   constructor(data, x, y, team, id, kind = 'hero') {
     super(data, team === 0 ? 0 : 1, x, team === 0 ? 1 : -1);
@@ -735,11 +816,11 @@ class StreetActor extends Fighter {
     this.team = team;
     this.uid = id;
     this.kind = kind;
-    this.role = (STREET.enemies[kind] || RESORT_ENEMIES[kind] || METRO_ENEMIES[kind] || PRISON_ENEMIES[kind])?.role || kind;
+    this.role = streetEnemySpec(kind)?.role || kind;
     this.dead = false;
     this.cooldown = team === 0 ? 0 : 45 + (id % 4) * 16;
     this.attack = null;
-    this.hold = null;
+    this.clinchRow = 0;
     this.queue = 0;
     this.chain = 0;
     this.chainHit = false;
@@ -747,6 +828,8 @@ class StreetActor extends Fighter {
     this.flashTimer = 0;
     this.vz = 0;
     this.knockX = 0;
+    this.landingTicks = 0;
+    this.laneTicks = this.laneOffset = 0;
     this.weapon = 0;
     this.weaponType = null;
     this.dashJump = false;
@@ -775,14 +858,14 @@ class StreetActor extends Fighter {
       this.reach = data.weapon === 'greatsword' ? 116 : data.weapon === 'rapier' ? 108 : (data.weapon === 'katana' || data.weapon === 'fan') ? 104 : 96;
       this.grappleBonus = data.id === 'titan' ? 1.18 : 1;
     } else {
-      const spec = STREET.enemies[kind] || RESORT_ENEMIES[kind] || METRO_ENEMIES[kind] || PRISON_ENEMIES[kind];
+      const spec = streetEnemySpec(kind);
       Object.assign(this, {
         maxHp: spec.hp,
         hp: spec.hp,
         speed: spec.speed,
         damage: spec.damage,
         hue: spec.hue,
-        label: spec.name,
+        label: spec.name || spec.names[0],
         value: spec.score
       });
       if(spec.prisonRole) this.prisonRole = spec.prisonRole;
@@ -790,8 +873,21 @@ class StreetActor extends Fighter {
       if(spec.shooter) this.shooter = true;
       if(spec.midboss) this.midboss = true;
       if(spec.resort) { this.resort=spec.resort; this.resortHue=spec.hue; this.twin=spec.twin?(typeof spec.twin==='string'?spec.twin:kind):null; if(this.twin){this.kind=spec.midboss?'midboss':'boss';this.scale=spec.midboss?1.12:1.08;} }
+      else if (FLIGHT_ENEMIES[kind]) {
+        if (spec.twin) {
+          this.twin = this.flightBoss = spec.twin;
+          this.kind = 'midboss';
+          this.scale = 1.08;
+        } else this.crew = kind;
+      }
       else if(kind.startsWith('metro')){this.metroHue=spec.hue;this.metroSaturation=spec.saturation;}
-      else { this.streetPalette = StreetPalettes.get(kind); this.mook = this.streetPalette && this.streetPalette.mook ? (spec.role || kind) : null; }
+      // Bosses are painted on dedicated sheets. Building four full recoloured TITAN atlases
+      // at their entrance stalled the frame and could exhaust canvas memory. A missing sheet
+      // still falls back to the regular fighter renderer.
+      else if (kind !== 'boss') {
+        this.streetPalette = StreetPalettes.get(kind);
+        this.mook = this.streetPalette?.mook ? (spec.role || kind) : null;
+      }
     }
     this.hudHp = this.hp;
     this.hudHold = 0;
@@ -800,15 +896,93 @@ class StreetActor extends Fighter {
     this.state = state;
     this.f = 0;
     this.attack = null;
+    this.landingTicks = 0;
+    if (state === 'STREET_DASH') this.runGait = 0;
+    if (state === 'CHARGE') this.chargeTravel = 0;
+    if (state === 'TWIN_WINDUP') {
+      this.twinApproach = 0;
+      this.twinMoving = this.twinRetreating = false;
+    }
   }
-  // v3.35.0 A body of its own is painted on the standard sole line with the hips on the pivot: no per-cell correction,
-  // and a walk pace of its own (BeltArt.mookWalkHold).
-  poseNudge(id, suffix, frame, state) { return this.mook ? null : BeltArt.heroNudge(id, suffix, frame, state); }
+  // z / vz are the belt's height and upward speed. The shared fighter renderer reads screen-space vy.
+  // Clear both, and the old jump's horizontal momentum, on every floor contact including interruptions.
+  settle() {
+    this.z = this.vz = this.vy = this.airX = this.airY = this.knockX = 0;
+    this.airAttacked = this.dashJump = this.diveBuffer = this.airStomp = this.throwFlight = false;
+    this.diveKick = this.throwFrame = null;
+    this.jumpHits.clear();
+  }
+  land(recovery = 5) {
+    this.settle();
+    this.pose('IDLE');
+    // Visual recovery only. Movement and follow-up attacks remain possible on the landing tick.
+    if (this.team === 0) this.landingTicks = recovery;
+  }
+  advanceJump(left, right) {
+    this.z = Math.max(0, this.z + this.vz);
+    this.vz -= this.diveKick ? 0.34 : this.airStomp ? 1.15 : 0.70;
+    this.vy = -this.vz;
+    this.x = STREET.clamp(this.x + (this.airX || 0), left, right);
+    this.y = STREET.clamp(this.y + (this.airY || 0), STREET.top, STREET.bottom);
+  }
+  resumeJump() {
+    this.pose('JUMP');
+    this.f = 4; // returning from an aerial strike / stagger, already past take-off
+  }
+  thrownFacing(dir) {
+    // Dedicated recoil pictures face the thrower. Shared somersault cells point along the flight.
+    return this.crew || this.flightBoss || this.prisonRole || this.resort || this.monster || this.alien ? -dir : dir;
+  }
+  displayY() {
+    const t = this.laneTicks / 5;
+    return this.y + this.laneOffset * t * t * (3 - 2 * t);
+  }
+  assistLane(y, pull) {
+    // Collision depth changes immediately for the next combo hit. Slide the picture and its shadow
+    // over five simulation ticks, starting at the current picture even if another hit is already pulling.
+    const from = this.displayY();
+    this.y += (y - this.y) * pull;
+    this.laneOffset = from - this.y;
+    this.laneTicks = 5;
+  }
+  // The shared atlas has its own frame clock. Align contact with the belt's actual active windows,
+  // keeping wind-up, extension and recovery in order without delaying damage or the next action.
+  beltPoseFrame() {
+    const f = this.f, atk = this.attack;
+    if (this.team === 1) {
+      // Mooks and recoloured fighters: 34 (draw back) -> 8 (ready) -> 10 (contact on 6)
+      // -> 35 (follow-through) -> 36 (retract) -> 11 (guard). Don't replay 34 after WINDUP.
+      if (this.state === 'WINDUP') return f < 5 ? 0 : 4;
+      if (this.state === 'ATK_H' && atk) return f < 6 ? 4 : f < 10 ? 6 : f < 16 ? 10 : f < 24 ? 14 : 19;
+      return f;
+    }
+    // EX projectiles, the quake and the panic burst take effect at once. The shared
+    // versus clips have 11 and 6 ticks of startup respectively, which do not apply here.
+    if (this.state === 'SP_1' && atk) return 11 + Math.floor(f * 20 / atk.end);
+    if (this.state === 'BURST') return 6 + Math.floor(f * 20 / 28);
+    if (this.diveKick || this.airStomp) return 5; // already attacking, even on very short descents
+    if (atk?.slide) return f < 3 ? f * 2 : f <= 15 ? 7 + Math.floor((f - 3) * 7 / 12) : f - 1;
+    if (atk?.grabFinish) return f + 6;
+    if (!atk || atk.weaponStyle) return f;
+    if (this.state === 'ATK_J_H') return f <= atk.until ? Math.min(f, 14) : f;
+    if (this.state === 'ATK_L') return f < 2 ? 0 : f < 5 ? 2 : f < 8 ? 4 : f < 12 ? 7 : f - 4;
+    if (this.state === 'ATK_C_L') return f + 2;
+    if (this.state === 'ATK_H') return Math.max(0, f - 2);
+    return f;
+  }
   walkCell(back) { return this.mook ? BeltArt.mookWalkCell(this.mook, this.gait, back) : BeltArt.heroWalkCell(this.data.id, this.gait, back, BeltArt.walkHold + (this.data.id === 'titan' ? 1 : 0)); }
+  runTo(x, y) {
+    // Keep both armed and unarmed steps in phase with actual travel, including overdrive and wall clamps.
+    const stride = Math.hypot(x - this.x, (y - this.y) / .64) / (this.speed * STREET.dash.speed);
+    this.runGait += Math.abs(stride - 1) < 1e-6 ? 1 : stride;
+    this.x = x;
+    this.y = y;
+  }
   walkTo(nextX, nextY, rushing = false) {
     const stride = Math.hypot(nextX-this.x, (nextY-this.y)/.64);
     const moving = stride > .01;
     const retreat = (nextX-this.x)*this.facing < -.01;
+    if (moving) this.landingTicks = 0;
     if (moving) this.gait = this.state !== 'WALK_F' ? 0 : (this.gait || 0) + stride/this.speed;
     this.walkBack = moving && retreat;
     this.x = nextX;
@@ -827,6 +1001,11 @@ class StreetActor extends Fighter {
     // has his own lines ('warden' robots / gatling / defeat), so he never borrows TITAN's voice.
     if (this.robot) { if (event === 'ko') sound.playRobotDown?.(0); return; }
     if (this.warden) return;
+    if (this.flightBoss === 'drake') {
+      if (event.startsWith('hurt') || event === 'grabbed' || event === 'thrown') fighterVoice.play('drake', 'hurt', 1, priority);
+      return;
+    }
+    if (this.flightBoss && event === 'ko') { fighterVoice.play(this.twin, 'defeat', 1, 110); return; }
     if (this.team === 1 && this.kind !== 'boss') {
       if (event !== 'ko') return;
       if (!this.monster && !this.alien) {
@@ -901,10 +1080,13 @@ class StreetActor extends Fighter {
     if (this.robot && (this.podHide > 0 || (this.state === 'DROP' && BeltArt.prisonSheets.has('fx-droppod')))) return;
     // The lying pictures (and only those) get the long shadow and the low bed of flames; the wreck and defeat
     // sequences of v3.45.0 stand for their first cells.
-    const prisonFlat = !!this.prisonRole && this.z === 0 && (this.dead || this.state === 'KNOCKDOWN' || this.state === 'DEAD') && BeltArt.prisonCell(this).lying;
+    const down = this.dead || this.state === 'KNOCKDOWN' || this.state === 'DEAD';
+    const flatBody = this.z === 0 && (this.crew || this.flightBoss
+      ? down || (this.state === 'WAKEUP' && this.f < 2)
+      : !!this.prisonRole && down && BeltArt.prisonCell(this).lying);
     const fadeAt = this.defeatSeq ? Infinity : 30; // [BOSS-353] the fallen warden stays through the slow motion and the victory line
     c.save();
-    c.translate(Math.round(this.x), Math.round(this.y));
+    c.translate(Math.round(this.x), Math.round(this.displayY()));
     if (this.dead && this.f > fadeAt) c.globalAlpha = Math.max(0, 1 - (this.f - fadeAt) / 40);
     if (!(this.state === 'DROP' && this.dropDelay > 0)) {
       const sScale = Math.max(0.25, 1 - this.z / 700);
@@ -912,7 +1094,7 @@ class StreetActor extends Fighter {
       c.beginPath();
       // v3.44.0 [STAGE6-341] A Stage 6 body on the floor casts a shadow as long as itself; the round one of a standing
       // figure left head and feet hanging over bare floor.
-      const flat = prisonFlat;
+      const flat = flatBody;
       c.ellipse(0, flat ? 4 : 0, (this.alien ? 63 : flat ? 70 : 34) * this.scale * sScale, (this.alien ? 13 : flat ? 12 : 9) * this.scale * sScale, 0, 0, Math.PI * 2);
       c.fill();
       if (this.team === 0 && !this.dead) {
@@ -941,9 +1123,8 @@ class StreetActor extends Fighter {
       c.fill();
       c.restore();
     }
-    // v3.45.0 [STAGE6-357] not on top of the painted breathing cells of Stage 6
-    const breathY = this.state === 'IDLE' && !this.dead && !this.alien && !BeltArt.prisonBreathes(this) ? 1 + Math.sin(this.animTick * 0.085) * 0.012 : 1;
-    c.scale(this.scale, this.scale * breathY);
+    // Preserve painted proportions at rest. Scaling the entire silhouette made feet and equipment pulse.
+    c.scale(this.scale, this.scale);
     const state =
       this.state === 'HOLD'
         ? 'THROWING'
@@ -962,11 +1143,13 @@ class StreetActor extends Fighter {
                   : this.team === 0 && this.state === 'ATK_C_L' && !this.weapon
                     ? 'ATK_H'
                     : this.state;
-    const poseFrame = this.state === 'WINDUP' ? 4 : (this.team === 0 && this.state === 'ATK_C_L' && !this.weapon) ? Math.min(13, this.f + 4) : this.f;
+    const poseFrame = this.beltPoseFrame();
     if (this.team === 0 && this.diveKick) this.drawDiveFlame(c);
     const drewWeaponAtk = this.team === 0 && BeltArt.drawWeaponAttack(this, c);
     const drewWeaponHold = !drewWeaponAtk && this.team === 0 && BeltArt.drawWeaponHold(this, c);
-    if (!drewWeaponAtk && !drewWeaponHold && !(this.alien && Skyhook.creature(this,c)) && !BeltArt.drawBurn(this, c) &&
+    if (!drewWeaponAtk && !drewWeaponHold && !(this.alien && Skyhook.creature(this,c)) &&
+        !(this.crew && FlightCrew.draw(this,c)) && !(this.flightBoss && FlightBosses.draw(this,c)) &&
+        !BeltArt.drawBurn(this, c) &&
         !(this.team === 0 && BeltArt.drawRising(this, c)) &&
         !(this.team === 0 && BeltArt.drawDash(this, c)) &&
         !(this.prisonRole && BeltArt.drawPrisonSheet(this, c)) &&
@@ -993,10 +1176,10 @@ class StreetActor extends Fighter {
     // v3.27.0 Blazing blue flames engulfing enemies scorched by Blue Flame Dive Kick
     // v3.44.0 [STAGE6-340] The Stage 6 cast keeps its own picture while burning, so the orange fire is drawn here too,
     // and over a body on the floor the flames spread along it.
-    const prisonFire = this.prisonRole && this.burnTicks > 0 && ['HIT_AIR', 'KNOCKDOWN', 'DEAD'].includes(this.state);
-    if (this.blueBurnTicks > 0 || prisonFire) {
+    const bodyFire = (this.prisonRole || this.crew || this.flightBoss) && this.burnTicks > 0 && ['HIT_AIR', 'KNOCKDOWN', 'DEAD'].includes(this.state);
+    if (this.blueBurnTicks > 0 || bodyFire) {
       const blue = this.blueBurnTicks > 0, ticks = blue ? this.blueBurnTicks : this.burnTicks;
-      const flat = prisonFlat;
+      const flat = flatBody;
       const hot = blue ? ['180,250,255', '30,190,255', '12,72,220', '165,250,255', '30,175,255'] : ['255,240,170', '255,140,30', '200,40,0', '255,220,120', '255,110,20'];
       c.save();
       c.globalCompositeOperation = 'lighter';
@@ -1106,6 +1289,13 @@ class NeonUprising {
     this.resultTick = 0;
     this.combo = 0;
     this.comboTime = 0;
+    this.flightColors = {};
+    this.flightTransition = null;
+    this.flightLanding = false;
+    this.flightLanded = false;
+    this.flightWaveAt = null;
+    this.flight = this.stageIndex === 6 ? new Flight(this) : null;
+    if (this.flight) this.timer = this.areaData().seconds * 60;
     // v3.27.0 Varied larger containers & diverse 12-item loot table across all 5 areas.
     // Area 0 props[0] stays { x: base + 465, y: 470, hp: 48, type: 'crate', loot: 'food', id: 'box0' } for regression contracts.
     const areaLoot = [
@@ -1125,6 +1315,18 @@ class NeonUprising {
     const areaCount = this.stage.areas ? this.stage.areas.length : 5;
     for (let i = 0; !this.bonus && !this.lift && i < areaCount; i++) {
       const area = this.stage.areas[i], base = area.left, span = area.right - area.left;
+      if (this.flight) {
+        // Keep aid and power-ups reachable on either side of the encounter marks. No oil drums on the plane.
+        const positions = i === 11 ? [300, 795, 1240] : [395, 1060, 1790];
+        const luggage = i < 5 ? ['suitcase', 'kiosk', 'cargo'] : i === 9 ? ['cargo', 'suitcase', 'cargo']
+          : ['suitcase', 'trolley', i === 11 ? 'cargo' : 'suitcase'];
+        FLIGHT_LOOT[i].forEach((loot, j) => this.props.push({
+          type: luggage[j] === 'suitcase' ? 'crate' : 'locker', flightType: luggage[j],
+          x: base + positions[j], y: (j + i) % 2 ? 472 : 602,
+          hp: 48, maxHp: 48, loot, id: 'cb707-' + i + '-' + j
+        }));
+        continue;
+      }
       const [t0, l0] = prison ? prison[i][0] : i === 0 ? ['crate', 'food'] : table[(i * 2) % table.length];
       const [t1, l1] = prison ? prison[i][1] : table[(i * 2 + 1) % table.length];
       this.props.push(
@@ -1178,8 +1380,8 @@ class NeonUprising {
     // Nothing of an interrupted jump may survive the event: a leftover dive kick or stomp flag would give the next
     // jump the dive's gravity, lock the controls and fire the landing blast.
     this.cancelRising();
-    p.z=0;p.vz=0;p.vy=0;p.airX=0;p.airY=0;p.diveKick=null;p.airStomp=false;p.dashJump=false;p.diveBuffer=false;
-    p.airAttacked=false;p.jumpHits.clear();this.popups=[];
+    p.settle(); p.landingTicks = 0;
+    this.popups=[];
     const e={kind,f:0,startTick:this.tick,fromArea:this.area,doorWorld:area.left+1180,walkX:p.x,walkY:p.y,swapped:false};
     if(kind==='arrival'){
       e.enter=50;e.brake=170;e.stopAt=e.enter+e.brake;
@@ -1246,7 +1448,7 @@ class NeonUprising {
     const run=canRun&&d>260,v=Math.min(d,p.speed*(run?STREET.dash.speed:1));
     if(Math.abs(dx)>2)p.facing=dx>0?1:-1;
     const nx=p.x+dx/d*v,ny=p.y+dy/d*v*.64;
-    if(run){if(p.state!=='STREET_DASH')p.pose('STREET_DASH');else p.f++;p.x=nx;p.y=ny;}
+    if(run){if(p.state!=='STREET_DASH')p.pose('STREET_DASH');else p.f++;p.runTo(nx,ny);}
     else{if(p.state==='STREET_DASH')p.pose('IDLE');p.walkTo(nx,ny);}
     p.animTick++;return false;
   }
@@ -1300,7 +1502,12 @@ class NeonUprising {
         // The camera is carried the same way and comes back when the train has stopped.
         const s=e.f-e.stopAt,lurch=t<0?0:s<0?16*(1-Math.exp(-t/7)):16*Math.exp(-s/6)*Math.max(0,Math.cos(s*.5));
         this.camera=STREET.clamp(e.cam0-lurch,this.areaData().left,this.areaData().right-W);
-      }else{p.facing=1;p.walkTo(p.x+3,p.y);p.animTick++;}
+      }else{
+        // A dash or late jump may have brought the hero beyond the ordinary walk-in mark.
+        // Match the remaining screen distance instead of walking out of sight before the fade.
+        const pace = STREET.clamp((this.camera + W - 24 - e.walkX) / e.cut, 0, 3);
+        p.facing=1; p.walkTo(p.x+pace,p.y); p.animTick++;
+      }
     }
     if(e.f===e.cut){
       e.swapped=true;this.area=e.fromArea+1;this.wave=0;
@@ -1643,6 +1850,55 @@ class NeonUprising {
   areaData() {
     return this.stage.areas[this.area];
   }
+  // Stage 7 transitions run on a separate clock in Flight. The simulation owns the room swap and
+  // defers the first wave and the boss introduction until the entire transition has finished.
+  swapFlightArea() {
+    const cut = this.flightTransition;
+    if (!cut || cut.swapped) return;
+    cut.swapped = true;
+    this.area = cut.to; this.wave = 0; this.wait = 0; this.flightWaveAt = null;
+    const next = this.areaData(), p = this.player;
+    this.camera = next.left; this.backWall = next.left + 45; this.gate = next.right - 65;
+    this.locked = true; this.timer = next.seconds * 60;
+    this.enemies = []; this.items = []; this.lostWeapons = []; this.heroProjectiles = [];
+    this.props = this.props.filter(q => q.x >= next.left);
+    this.bloodMarks = []; this.hitSparks = []; this.particles = []; this.popups = []; this.shockwaves = [];
+    this.hudTarget = null; this.combo = this.comboTime = this.hitstop = this.shake = 0;
+    this.bossHazards = []; this.bossBeams = []; this.bossCraters = [];
+    this.bossPhase = 1; this.bossPhaseAnim = this.bossPhaseBlend = this.bossPhaseFlash = 0;
+    this.bossCutIn = null; this.bossSuperFreeze = 0; this.storyBanner = null;
+    p.settle(); p.pose('IDLE'); p.facing = 1; p.x = next.left + 118; p.y = 550;
+    p.queue = p.chain = p.comboTTL = p.brakeTicks = 0; p.chainHit = false;
+    p.invuln = 65;
+    if (this.area === 6) sound.playBGM(10);
+  }
+  advanceFlightRoute() {
+    const p = this.player, area = this.areaData();
+    if (this.locked || p.dead || this.result) return;
+    if (this.flightWaveAt !== null) {
+      if (p.x >= this.flightWaveAt) {
+        this.flightWaveAt = null;
+        this.spawnWave();
+      }
+      return;
+    }
+    if (p.x < area.right - 205 || this.area + 1 >= this.stage.areas.length) return;
+    if (this.rising || !(STREET.ready(p) || p.state === 'STREET_DASH')) return;
+    this.resetDashTap(); input.keys = {}; input.clear();
+    p.pose('IDLE'); p.facing = 1; p.brakeTicks = 0;
+    this.locked = true; this.popups = []; this.storyBanner = null;
+    this.flightTransition = { from: this.area, to: this.area + 1, f: 0, swapped: false };
+  }
+  updateFlightTransition() {
+    this.tick++;
+    this.ageParticles(); this.ageImpactEffects();
+    if (!this.flight.transition(this, this.flightTransition)) return;
+    this.swapFlightArea(); // also safe if the cinematic already swapped at its cut
+    this.flightTransition = null;
+    this.resetDashTap(); input.keys = {}; input.clear();
+    this.spawnWave();
+    this.triggerStoryRadio(this.area);
+  }
   alive() {
     return this.enemies.filter((e) => !e.dead && e.hp > 0);
   }
@@ -1655,14 +1911,21 @@ class NeonUprising {
     const area = this.areaData(),
       types = area.waves[this.wave];
     this.locked = true;
+    if (this.flight) {
+      const next = area.encounters[this.wave + 1];
+      this.gate = next && this.wave + 1 < area.waves.length ? area.left + next + 285 : area.right - 65;
+      this.timer = Math.max(this.timer, (types.includes('flightLuka') ? 240 : 120) * 60);
+    }
     types.forEach((kind, i) => {
       if(this.stageIndex===3&&kind.startsWith('metro')){const n=Number(kind.slice(5));kind='metro'+(Math.floor(n/16)*16+(n%16+this.metroPaletteOffset)%16);}
       const fromLeft = this.wave > 0 && i % 2 === 0;
-      const rightEdge = this.wave > 0 ? Math.min(area.right - 95, this.camera + W - 70 - i * 48) : Math.min(area.right - 95, Math.max(this.player.x + 370, this.camera + 1050) - i * 85);
+      const edge = this.flight ? this.gate - 50 : area.right - 95;
+      const rightEdge = this.wave > 0 ? Math.min(edge, this.camera + W - 70 - i * 48) : Math.min(edge, Math.max(this.player.x + 370, this.camera + 1050) - i * 85);
       const x = fromLeft
         ? Math.max(this.backWall + 35, this.camera + 60 + i * 40)
         : Math.max(this.backWall + 140, rightEdge);
       const e = this.spawnEnemy(kind, x, 470 + ((i * 67) % 150));
+      if (this.flight) e.facing = this.player.x >= x ? 1 : -1;
       e.cooldown = 80 + i * 14;
       // v3.31.0 From the second wave on, enemies start outside the picture and walk to the place where they used
       // to pop up. Bosses keep their entrance.
@@ -1672,7 +1935,12 @@ class NeonUprising {
         e.facing = e.entering.dir;
       }
     });
-    if (types.includes('bg_luka')) {
+    if (types.includes('flightLuka')) {
+      this.bossPhase = 1; this.bossPhaseBlend = 0;
+      this.twinRound = this.twinNext = this.twinCallUntil = 0;
+      this.startTwinIntro(); sound.playBGM(11); sound.playCue('boss');
+      this.triggerBossCutIn(6, 'MID-BOSS / CB-707  •  FIRST CLASS', 'LUKA & MISHA', 'ブラックゲートの双子、客室乗務員に変装して再登場', '#ff8eaf', 110);
+    } else if (types.includes('bg_luka')) {
       this.bossPhase = 1; this.bossPhaseBlend = 0;
       this.startTwinIntro(); sound.playBGM(6); sound.playCue('boss'); sound.playPrisonSiren();
       this.triggerBossCutIn(6, 'WARNING / STAGE 06 MID-BOSS', 'BLACKGATE LUKA & MISHA', '悪の組織・新生双子執行官（極強）', '#ff3898', 110);
@@ -1683,8 +1951,8 @@ class NeonUprising {
       this.bossPhase = 1; this.bossPhaseBlend = 0;
       this.bossIntro = this.voiceFrames(this.stage.boss, 'intro', 4);
       fighterVoice.stopAll();
-      fighterVoice.play(this.stage.boss, 'intro', 1, 150);
-      sound.playBGM(6);
+      this.bossVoice(this.stage.boss, 'intro');
+      sound.playBGM(this.flight ? 11 : 6);
       sound.playCue('boss');
       if (this.stageIndex === 5) sound.playPrisonSiren();
       const introMeta = [
@@ -1693,14 +1961,25 @@ class NeonUprising {
         ['WARNING / STAGE 03 BOSS', 'LUKA & MISHA', '海辺を支配する双子', '#ff78b8'],
         ['WARNING / STAGE 04 BOSS', 'IRON SHOGUN', '満員の地下闘技場・鉄将軍', '#ffd254'],
         ['WARNING / STAGE 05 BOSS', 'VESPER MATRIARCH', '軌道エレベーターの巨獣女王', '#bdfa5f'],
-        ['WARNING / STAGE 06 FINAL BOSS', 'WARDEN MALAKOV', '絶海監獄の極悪所長・ガトリング＆ロボ軍団', '#ff3648']
+        ['WARNING / STAGE 06 BOSS', 'WARDEN MALAKOV', '絶海監獄の極悪所長・ガトリング＆ロボ軍団', '#ff3648'],
+        ['FINAL BOSS / CB-707  •  FLIGHT DECK', 'CAPTAIN DRAKE', '逃走便を率いる機長　ドレイク', '#ffbf5d']
       ][this.stageIndex] || ['WARNING / BOSS', this.stage.bossName, '', '#ff7b52'];
       this.triggerBossCutIn(this.stageIndex, introMeta[0], introMeta[1], introMeta[2], introMeta[3], 110);
     }
   }
   spawnEnemy(kind, x, y) {
-    const spec = STREET.enemies[kind] || RESORT_ENEMIES[kind] || METRO_ENEMIES[kind] || PRISON_ENEMIES[kind];
+    const spec = streetEnemySpec(kind);
     const e = new StreetActor(CHARACTERS[spec.char], x, y, 1, this.nextId++, kind);
+    if (e.crew) {
+      const variant = this.flightColors[kind] || 0;
+      e.crewHue = [0,70,150,250][variant];
+      e.label = spec.names[variant];
+      this.flightColors[kind] = (variant + 1) % 4;
+    }
+    if (kind === 'boss' && this.flight) {
+      e.flightBoss = 'drake'; e.label = this.stage.bossName; e.scale = 1.22;
+      e.hp = e.maxHp = e.hudHp = 3850; e.damage = 70; e.speed = 3.05; e.value = 25000;
+    }
     if (kind === 'boss' && this.stageIndex === 1) {
       e.monster=true; e.label=this.stage.bossName; e.scale=1.85;
       e.hp=e.maxHp=e.hudHp=2300; e.damage=70; e.speed=1.7; e.value=10000;
@@ -1832,7 +2111,9 @@ class NeonUprising {
   cancelRising() {
     if (!this.rising) return;
     for (const target of this.rising.targets) if (target.state === 'GRABBED') {
-      target.pose('HIT_AIR'); target.throwFrame = null; target.vz = 0; target.knockX = 0;
+      target.throwFrame = null;
+      if (target.z <= 0) { target.settle(); target.pose('IDLE'); }
+      else { target.pose('HIT_AIR'); target.vz = target.vy = target.knockX = 0; }
     }
     this.rising = null;
   }
@@ -1969,7 +2250,10 @@ class NeonUprising {
   }
   update() {
     this.lift?.motor(!this.owner.isPaused()&&!this.result&&!this.finale&&this.lift.height>0);
-    if (this.owner.isPaused()) {MetroCrowd.stop();MetroAmbience.stop();return;}
+    if (this.owner.isPaused()) {
+      if (this.flight?.bus) this.flight.silence();
+      MetroCrowd.stop(); MetroAmbience.stop(); return;
+    }
     if(this.bonus){this.bonus.update(this);return;}
     MetroCrowd.update(this);
     MetroAmbience.update(this);
@@ -1985,6 +2269,15 @@ class NeonUprising {
       }
       return;
     }
+    if (this.flightLanding) {
+      this.tick++;
+      if (this.flight.land(this)) {
+        this.flightLanding = false; this.flightLanded = true;
+        this.finish(true);
+      }
+      return;
+    }
+    if (this.flightTransition) { this.updateFlightTransition(); return; }
     if (this.finale) { this.updateFinale(); return; }
     if(this.metroEvent){this.updateMetroEvent();return;}
     this.tick++;
@@ -1995,6 +2288,8 @@ class NeonUprising {
       return;
     }
     if (this.bossIntro > 0) {
+      // Keep painted idle cycles alive under the dialogue without advancing attacks, AI or cooldowns.
+      for (const actor of [this.player, ...this.enemies]) if (!actor.dead && actor.state === 'IDLE') actor.animTick++;
       if (this.bossCutIn) { this.bossCutIn.age++; if (this.bossCutIn.age >= this.bossCutIn.maxAge) this.bossCutIn = null; }
       // v3.31.0 Enter / Space ends the entrance (and its voice) once it has been on screen for a second.
       if (++this.bossIntroAge > STREET.bossIntroSkip && STREET.press('Enter', 'Space')) {
@@ -2003,7 +2298,7 @@ class NeonUprising {
       }
       this.bossIntro--;
       if (this.bossIntro <= 0) { this.bossIntroAge = 0; this.bossCutIn = null; }
-      if((this.stageIndex===2 || (this.stageIndex===5 && this.twins.length)) && this.bossIntro===this.twinMishaAt) { this.twinIntroSpeaker='misha'; fighterVoice.play('misha','intro',1,150); }
+      if(this.twins.length && this.bossIntro===this.twinMishaAt) { this.twinIntroSpeaker='misha'; fighterVoice.play(this.flight?'ca_misha':'misha','intro',1,150); }
       return;
     }
     if (this.bossPhaseAnim > 0) {
@@ -2037,6 +2332,7 @@ class NeonUprising {
     }
     if (this.shake > 0) this.shake *= 0.82;
     if (this.lift) { this.lift.height += .8; if (this.lift.bossBanner > 0) this.lift.bossBanner--; }
+    if (this.flight) this.flight.update(this);
     this.ageImpactEffects();
     for (const lw of this.lostWeapons) {
       lw.x += lw.vx;
@@ -2085,7 +2381,7 @@ class NeonUprising {
     if (!this.player.dead) this.playerInput();
     if (this.finale) return;
     for (const e of this.enemies) if (!e.dead) this.enemyAI(e);
-    if(this.stageIndex===2 || (this.stageIndex===5 && this.twins.length)) { this.updateTwinProjectiles(); this.coordinateTwins(); }
+    if (this.twins.length) { this.updateTwinProjectiles(); this.coordinateTwins(); }
     if(this.stageIndex===5) this.updatePrisonCombat();
     if(this.lift)this.lift.projectiles(this);
     this.updateBossClimax();
@@ -2095,18 +2391,28 @@ class NeonUprising {
       if (++this.wait >= 75) {
         this.wait = 0;
         this.wave++;
-        if (this.wave < this.areaData().waves.length) this.spawnWave();
+        if (this.wave < this.areaData().waves.length) {
+          if (this.flight) {
+            this.locked = false;
+            this.flightWaveAt = this.areaData().left + this.areaData().encounters[this.wave];
+            this.gate = this.areaData().right - 65;
+            if (this.player.x < this.flightWaveAt) sound.playCue('go');
+          } else this.spawnWave();
+        }
         else if (this.area === this.stage.areas.length - 1 || this.lift) this.finish(true);
         else {
           // Stage 6 Area 3 Mid-Boss Twins defeated: drop a full-heal steak, clear twin state & resume prison BGM!
-          if (this.stageIndex === 5 && this.area === 3 && this.twins.length) {
+          if (this.twins.length && ((this.stageIndex === 5 && this.area === 3) || (this.flight && this.area === 8))) {
             this.twins = []; this.twinVolley = []; this.bossPhase = 1; this.bossPhaseBlend = 0;
+            if (this.flight) {
+              this.bossHazards = []; this.bossBeams = []; this.twinCallUntil = 0;
+            }
             this.items.push({ type: 'steak', x: STREET.clamp(this.player.x + 110, this.backWall + 60, this.gate - 60), y: 540, age: 0 });
-            sound.playBGM(this.stage.music);
+            sound.playBGM(this.flight ? 10 : this.stage.music);
             this.announce('MID-BOSS DEFEATED!  STEAK DROP!', '#ff98c8');
           }
           this.locked = false;
-          this.gate = this.areaData().right + 300;
+          this.gate = this.areaData().right + (this.flight ? -55 : 300);
           if (!(this.stageIndex === 3 && this.area === 0)) {
             this.announce('GO →', '#74e9d0');
             sound.playCue('go');
@@ -2115,10 +2421,18 @@ class NeonUprising {
         }
       }
     }
-    // A room change never starts over a fallen hero: it waits until the hero is back on their feet.
-    if(this.stageIndex===2&&!this.locked&&!this.player.dead&&this.area<4&&this.player.x>=this.areaData().right-230){this.beginMetroEvent('resort');return;}
-    if(this.stageIndex===3&&!this.locked&&!this.player.dead&&this.area<4){
-      if(this.area===0||(this.area===2&&this.player.x>=this.areaData().right-480)||this.player.x>=this.areaData().right-230){this.beginMetroEvent(this.area===0?'arrival':this.area===2?'stop':'passage');return;}
+    if (this.flight) this.advanceFlightRoute();
+    // Let a jump or knockdown finish before the automated walk takes over. Otherwise crossing the
+    // threshold in mid-air immediately dropped the hero to the floor, sometimes by a full body height.
+    if ((this.stageIndex === 2 || this.stageIndex === 3) && !this.locked && !this.player.dead && this.area < 4) {
+      const kind = this.stageIndex === 2 ? 'resort' : this.area === 0 ? 'arrival' : this.area === 2 ? 'stop' : 'passage';
+      if (kind === 'arrival' || this.player.x >= this.areaData().right - (kind === 'stop' ? 480 : 230)) {
+        if (!this.rising && (STREET.ready(this.player) || this.player.state === 'STREET_DASH')) {
+          this.beginMetroEvent(kind);
+          return;
+        }
+        if (kind !== 'arrival' && this.player.airX > 0) this.player.airX *= .8;
+      }
     }
     if ((this.stageIndex < 2 || this.stageIndex === 5) && !this.locked && this.player.x >= this.areaData().right + 110) {
       this.area++;
@@ -2142,7 +2456,7 @@ class NeonUprising {
       }
     }
     // Resort and metro use world-anchored rooms; camera and floor always move together.
-    if(this.stageIndex===2||this.stageIndex===3){
+    if(this.flight || this.stageIndex===2||this.stageIndex===3){
       const target=STREET.clamp(this.player.x-450,this.areaData().left,this.areaData().right-W);
       const delta=Math.max(0,target-this.camera);this.camera+=Math.min(delta,Math.max(.2,delta*.16));
     }else{
@@ -2162,6 +2476,8 @@ class NeonUprising {
     else a.hudHp = Math.max(a.hp, a.hudHp - a.maxHp / 65);
     a.f++;
     a.animTick++;
+    if (a.landingTicks > 0) a.landingTicks--;
+    if (a.laneTicks > 0) a.laneTicks--;
     if(a.state==='DROP'){if(this.lift)this.lift.descend(this,a);return;}
     a.vy = a.z > 0 ? -a.vz : 0;
     if (a.invuln > 0) a.invuln--;
@@ -2199,18 +2515,26 @@ class NeonUprising {
     if (a.entering) {
       // Walking in: no wall, no AI. Any hit or grab ends it and the normal rules (and walls) apply again.
       const en = a.entering;
+      // The camera can pass the original mark while the actor is still off-screen. Keep walking to the
+      // moving boundary instead of teleporting to it as soon as the old mark has been reached.
+      en.x = Math.max(en.x, this.backWall + 8);
       if (!['IDLE', 'WALK_F'].includes(a.state) || (en.x - a.x) * en.dir <= 0) a.entering = null;
       else { a.facing = en.dir; a.walkTo(a.x + en.dir * Math.min(a.speed * 1.35, Math.abs(en.x - a.x)), a.y, true); return; }
     }
-    if (a === this.player && this.rising) { this.updateRising(); return; }
+    if (a === this.player && this.rising) {
+      if (this.finale) this.moveRising();
+      else this.updateRising();
+      return;
+    }
     if (['GRABBED', 'THROWING', 'HOLD'].includes(a.state)) return;
     if (a.state === 'HIT_AIR') {
-      a.z += a.vz;
+      a.z = Math.max(0, a.z + a.vz);
       a.vz -= 0.85;
+      a.vy = -a.vz;
       a.x += a.knockX;
       a.knockX *= a.throwFlight ? 0.99 : 0.98;
       a.x = STREET.clamp(a.x, this.backWall + 8, this.gate - 8);
-      if (a.throwFlight)
+      if (a.throwFlight && !this.finale)
         for (const other of this.enemies)
           if (
             other !== a &&
@@ -2221,16 +2545,15 @@ class NeonUprising {
             Math.abs(other.z - a.z) < 95 &&
             !a.jumpHits.has(other.uid)
           ) {
-            if (this.hurt(other, 64, a.facing, true, 'body')) {
+            if (this.hurt(other, 64, Math.sign(a.knockX) || a.facing, true, 'body')) {
               a.jumpHits.add(other.uid);
               sound.playHit('heavy');
               this.shake = Math.max(this.shake, 5);
             }
           }
       if (a.z <= 0) {
-        a.z = 0;
+        a.settle();
         a.pose('KNOCKDOWN');
-        a.throwFlight = false;
         a.throwLanding = true;
         this.effects(a.x, a.y, a.blueBurnTicks > 0 ? '#3ce4ff' : '#ad9d87', 16);
         sound.playGrapple('impact');
@@ -2243,7 +2566,7 @@ class NeonUprising {
     if (a.state === 'KNOCKDOWN') {
       if (a.f >= 34) {
         a.pose('WAKEUP');
-        a.invuln = Math.max(a.invuln, a.team === 1 ? 18 : 52);
+        a.invuln = Math.max(a.invuln, a.flightBoss === 'drake' ? 30 : a.team === 1 ? 18 : 52);
       }
       return;
     }
@@ -2252,7 +2575,7 @@ class NeonUprising {
         a.pose('IDLE');
         a.throwLanding = false;
         // v3.30.0 A boss is ready 12 frames after getting up (was 32): it can answer a player who stands on top of it.
-        a.cooldown = a.kind === 'boss' ? 12 : 32;
+        a.cooldown = a.flightBoss === 'drake' ? 0 : a.kind === 'boss' ? 12 : 32;
       }
       return;
     }
@@ -2262,8 +2585,13 @@ class NeonUprising {
       if (a.z > 0 || a.vz > 0) {
         a.z = Math.max(0,a.z+a.vz);
         a.vz = a.z > 0 ? a.vz-.72 : 0;
+        a.vy = -a.vz;
+        if (!a.z) a.settle();
       }
-      if (a.f >= 20) a.pose(a.z > 0 ? 'JUMP' : 'IDLE');
+      if (a.f >= 20) {
+        if (a.z > 0) a.resumeJump();
+        else a.pose('IDLE');
+      }
       return;
     }
     if (a.state === 'THROW_RECOVER') {
@@ -2271,12 +2599,9 @@ class NeonUprising {
       return;
     }
     if (a.z > 0 || a.vz > 0) {
-      a.z += a.vz;
-      a.vz -= a.diveKick ? 0.34 : a.airStomp ? 1.15 : 0.70;
-      a.x += a.airX || 0;
-      a.y += a.airY || 0;
+      a.advanceJump(this.backWall + 8, this.gate - 8);
       // v3.28.0 Blue Flame Dive Kick: blazing azure multi-hit descent with generous hitbox!
-      if (a.team === 0 && a.diveKick) {
+      if (a.team === 0 && a.diveKick && !this.finale) {
         const dk = a.diveKick;
         const dmgMult = a.overdriveTicks > 0 ? 1.35 : 1;
         // Blazing blue flame trail (v3.31.0: every other frame; half the sparks)
@@ -2310,7 +2635,7 @@ class NeonUprising {
               e.burnDirection = a.facing;
               // An armored boss in the middle of its own attack takes the damage but is not moved.
               if (finalHit) { if (e.state === 'HIT_AIR') { e.vz = 11.5; e.knockX = a.facing * 9; } }
-              else if (e.state === 'HIT_STAND') { e.y += (a.y - e.y) * 0.45; }
+              else if (e.state === 'HIT_STAND') e.assistLane(a.y, .45);
               this.combo++;
               this.comboTime = 110;
               this.effects(e.x, e.y - e.z - 75, '#46ecff', finalHit ? 22 : 12);
@@ -2333,18 +2658,10 @@ class NeonUprising {
         const wasDive = !!a.diveKick;
         const diveInfo = a.diveKick;
         const wasStomp = !!a.airStomp;
-        a.z = 0;
-        a.vz = 0;
-        a.airAttacked = false;
-        a.dashJump = false;
-        a.diveBuffer = false;
-        a.diveKick = null;
-        a.airStomp = false;
-        a.pose('IDLE');
+        a.land();
         a.invuln = Math.max(a.invuln, 6);
         if (wasDive) a.diveCooldown = STREET.dive.cooldown;
-        a.jumpHits.clear();
-        if (wasDive && a.team === 0) {
+        if (wasDive && a.team === 0 && !this.finale) {
           // Azure Flame Impact Nova on landing: guarantees knockdown & blue flames on caught or nearby enemies!
           const dmgMult = a.overdriveTicks > 0 ? 1.35 : 1;
           this.effects(a.x + a.facing * 18, a.y - 16, '#38e8ff', 28);
@@ -2367,7 +2684,7 @@ class NeonUprising {
               }
             }
           }
-        } else if (wasStomp && a.team === 0) {
+        } else if (wasStomp && a.team === 0 && !this.finale) {
           // Air Meteor Stomp landing shockwave
           const dmgMult = a.overdriveTicks > 0 ? 1.35 : 1;
           this.effects(a.x, a.y - 8, '#ffd478', 22);
@@ -2393,9 +2710,10 @@ class NeonUprising {
         a.x = STREET.clamp(a.x, this.backWall + 8, this.gate - 8);
       }
       // The strike is live from `active` through `until`; atk.hit / atk.props keep every target to one hit per swing.
-      if (a.f >= atk.active && a.f <= (atk.until ?? atk.active)) this.swing(a, atk);
+      if (!this.finale && a.f >= atk.active && a.f <= (atk.until ?? atk.active)) this.swing(a, atk);
       if (a.f >= atk.end) {
-        a.pose(a.z > 0 ? 'JUMP' : 'IDLE');
+        if (a.z > 0) a.resumeJump();
+        else a.pose('IDLE');
         if (a.team === 0 && a.queue > 0 && a.z === 0) {
           a.queue = 0;
           this.attack(a);
@@ -2463,6 +2781,9 @@ class NeonUprising {
         g.t = 0;
         g.knees++;
         g.rest = 20;
+        p.clinchRow = 2;
+        p.throwFrame = 52;
+        g.victim.throwFrame = 61;
         this.hurtHeld(24 * p.power * (p.grappleBonus || 1));
         p.speak('light' + (g.knees % 2), 45);
         sound.playHit('heavy');
@@ -2503,6 +2824,7 @@ class NeonUprising {
         p.diveBuffer = chord;
         p.airAttacked = false;
         p.vz = 16.8;
+        p.vy = -p.vz;
         p.airX = p.facing * p.speed * 1.42;
         p.airY = dy * p.speed * 0.52;
         p.speak('jump', 20);
@@ -2524,8 +2846,7 @@ class NeonUprising {
         const spdMult = p.overdriveTicks > 0 ? 1.18 : 1;
         const next = STREET.clamp(p.x + p.facing * p.speed * STREET.dash.speed * spdMult, this.backWall + 8, this.gate - 8);
         if (next === p.x) p.pose('IDLE');
-        p.x = next;
-        p.y = STREET.clamp(p.y + dy * p.speed * 0.4 * spdMult, STREET.top, STREET.bottom);
+        p.runTo(next, STREET.clamp(p.y + dy * p.speed * 0.4 * spdMult, STREET.top, STREET.bottom));
         this.autoCollect();
         return;
       }
@@ -2548,6 +2869,7 @@ class NeonUprising {
       p.diveBuffer = false;
       p.airAttacked = false;
       p.vz = 15.6;
+      p.vy = -p.vz;
       p.airX = dx * p.speed * 0.98;
       p.airY = dy * p.speed * 0.56;
       p.speak('jump', 15);
@@ -2591,6 +2913,7 @@ class NeonUprising {
     p.pose('ATK_J_H');
     p.diveKick = { hits: new Map(), props: new Set(), totalHits: 0 };
     p.vz = -6.8;
+    p.vy = -p.vz;
     p.airX = p.facing * 11.4;
     p.airY = 0;
     p.invuln = Math.max(p.invuln, STREET.dive.invuln);
@@ -2606,6 +2929,7 @@ class NeonUprising {
     p.airStomp = true;
     p.pose('ATK_J_H');
     p.vz = -14.2;
+    p.vy = -p.vz;
     p.airX = p.facing * 1.4;
     p.airY = 0;
     p.invuln = Math.max(p.invuln, 14);
@@ -2834,51 +3158,57 @@ class NeonUprising {
     e.pose('IDLE'); e.invuln = 0;
     if (e.kind === 'boss') e.bossGrabImmune = STREET.bossGrabImmune;
     p.pose('ATK_H');
-    p.attack = { active: 99, end: 24, hit: new Set(), props: new Set() };
+    p.attack = { grabFinish: true, active: 99, end: 24, hit: new Set(), props: new Set() };
     this.hurt(e, 72 * p.power * (p.grappleBonus || 1), p.facing, true, 'grappleFinish');
     p.speak('heavy1', 65); sound.playHit('heavy');
     this.combo++; this.comboTime = 90;
   }
   startRising() {
     const p = this.player, held = this.grapple?.victim;
-    if (held) {
-      this.grapple = null;
-      held.throwFrame = null; held.pose('IDLE'); held.invuln = 0;
-    }
+    // A grabbed target stays in the hands through the six startup ticks. Releasing it here let the AI
+    // walk or start another attack while the victim was already committed to the rising combo.
+    if (held) this.grapple = null;
     p.throwFrame = null; p.pose('SP_2');
     p.chain = 0; p.queue = 0; p.comboTTL = 0;
-    this.rising = { targets: [], held };
+    this.rising = { targets: held ? [held] : [], held };
     p.invuln = Math.max(p.invuln, 22);
     p.risingCooldown = 48;
     p.speak('sp2', 80); sound.playSwing(true);
     this.resetDashTap();
   }
+  moveRising() {
+    // Ballistic arc, fixed takeoff (6), apex (24, 110 px) and contact (42). vz is the next
+    // tick's displacement, so a mid-air hit or the slow-motion finale can inherit this motion.
+    const p = this.player, t = p.f - 6, height = n => n > 0 && n < 36 ? n * (36 - n) * (110 / 324) : 0;
+    p.z = height(t);
+    p.vz = height(t + 1) - p.z;
+    p.vy = -p.vz;
+    if (p.f >= 44) { this.rising = null; p.land(3); } // 42–43 already showed the first two contact ticks
+  }
   updateRising() {
     const p = this.player, r = this.rising;
-    p.z = p.f < 6 ? 0 : Math.max(0, Math.sin((p.f - 6) / 36 * Math.PI) * 110);
-    p.vy = p.f < 24 ? -6 : 6;
-    if (p.f > 6 && p.f < 18) {
+    this.moveRising();
+    if (p.f > 6 && p.f <= 18) {
       for (const e of r.targets) if (!e.dead && e.state === 'GRABBED') e.z = p.z + 15;
     }
     if ([6, 12, 18].includes(p.f)) {
       if(this.bonus)this.bonus.strike(this,p,{damage:Math.round((p.f===18?52:24)*p.power),reach:p.reach+24,depth:60});
       if (p.f === 6) r.targets = this.alive().filter(e => e === r.held ||
-        (!e.invuln && !['GRABBED','HIT_AIR','KNOCKDOWN','WAKEUP','THROWING'].includes(e.state) &&
+        (!e.invuln && !['GRABBED','HIT_AIR','KNOCKDOWN','WAKEUP','THROWING','DROP'].includes(e.state) &&
         (e.x-p.x)*p.facing > -18 && (e.x-p.x)*p.facing < p.reach+24 && Math.abs(e.y-p.y)<STREET.hit.playerDepth && e.z<80));
       for (const e of r.targets) {
         if (e.dead) continue;
         const final = p.f === 18;
         e.pose('IDLE'); e.invuln = 0; e.throwFrame = null;
         this.hurt(e, (final ? 52 : 24) * p.power, p.facing, final, 'rising');
-        if (!final) { e.pose('GRABBED'); e.throwFrame = 62; e.z = p.z + 15; e.knockX = 0; }
-        else { e.vz = 13; e.knockX = p.facing * 8; if (e.kind === 'boss' && e.hp <= 0) this.beginFinale(e); }
+        if (!final) { e.pose('GRABBED'); e.throwFrame = 62; e.z = p.z + 15; e.vz = e.vy = e.knockX = 0; }
+        else { e.vz = 13; e.vy = -e.vz; e.knockX = p.facing * 8; if (e.kind === 'boss' && e.hp <= 0) this.beginFinale(e); }
         this.combo++; this.comboTime = 90;
       }
       if (r.targets.some(e => !e.dead)) sound.playRising(p.f / 6 - 1);
       this.effects(p.x+p.facing*35, p.y-p.z-75, p.data.color, 16);
       if (r.targets.length) { this.hitstop = 4; this.shake = 6; }
     }
-    if (p.f >= 44) { p.z = p.vz = p.vy = 0; this.rising = null; p.pose('IDLE'); }
   }
   attack(a, air = false) {
     // Final Fight style chain: punch -> body blow -> uppercut. A stage is reachable only while the previous one connected
@@ -2962,7 +3292,7 @@ class NeonUprising {
             this.comboTime = 95;
             // Lane assist: a staggered enemy slides toward the player's lane, so a chain started at the edge of the
             // depth tolerance does not whiff its next hit. Launched enemies keep their own lane.
-            if (b.state === 'HIT_STAND') b.y += (a.y - b.y) * STREET.hit.laneAssist;
+            if (b.state === 'HIT_STAND') b.assistLane(a.y, STREET.hit.laneAssist);
           }
         }
       }
@@ -3020,6 +3350,8 @@ class NeonUprising {
       a.airStomp = false;
       a.dashJump = false;
       a.diveBuffer = false;
+      // Hit stun replaces the jump's trajectory. Do not restart its old drift when stun expires in mid-air.
+      a.airX = a.airY = 0;
       // A hit ends the rising move. Left running, it kept moving the hero by its own script, so a hero knocked out
       // in mid-move never landed: 0 HP, not dead, no control.
       this.cancelRising();
@@ -3029,7 +3361,7 @@ class NeonUprising {
         this.lostWeapons.push({
           x: a.x,
           y: a.y,
-          z: 78,
+          z: a.z + 78,
           vx: -dir * 7.8,
           vy: -1.1,
           vz: 9.2,
@@ -3057,7 +3389,9 @@ class NeonUprising {
       (['CHARGE', 'SLAM', 'BREATH', 'TWIN_ATTACK'].includes(a.state) || (a.state === 'ALIEN_STRIKE' && a.plan === 'ram')) &&
       ['strike', 'upper', 'blueDive'].includes(source)
       // v3.41.1 [BOSS-320] The warden keeps firing through light hits; knockdown blows and throws still stop him.
-      || (!!a.warden && !knock && ['GATLING_FIRE', 'GATLING_SWEEP'].includes(a.state));
+      || (!!a.warden && !knock && ['GATLING_FIRE', 'GATLING_SWEEP'].includes(a.state))
+      // Drake can start his counter through a jab. Damage, launches and grabs still work.
+      || (a.flightBoss === 'drake' && a.state === 'WINDUP' && !knock && ['strike', 'blade', 'break'].includes(source));
     // Facing turns toward the attacker only when the hit actually staggers. An armored boss keeps its committed lane.
     if (a.hp <= 0 && a.robot && a.z <= 0 && source !== 'rising' && source !== 'body' && a.state !== 'GRABBED' && BeltArt.prisonSheets.has('wreck-robot')) {
       // v3.45.0 [STAGE6-352] A robot destroyed on its feet breaks down where it stands (wreck-robot.png) instead of
@@ -3072,7 +3406,8 @@ class NeonUprising {
       a.vz = source === 'upper' ? 11 : source === 'blueDive' ? 10.5 : 8;
       a.knockX = dir * (source === 'upper' ? 5 : source === 'blueDive' ? 8.5 : 7);
       a.throwFlight = source === 'body';
-      if (a.throwFlight) { a.facing = dir; a.vz = 6; a.knockX = dir * 13; a.jumpHits.clear(); }
+      if (a.throwFlight) { a.facing = a.thrownFacing(dir); a.vz = 6; a.knockX = dir * 13; a.jumpHits.clear(); }
+      a.vy = -a.vz;
       a.throwLanding = true;
     } else if (!armor) {
       a.facing = -dir;
@@ -3089,15 +3424,22 @@ class NeonUprising {
     if (this.grapple) return;
     this.trackHudTarget(e);
     p.pose('HOLD');
+    p.clinchRow = 0;
     p.throwFrame = 50;
+    e.settle();
     e.pose('GRABBED');
     e.throwFrame = 60;
+    e.grabBy = p.data.id;
+    e.facing = -p.facing;
     if(e.monster) e.monsterHit='grab';
+    const gap = Math.round(43 + Math.max(0, e.scale - 1) * 85 + (e.alien ? 24 : 0));
     this.grapple = {
       attacker: p,
       victim: e,
       t: 0,
       mode: 'hold',
+      gap, pullAge: 0, fromX: e.x, fromY: e.y,
+      pullTime: Math.max(4, Math.ceil(Math.hypot(p.x + p.facing * gap - e.x, p.y + 1 - e.y) / 12)),
       knees: 0,
       rest: 0,
       dir: p.facing,
@@ -3128,8 +3470,23 @@ class NeonUprising {
     g.t = 0;
     g.dir = dir;
     g.originX = g.attacker.x;
-    g.attacker.facing = dir;
+    g.fromX = g.victim.x;
+    g.fromY = g.victim.y;
+    g.pullAge = 0;
+    g.pullTime = Math.min(16, Math.max(6, Math.ceil(Math.hypot(g.originX + dir * 64 - g.fromX, g.attacker.y + 1 - g.fromY) / 13)));
     g.attacker.pose('THROWING');
+  }
+  pullVictim(g, offset) {
+    // Ease both the lane and side into the hand anchor. A reverse throw crosses the attacker's centre
+    // once, during the lift. Resetting the knee timer must never restart the catch from the old lane.
+    const p = g.attacker, e = g.victim, u = Math.min(1, ++g.pullAge / g.pullTime);
+    const t = u * u * (3 - 2 * u);
+    const aimX = STREET.clamp(p.x + g.dir * offset, this.backWall + 8, this.gate - 8);
+    const aimY = STREET.clamp(p.y + 1, STREET.top, STREET.bottom);
+    e.x = g.fromX + (aimX - g.fromX) * t;
+    e.y = g.fromY + (aimY - g.fromY) * t;
+    if (g.mode === 'throw' && (e.x - p.x) * g.dir >= 0) p.facing = g.dir;
+    e.facing = -p.facing;
   }
   updateGrab() {
     const g = this.grapple,
@@ -3138,11 +3495,10 @@ class NeonUprising {
     g.t++;
     g.rest--;
     if (g.mode === 'hold') {
-      const holdGap = Math.round(43 + Math.max(0, e.scale - 1) * 85 + (e.alien ? 24 : 0));
-      e.x = STREET.clamp(p.x + p.facing * holdGap, this.backWall + 8, this.gate - 8);
-      e.y = STREET.clamp(p.y + 1, STREET.top, STREET.bottom);
-      e.facing = -p.facing;
-      e.grabBy = p.data.id; // v3.47.0 [STAGE6-379] the picture of a held Stage 6 enemy is set to this hero's hands
+      this.pullVictim(g, g.gap);
+      // Reach and grip on the catch. The knee lands on the existing damage tick, then
+      // lowers before the next strike is enabled. Neither hit restarts the catch.
+      p.clinchRow = g.rest > 13 ? 2 : g.rest > 8 ? 3 : !g.knees && g.pullAge < g.pullTime ? 0 : 1;
       p.throwFrame = g.rest > 10 ? 52 : 50;
       e.throwFrame = g.rest > 10 ? 61 : 60;
       if (g.t >= (e.kind === 'boss' ? 135 : 180)) this.breakGrab();
@@ -3151,10 +3507,9 @@ class NeonUprising {
     const sample = ThrowMotion.sample(g.t / g.duration);
     p.throwFrame = sample.attacker;
     e.throwFrame = sample.victim;
-    e.x = STREET.clamp(p.x + g.dir * (sample.dx + 35 * (g.t / g.duration)), this.backWall + 8, this.gate - 8);
-    e.y = STREET.clamp(p.y + 1, STREET.top, STREET.bottom);
+    this.pullVictim(g, sample.dx + 35 * (g.t / g.duration));
     e.z = Math.max(0, -sample.dy * 0.42);
-    e.facing = -g.dir;
+    if (sample.victim === 64) e.facing = e.thrownFacing(g.dir); // the same cell also opens the free flight
     if (g.t === g.duration - 8 && !g.releaseSpoken) {
       // v3.39.0 Fire the hero's throwing kiai ("Oryah!") right on the heave apex so it peaks dead-on release!
       g.releaseSpoken = true;
@@ -3169,8 +3524,9 @@ class NeonUprising {
       e.pose('HIT_AIR');
       e.throwFlight = true;
       e.throwLanding = true;
-      e.facing = g.dir;
+      e.facing = e.thrownFacing(g.dir);
       e.vz = 6.5;
+      e.vy = -e.vz;
       e.knockX = g.dir * 18;
       e.jumpHits.clear();
       if (!(e.kind === 'boss' && e.hp <= 0)) e.speak('thrown', 84);
@@ -3186,9 +3542,8 @@ class NeonUprising {
     if (!this.grapple) return;
     const { attacker, victim } = this.grapple;
     for (const a of [attacker, victim]) {
+      a.settle();
       a.pose('IDLE');
-      a.z = 0;
-      a.throwFrame = null;
     }
     attacker.invuln = Math.max(attacker.invuln, 30);
     if (grantVictimInvuln) victim.invuln = Math.max(victim.invuln, 30);
@@ -3281,9 +3636,10 @@ class NeonUprising {
   }
   startTwinIntro() {
     this.twinIntroSpeaker='luka';
-    this.twinMishaAt=this.voiceFrames('misha','intro',3);
-    this.bossIntro=this.voiceFrames('luka','intro',3)+this.twinMishaAt;
-    fighterVoice.stopAll(); fighterVoice.play('luka','intro',1,150);
+    const prefix=this.flight?'ca_':'';
+    this.twinMishaAt=this.voiceFrames(prefix+'misha','intro',3);
+    this.bossIntro=this.voiceFrames(prefix+'luka','intro',3)+this.twinMishaAt;
+    fighterVoice.stopAll(); fighterVoice.play(prefix+'luka','intro',1,150);
   }
   coordinateTwins() {
     const living=this.twins.filter(e=>!e.dead&&e.hp>0);
@@ -3294,10 +3650,11 @@ class NeonUprising {
     }
     if(this.player.dead || this.finale || this.bossPhaseAnim>0 || this.tick<this.twinNext || living.length!==2 ||
       living.some(e=>!STREET.ready(e)||e.cooldown>0))return;
-    const seq = this.bossPhase>=2 ? [0, 3, 1, 4, 2] : [0, 1, 3, 2];
+    const seq = this.flight ? (this.bossPhase >= 2 ? [4, 0, 3, 1, 2] : [1, 0, 3, 2])
+      : this.bossPhase>=2 ? [0, 3, 1, 4, 2] : [0, 1, 3, 2];
     const pattern=seq[this.twinRound++%seq.length];
     // v3.41.1 [STAGE6-316] The beach names stay in stage 3; the prison has its own.
-    this.twinCall=(this.stageIndex===5?STREET.prisonTwinCalls:['CROSS TIDE','PARASOL PINCER','CROWN BREAK','CRIMSON TSUNAMI','TWIN ECLIPSE CROSS'])[pattern];
+    this.twinCall=(this.flight ? STREET.flightTwinCalls : this.stageIndex===5?STREET.prisonTwinCalls:['CROSS TIDE','PARASOL PINCER','CROWN BREAK','CRIMSON TSUNAMI','TWIN ECLIPSE CROSS'])[pattern];
     this.twinCallUntil=this.tick+115;
     if(pattern===3){
       // Giant painted tsunami surging across the player's lane + Misha 3-ring cover!
@@ -3306,7 +3663,8 @@ class NeonUprising {
     } else if(pattern===4){
       // Phase-2 Cut-In Super: TWIN ECLIPSE CROSS (Stage 6: BLACKGATE ECLIPSE CROSS!)
       const isBG=this.stageIndex===5;
-      this.triggerBossSuper(isBG?6:2,isBG?'BLACKGATE SUPER / 双極奥義・極':'TWIN SUPER / 双極奥義',isBG?'BLACKGATE ECLIPSE CROSS':'TWIN ECLIPSE CROSS',isBG?'漆黒紅紫交差閃・獄震波':'紅蒼交差閃・大津波',isBG?'#ff3898':'#ff68b4');
+      if (this.flight) this.triggerBossSuper(6, 'CABIN CREW / 双極奥義', 'RED-EYE EXPRESS', '通路を横切る２本の光と衝撃波を跳び越えろ！', '#85e7ff');
+      else this.triggerBossSuper(isBG?6:2,isBG?'BLACKGATE SUPER / 双極奥義・極':'TWIN SUPER / 双極奥義',isBG?'BLACKGATE ECLIPSE CROSS':'TWIN ECLIPSE CROSS',isBG?'漆黒紅紫交差閃・獄震波':'紅蒼交差閃・大津波',isBG?'#ff3898':'#ff68b4');
       sound.playCue('enraged');
       this.spawnTwinEclipseCross(this.player.x, this.player.y);
       this.spawnBossTsunami(STREET.clamp(this.player.y+(this.twinRound%2?55:-55),STREET.top+16,STREET.bottom-16), -1, isBG?62:52);
@@ -3314,16 +3672,21 @@ class NeonUprising {
     } else {
       for(const e of living) {
         const mode=e.twin==='luka'?(pattern===1?'tonfa':'spear'):(pattern===0?'rings':'parasol');
-        this.beginTwinAttack(e,mode,(pattern===1?60:48)-(this.stageIndex===5?8:0),pattern);
+        this.beginTwinAttack(e,mode,(pattern===1?60:48)-(this.stageIndex===5 || this.flight ? 8:0),pattern);
       }
     }
     fighterVoice.play(pattern%2?'misha':'luka','combo',1,90);
-    const fast = this.stageIndex===5;
+    const fast = this.stageIndex===5 || this.flight;
     this.twinNext=this.tick+(this.bossPhase>=2?(fast?132:190):(fast?164:225));
   }
   beginTwinAttack(e,mode,windup,pattern=-1) {
     e.twinMode=mode;e.twinPattern=pattern;e.windup=windup;e.twinHits=new Set();
     e.twinLane=this.player.y;e.facing=this.player.x>=e.x?1:-1;e.pose('TWIN_WINDUP');
+  }
+  // A thrown opponent can recover eight pixels from a wall. Switching to an AI action with a larger
+  // safety margin must not instantly move the feet 17-37 px inwards or even reverse a charge.
+  enemyStep(e, dx, margin) {
+    return STREET.clamp(e.x + dx, Math.min(e.x, this.backWall + margin), Math.max(e.x, this.gate - margin));
   }
   twinAI(e) {
     const p=this.player;
@@ -3331,6 +3694,7 @@ class NeonUprising {
     // v3.30.0 How long this twin has been kept under attack: +1 for every frame it cannot act, -2 when it can.
     e.pressed=STREET.ready(e)||e.state==='TWIN_WINDUP'||e.state==='TWIN_ATTACK'?Math.max(0,(e.pressed||0)-2):(e.pressed||0)+1;
     if(e.state==='TWIN_WINDUP') {
+      const oldX = e.x, oldY = e.y;
       // Pincer approach is visible and interruptible. The last 30 frames commit the lane.
       if(e.twinPattern===1 && e.f<24) {
         const target=STREET.clamp(p.x+(e.twin==='luka'?-200:200),this.backWall+45,this.gate-45);
@@ -3339,15 +3703,19 @@ class NeonUprising {
       if(e.f<e.windup-12){
         e.y=STREET.clamp(e.y+STREET.clamp(e.twinLane-e.y,-4.5,4.5),STREET.top,STREET.bottom);
       }
+      const stride = Math.hypot(e.x - oldX, (e.y - oldY) / .64);
+      e.twinMoving = stride > .01;
+      e.twinRetreating = (e.x - oldX) * e.facing < -.01;
+      e.twinApproach = (e.twinApproach || 0) + stride;
       if(e.f>=e.windup){e.twinLane=e.y;e.pose('TWIN_ATTACK');sound.playSwing(true);}
       return;
     }
     if(e.state==='TWIN_ATTACK') {
       const f=e.f,mode=e.twinMode;
       if((mode==='tonfa'||mode==='spear')&&f<24) {
-        e.x=STREET.clamp(e.x+e.facing*(mode==='tonfa'?9:6),this.backWall+25,this.gate-25);
+        e.x=this.enemyStep(e, e.facing*(mode==='tonfa'?9:6), 25);
       }
-      if(mode==='parasol'&&f>=12&&f<36)e.x=STREET.clamp(e.x+e.facing*3,this.backWall+25,this.gate-25);
+      if(mode==='parasol'&&f>=12&&f<36)e.x=this.enemyStep(e, e.facing*3, 25);
       if(mode==='rings' && [8,22,36].includes(f)) {
         this.twinVolley.push({owner:e,x:e.x+e.facing*35,y:e.twinLane,dir:e.facing,age:0,hit:false});
         if(this.bossPhase>=2 && f===22){
@@ -3376,7 +3744,7 @@ class NeonUprising {
       e.soloTurn=(e.soloTurn||0)+1;
       if(e.soloTurn%3===0){
         this.spawnBossTsunami(p.y, e.x>=p.x?-1:1, 52);
-        this.twinCall=this.stageIndex===5?STREET.prisonTwinCalls[3]:'CRIMSON TSUNAMI';this.twinCallUntil=this.tick+95;
+        this.twinCall=this.flight ? STREET.flightTwinCalls[3] : this.stageIndex===5?STREET.prisonTwinCalls[3]:'CRIMSON TSUNAMI';this.twinCallUntil=this.tick+95;
       }
       // Pattern 2 selects the second motion row. Hits and travel stay on the mode.
       this.beginTwinAttack(e,e.twin==='luka'?(e.soloTurn%2?'spear':'tonfa'):(e.soloTurn%2?'rings':'parasol'),42,e.soloTurn%4>=2?2:-1);
@@ -3390,7 +3758,7 @@ class NeonUprising {
       return;
     }
     const dx=targetX-e.x,dy=targetY-e.y;
-    e.walkTo(STREET.clamp(e.x+STREET.clamp(dx,-e.speed,e.speed),this.backWall+25,this.gate-25),
+    e.walkTo(this.enemyStep(e, STREET.clamp(dx,-e.speed,e.speed), 25),
       STREET.clamp(e.y+STREET.clamp(dy,-e.speed*.65,e.speed*.65),STREET.top,STREET.bottom),Math.abs(dx)>200);
   }
   updateTwinProjectiles() {
@@ -3424,7 +3792,7 @@ class NeonUprising {
       const rx = STREET.clamp(this.player.x + (i === 0 ? 220 : -220), this.backWall + 60, this.gate - 60);
       const ry = STREET.clamp(490 + i * 76, STREET.top + 16, STREET.bottom - 16);
       const bot = this.spawnEnemy(kind, rx, ry);
-      bot.z = 520; bot.vz = -18; bot.pose('DROP'); bot.cooldown = 45;
+      bot.z = 520; bot.vz = -6; bot.pose('DROP'); bot.cooldown = 45;
       this.shockwaves.push({ x: rx, y: ry, r: 16, maxR: 115, age: 0, maxAge: 18, color: '#ff4858' }); // the drawn target ring: nothing has struck the floor yet
     }
     sound.playRobotDeploy(0);
@@ -3467,10 +3835,17 @@ class NeonUprising {
     // Drop-pod robot landings
     for (const e of this.enemies) {
       if (!e.dead && e.robot && e.state === 'DROP') {
-        e.z = Math.max(0, e.z + (e.vz || -16));
+        // Accelerate into impact, retaining the original 29-tick descent (520 px).
+        e.z = Math.max(0, e.z + e.vz);
+        e.vz -= .86;
+        e.vy = -e.vz;
         if (e.z <= 0) {
-          e.z = 0; e.vz = 0; e.pose('IDLE');
-          if (BeltArt.prisonSheets.has('fx-droppod')) { this.prisonPods.push({ x: e.x, y: e.y, age: 0 }); e.podHide = 8; }
+          e.land();
+          if (BeltArt.prisonSheets.has('fx-droppod')) {
+            this.prisonPods.push({ x: e.x, y: e.y, age: 0 });
+            e.podHide = 8;
+            e.invuln = Math.max(e.invuln, e.podHide);
+          }
           this.shockwaves.push({ x: e.x, y: e.y, r: 18, maxR: 110, age: 0, maxAge: 16, color: '#ff6644', fx: true });
           this.addPrisonSlam(e.x, e.y, 0.7);
           this.shake = Math.max(this.shake, 7);
@@ -3655,16 +4030,17 @@ class NeonUprising {
   }
   enemyAI(e) {
     const p = this.player;
-    if (p.dead || this.bossIntro > 0 || this.intro > 0 || e.entering) return;
+    if (p.dead || this.bossIntro > 0 || this.intro > 0 || e.entering || e.podHide > 0) return;
     if(e.alien){this.lift.ai(this,e);return;}
     if(e.twin) { this.twinAI(e); return; }
     if (e.state === 'WINDUP') {
       if (e.f >= e.windup) {
-        if (e.plan === 'charge' || e.plan === 'super_voss') {
+        if (e.plan === 'charge' || e.plan === 'super_voss' || e.plan === 'super_drake') {
           e.pose('CHARGE');
           e.chargeHit = false;
-          e.superPass = e.plan === 'super_voss' ? 2 : 1;
+          e.superPass = e.plan === 'charge' ? 1 : 2;
           if (e.plan === 'super_voss') sound.playFlame('launch');
+          if (e.flightBoss) { sound.playSwing(true); fighterVoice.play('drake', e.plan==='super_drake'?'turn':'charge', 1, 90); }
         } else if (e.monster && (e.plan === 'breath' || e.plan === 'super_maw')) {
           e.pose('BREATH'); e.breathHit=false;
           if (e.plan === 'super_maw') {
@@ -3719,7 +4095,7 @@ class NeonUprising {
           e.facing = p.x >= e.x ? 1 : -1;
           this.firePrisonBullet(e.x + e.facing * STREET.prisonMuzzle.robot, e.y, e.facing * 12.5, 0, 28, '#ff4060', true);
           sound.playGatling(e.x < this.camera + W / 2 ? -0.35 : 0.35);
-        } else if (e.plan === 'slam') {
+        } else if (e.plan === 'slam' || e.plan === 'crosswind') {
           e.pose('SLAM');
           e.slamHit = false;
         } else {
@@ -3731,11 +4107,11 @@ class NeonUprising {
             active: 6,
             end: 32,
             damage: e.damage,
-            reach: (this.stageIndex === 5 && STREET.prisonReach[e.kind]) || (e.role === 'knife' ? 115 : 95),
+            reach: FLIGHT_ENEMIES[e.crew]?.reach || (this.stageIndex === 5 && STREET.prisonReach[e.kind]) || (e.role === 'knife' ? 115 : 95),
             depth: STREET.hit.enemyDepth,
             rear: 6,
             zRange: 55,
-            knock: e.role === 'brute',
+            knock: e.role === 'brute' || e.flightBoss === 'drake',
             hit: new Set()
           };
         }
@@ -3793,9 +4169,13 @@ class NeonUprising {
       return;
     }
     if (e.state === 'CHARGE') {
-      const spd = e.plan === 'super_voss' ? 21 : (e.enraged ? 18 : 14);
-      e.x += e.facing * spd;
-      e.x = STREET.clamp(e.x, this.backWall + 35, this.gate - 35);
+      const spd = e.plan === 'super_voss' || e.plan === 'super_drake' ? 21 : (e.enraged ? 18 : 14);
+      const oldX = e.x;
+      e.x = this.enemyStep(e, e.facing * spd, 35);
+      e.chargeTravel = (e.chargeTravel || 0) + Math.abs(e.x - oldX);
+      if (e.plan === 'super_drake' && e.f % 3 === 0 && e.x !== oldX) {
+        this.effects(e.x - e.facing * 35, e.y - 34, '#b4f5ff', 6);
+      }
       if ((e.plan === 'super_voss' || e.plan === 'super_oswald') && e.f % 6 === 0) {
         this.effects(e.x - e.facing * 45, e.y - 30, e.plan === 'super_oswald' ? '#ffd254' : '#ff6840', 8);
         if (e.plan === 'super_voss') {
@@ -3813,6 +4193,7 @@ class NeonUprising {
           e.facing = p.x >= e.x ? 1 : -1;
           e.chargeHit = false;
           e.f = 0;
+          e.chargeTravel = 0;
           this.shake = 9; sound.playFlame('launch');
           return;
         }
@@ -3837,6 +4218,12 @@ class NeonUprising {
     }
     if (e.state === 'SLAM') {
       if (e.f === 20) {
+        if (e.plan === 'crosswind') {
+          // Three pressure fronts split from his strike. Their paths are drawn during WINDUP.
+          this.spawnBossCrescentFan(e.x, e.y, e.facing, 3, e.enraged ? 56 : 46);
+          fighterVoice.play('titan', 'light1', 1, 65);
+          sound.playSwing(true);
+        }
         const rx = e.monster ? 210 : e.armored ? 205 : STREET.hit.slamRange;
         const ry = e.monster ? 82 : STREET.hit.slamDepth;
         this.effects(e.x, e.y, '#ffb862', 32);
@@ -3860,7 +4247,10 @@ class NeonUprising {
     if (e.kind === 'boss' && !e.enraged && e.hp < e.maxHp * 0.55) {
       e.enraged = true;
       this.triggerBossPhase2(e);
-      if (e.warden) {
+      if (e.flightBoss === 'drake') {
+        // Solo duel: his second phase opens with two passes instead of summoning street enemies.
+        e.bossTurn = 0; e.cooldown = 8;
+      } else if (e.warden) {
         sound.playPrisonSiren();
         this.deployWardenRobots(e, 2);
         // v3.46.0 [BOSS-366] He roars for 36 frames (enrage-warden.png) and cannot be hurt while he does.
@@ -3885,7 +4275,12 @@ class NeonUprising {
         return;
       }
       if (e.kind === 'boss' && Math.abs(dx) < 680 && Math.abs(dy) < 110) {
-        if (e.warden) {
+        if (e.flightBoss === 'drake') {
+          const seq = e.enraged
+            ? ['super_drake', 'punch', 'crosswind', 'slam', 'charge', 'crosswind']
+            : ['crosswind', 'charge', 'slam', 'punch'];
+          e.plan = this.nextBossPlan(e, seq, dx, dy);
+        } else if (e.warden) {
           // Stage 6: WARDEN MALAKOV — Gatling Barrage, Fan Sweep, Robot Drop-Pod Swarm, Heavy Slam & Super!
           const seq = e.enraged
             ? ['super_warden', 'gatling_sweep', 'summon_robots', 'gatling_burst', 'charge', 'slam']
@@ -3911,19 +4306,21 @@ class NeonUprising {
             super_maw:    [1, 'DESPERATION ART / 超必殺', 'MELTDOWN INFERNO', '炉心完全融解', '#ff9e32'],
             super_oswald: [3, 'DESPERATION ART / 超必殺', 'IRON SHOGUN JUDGMENT', '鉄将軍・無双断', '#ffd254'],
             super_warden: [5, 'DESPERATION ART / 所長超必殺', 'ANNIHILATION BARRAGE', '全自動掃射・ロボ軍団総攻撃', '#ff3448'],
+            super_drake:  [6, 'CAPTAIN DRAKE / 超必殺', 'TOUCH AND GO', '連続突進　折り返しに注意！', '#85e7ff'],
           }[e.plan];
           if (superMeta) {
             this.triggerBossSuper(superMeta[0], superMeta[1], superMeta[2], superMeta[3], superMeta[4]);
             sound.playCue('enraged');
           }
         }
-        e.windup = isSuper ? 56 : (e.plan === 'breath' ? 58 : e.enraged ? 38 : 50);
+        e.windup = e.plan === 'punch' ? 22 : isSuper ? 56 : e.plan === 'breath' ? 58 :
+          e.flightBoss === 'drake' ? (e.enraged ? 26 : 32) : e.enraged ? 38 : 50;
         e.pose('WINDUP');
         return;
       }
-      if (Math.abs(dx) < 85 && Math.abs(dy) < 22 && p.z < 55) {
+      if (Math.abs(dx) < (e.crew ? FLIGHT_ENEMIES[e.crew].reach - 12 : 85) && Math.abs(dy) < 22 && p.z < 55) {
         e.plan = 'punch';
-        e.windup = e.role === 'brute' ? 35 : 24;
+        e.windup = FLIGHT_ENEMIES[e.crew]?.windup || (e.role === 'brute' ? 35 : 24);
         e.pose('WINDUP');
         return;
       }
@@ -3933,7 +4330,7 @@ class NeonUprising {
     const mx = targetX - e.x,
       my = targetY - e.y,
       speed = e.speed * (e.enraged ? 1.2 : 1);
-    e.walkTo(STREET.clamp(e.x+(Math.abs(mx)>8 ? Math.sign(mx)*speed : 0),this.backWall+25,this.gate-25),
+    e.walkTo(this.enemyStep(e, Math.abs(mx)>8 ? Math.sign(mx)*speed : 0, 25),
       STREET.clamp(e.y+(Math.abs(my)>5 ? Math.sign(my)*speed*.62 : 0),STREET.top,STREET.bottom),Math.abs(mx)>200);
   }
   resolveBodies() {
@@ -3942,7 +4339,8 @@ class NeonUprising {
       for (let j = i + 1; j < all.length; j++) {
         const a = all[i],
           b = all[j];
-        if (!STREET.ready(a) || !STREET.ready(b) || a.z > 0 || b.z > 0) continue;
+        if (!STREET.ready(a) || !STREET.ready(b) || a.z > 0 || b.z > 0 ||
+            a.entering || b.entering || a.podHide > 0 || b.podHide > 0) continue;
         if (Math.abs(a.y - b.y) < 18 && Math.abs(a.x - b.x) < 35) {
           const s = a.x <= b.x ? -1 : 1;
           a.x = STREET.clamp(a.x + s * 1.3, this.backWall + 8, this.gate - 8);
@@ -3962,8 +4360,8 @@ class NeonUprising {
     a.wreckSeq = !!a.robot && onFeet;
     a.defeatSeq = !!a.warden && onFeet;
     a.dead = true;
+    a.settle();
     a.pose('DEAD');
-    a.z = 0;
     a.throwLanding = true;
     if (a.team === 1) {
       this.kills++;
@@ -3991,10 +4389,9 @@ class NeonUprising {
     p.airAttacked = false;
     p.risingCooldown = 0;
     p.hp = p.maxHp;
-    p.z = p.vz = p.vy = p.airX = p.airY = p.knockX = 0;
-    p.throwFrame = null; p.throwFlight = p.throwLanding = false;
+    p.settle();
+    p.throwLanding = false;
     p.chain = p.queue = p.comboTTL = p.burnTicks = 0;p.chainHit = false;
-    p.jumpHits.clear();
     p.pose('IDLE');
     p.invuln = 180;
     p.cooldown = 0;
@@ -4026,9 +4423,17 @@ class NeonUprising {
     const seconds = fighterVoice.buffers.get(id + '-' + event)?.duration || fallback;
     return Math.ceil((seconds + .55) * 60);
   }
+  bossVoice(id, event) {
+    fighterVoice.play(id, event, 1, 150);
+  }
   currentTrack() {
     if (this.result === 'clear' || this.result === 'perfect') return 7;
     if (this.result === 'over') return 0;
+    if (this.flight) {
+      if (this.flightLanding || this.flightLanded) return 10;
+      if (this.twins.length || this.bossIntro || this.finale || this.area === 11) return 11;
+      return this.area >= 6 ? 10 : 9;
+    }
     if (this.bossIntro > 0 || this.finale || this.alive().some((e) => e.kind === 'boss')) return 6;
     return this.stage?.music ?? 5;
   }
@@ -4051,18 +4456,23 @@ class NeonUprising {
     return out;
   }
   resumeVoice() {
-    if (this.bossIntro > 0 && this.stageIndex === 2) {
+    if (this.bossIntro > 0 && this.twins.length) {
       this.startTwinIntro();
     } else if (this.bossIntro > 0) {
       this.bossIntro = this.voiceFrames(this.stage.boss, 'intro', 4);
-      fighterVoice.play(this.stage.boss, 'intro', 1, 150);
+      this.bossVoice(this.stage.boss, 'intro');
     } else if (this.finale) {
       const f = this.finale;
-      if (f.phase === 'slow') fighterVoice.play(f.voiceId || this.stage.boss, 'defeat', 1, 150);
+      if (f.phase === 'slow') this.bossVoice(f.voiceId || this.stage.boss, 'defeat');
       else this.player.speak('finish', 150);
     }
   }
   bossLine(kind, voiceId) {
+    if (this.flight && kind === 'intro' && voiceId === 'luka') return '「ご搭乗ありがとうございます。ブラックゲートで会ったの、覚えてる？」';
+    if (this.flight && kind === 'intro' && voiceId === 'misha') return '「シートベルトをお締めください。少々、揺れますわよ！」';
+    if (voiceId === 'drake') return kind === 'intro'
+      ? '「俺の機からは誰も降ろさん。証拠もろとも、お前を海に沈めてやる！」'
+      : '「よせ！　俺の機だぞ……返せぇっ！」';
     if (this.stageIndex === 3 && !this.lift) {
       return kind === 'intro'
         ? 'Welcome to the Iron Pit! Show this crowd your steel!'
@@ -4092,13 +4502,14 @@ class NeonUprising {
   }
   bossPlanReaches(plan, dx, dy) {
     if (plan === 'slam') return Math.abs(dx) <= STREET.bossPlanReach.slamX && Math.abs(dy) <= STREET.bossPlanReach.slamY;
-    if (['charge', 'super_voss', 'breath', 'super_maw'].includes(plan)) return Math.abs(dy) <= STREET.bossPlanReach.laneY;
+    if (plan === 'punch') return Math.abs(dx) <= 90 && Math.abs(dy) <= STREET.hit.enemyDepth;
+    if (['charge', 'super_voss', 'super_drake', 'breath', 'super_maw'].includes(plan)) return Math.abs(dy) <= STREET.bossPlanReach.laneY;
     return true;
   }
   addBossCrater(x, y, scale = 1) {
     // v3.38.1 [BOSS-297] The crater picture is molten rock: no place for it on the marble terrace of stage 3.
     // On the hoist of stage 5 it is drawn in acid green (drawBossClimaxFloor).
-    if (this.stageIndex === 2) return;
+    if (this.stageIndex === 2 || this.flight) return;
     this.bossCraters.push({ x, y, scale, age: 0, maxAge: 900 });
     if (this.bossCraters.length > 8) this.bossCraters.shift();
   }
@@ -4110,7 +4521,11 @@ class NeonUprising {
     this.shake = 22;
     const isMidTwins = this.stageIndex === 5 && boss?.twin;
     const cutStage = isMidTwins ? 6 : this.stageIndex;
-    const meta = isMidTwins
+    if (this.flight && boss?.twin) this.twinRound = 0;
+    if (boss?.flightBoss==='drake') fighterVoice.play('drake','phase',1,125);
+    const meta = this.flight && boss?.twin
+      ? ['CABIN CREW / PHASE 2', 'AFTER MIDNIGHT', '双子の逆襲　連携と救援に注意！', '#ff8eaf']
+      : isMidTwins
       ? ['PHASE 2 / 漆黒双極・完全解放', 'BLACKGATE TWINS OVERDRIVE', '悪の組織執行官・本気モード', '#ff3898']
       : ([
           ['PHASE 2 / 鉄門炎上・紅蓮封鎖', 'IRON VOSS AWAKENED', '鉄門爆砕・紅蓮の処刑場', '#ff5a45'],
@@ -4119,6 +4534,7 @@ class NeonUprising {
           ['PHASE 2 / 地下闘技場・鉄将軍覚醒', 'SHOGUN INFERNO', '火柱噴出・無双の鉄将軍', '#ffd252'],
           ['PHASE 2 / 高層嵐域・終末生体嵐', 'BIO-STORM SUPERCELL', '強酸雷雲・緊急警報発令', '#bdfa5f'],
           ['PHASE 2 / 全館封鎖・処刑プロトコル', 'BLACKGATE LOCKDOWN', '絶海嵐大破・全自動ガトリング＆ロボ総攻撃', '#ff3448'],
+          ['CAPTAIN DRAKE / PHASE 2', 'NO RETURN', '機体が急降下を始めた！　ドレイクを止めろ！', '#85e7ff'],
         ][this.stageIndex] || ['PHASE 2', this.stage.bossName + ' AWAKENED', '', '#ff6c58']);
     this.triggerBossCutIn(cutStage, meta[0], meta[1], meta[2], meta[3], this.bossPhaseAnim); // v3.38.1: gone when the fight resumes
     this.announce(meta[1], meta[3]);
@@ -4320,7 +4736,7 @@ class NeonUprising {
       } else if (h.kind === 'tsunami' && h.age < h.warn) {
         const pulse = 0.14 + 0.14 * Math.sin(h.age * 0.45);
         // v3.41.1 [STAGE6-316] No ocean in a dungeon: in stage 6 the same lane attack is a crimson shockwave.
-        const cell = this.stageIndex === 5;
+        const cell = this.stageIndex === 5 || this.flight;
         c.fillStyle = (cell ? 'rgba(255,50,130,' : 'rgba(60,225,255,') + pulse + ')'; c.strokeStyle = cell ? '#ff8ec6' : '#8ef5ff'; c.lineWidth = 2;
         c.fillRect(this.backWall, h.y - 34, this.gate - this.backWall, 68);
         c.strokeRect(this.backWall, h.y - 34, this.gate - this.backWall, 68);
@@ -4359,8 +4775,8 @@ class NeonUprising {
     }
     // Glowing Phase-2 boss aura rings under enraged bosses!
     if (this.bossPhase >= 2) {
-      const auraCol = ['#ff5a42', '#ff9830', '#ff68b8', '#ffd254', '#bdfa5f'][this.stageIndex] || '#ff6c58';
-      for (const e of this.alive()) if (e.kind === 'boss') {
+      const auraCol = this.flight ? '#78dbff' : ['#ff5a42', '#ff9830', '#ff68b8', '#ffd254', '#bdfa5f'][this.stageIndex] || '#ff6c58';
+      for (const e of this.alive()) if (e.kind === 'boss' || e.flightBoss) {
         const pulse = 0.5 + 0.5 * Math.sin(this.tick * 0.16);
         c.save(); c.globalCompositeOperation = 'lighter';
         const rg = c.createRadialGradient(e.x, e.y - 4, 12, e.x, e.y - 4, 96 + pulse * 20);
@@ -4423,7 +4839,7 @@ class NeonUprising {
       } else if (h.kind === 'crescent') {
         const bob = Math.sin(h.age * 0.35) * 4;
         BeltArt.drawBossFx(c, 3, h.x, h.y - 82 + bob, 118, 146, h.dir < 0, 0, 0.96);
-      } else if (h.kind === 'tsunami' && h.age >= h.warn && this.stageIndex === 5) {
+      } else if (h.kind === 'tsunami' && h.age >= h.warn && (this.stageIndex === 5 || this.flight)) {
         this.drawPrisonShockwave(c, h);
       } else if (h.kind === 'tsunami' && h.age >= h.warn) {
         BeltArt.drawBossFx(c, 2, h.x, h.y - 76, 178, 172, h.dir < 0, 0, 0.96);
@@ -4490,6 +4906,7 @@ class NeonUprising {
   beginFinale(boss) {
     if (this.finale || this.result) return;
     this.lift?.motor(false);
+    this.flight?.silence();
     MetroCrowd.stop();
     MetroAmbience.stop();
     if(boss.twin && this.twins.some(e=>e!==boss&&e.hp>0)) {
@@ -4502,14 +4919,22 @@ class NeonUprising {
     this.bossBeams=[];
     this.bossCutIn=null;
     this.heroProjectiles=[]; // they are not advanced during the finale and would hang in the air
+    this.prisonBullets=[]; this.prisonTracers=[]; this.prisonCasings=[]; this.prisonImpacts=[];
+    this.breakGrab();
     this.reviveForClear();
-    for (const e of this.alive()) if (e !== boss && !e.twin) { e.hp = 0; this.kill(e); }
+    for (const e of this.enemies) if (e !== boss && !e.dead) {
+      e.hp = 0;
+      if (e.state === 'HIT_AIR') continue;
+      if (e.z > 0 && e.state !== 'DROP') { e.pose('HIT_AIR'); e.vz = e.knockX = 0; }
+      else this.kill(e);
+    }
     const voiceId=boss.twin || this.stage.boss;
     this.finale = { phase: 'slow', frame: 0, boss, voiceId, minimum: this.voiceFrames(voiceId, 'defeat', 2) };
-    this.hitstop = 0; this.player.queue = 0; this.player.attack = null;
+    this.hitstop = 0; this.player.queue = 0;
+    if (['WALK_F', 'STREET_DASH'].includes(this.player.state)) this.player.pose('IDLE');
     this.popups = [];
     this.resetDashTap(); input.keys = {}; input.just = {};
-    fighterVoice.stopAll(); fighterVoice.play(voiceId, 'defeat', 1, 150);
+    fighterVoice.stopAll(); this.bossVoice(voiceId, 'defeat');
     sound.playHit('heavy'); sound.playGrapple('impact'); this.shake = 18;
     this.shockwaves.push({ x: boss.x, y: boss.y, r: 24, maxR: 340, age: 0, maxAge: 28, color: '#ffe3ad' });
     this.effects(boss.x, boss.y - 80, '#ffd480', 44);
@@ -4518,6 +4943,13 @@ class NeonUprising {
     if (boss.warden && !boss.dead && boss.z <= 12 && BeltArt.prisonSheets.has('defeat-warden')) {
       boss.z = 0; boss.vz = 0; boss.knockX = 0; boss.pose('IDLE'); this.kill(boss);
     }
+  }
+  advanceFinaleActors(boss) {
+    // Preserve the finishing move's authored recovery and actual arc. Combat checks in updateActor are
+    // disabled in the finale. Fallen escorts and the other twin also finish falling, burning and fading.
+    this.updateActor(boss);
+    for (const e of this.enemies) if (e !== boss) this.updateActor(e);
+    this.updateActor(this.player);
   }
   updateFinale() {
     const f = this.finale; f.frame++;
@@ -4532,26 +4964,21 @@ class NeonUprising {
         sound.playHit('heavy');
       }
       if (f.frame % 4 === 0) {
-        this.updateActor(f.boss);
-        if(f.boss.twin)for(const e of this.twins)if(e!==f.boss&&e.hp<=0)this.updateActor(e);
-        if (this.player.z > 0) {
-          this.player.z = Math.max(0, this.player.z + this.player.vz);
-          this.player.vz -= 0.72;
-          if (this.player.z === 0) { this.player.vz = 0; this.player.pose('IDLE'); }
-        }
+        this.advanceFinaleActors(f.boss);
         this.shake *= .82;
         for (const p of this.particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.24; p.life--; }
         this.particles = this.particles.filter(p => p.life > 0);
         this.ageImpactEffects(); // quarter speed, like the rest of the slow-motion world
       }
-      if (f.frame >= Math.max(150, f.minimum) && f.boss.dead) {
+      if (f.frame >= Math.max(150, f.minimum) && f.boss.dead && !this.rising && !this.player.z) {
         f.phase = 'victory'; f.frame = 0;
-        this.player.z = this.player.vz = 0; this.player.pose('VICTORY'); this.shake = 0;
+        this.reviveForClear();
+        this.player.settle(); this.player.pose('VICTORY'); this.shake = 0;
         fighterVoice.stopAll(); this.player.speak('finish', 150);
         f.duration = this.voiceFrames(this.player.data.id, 'finish', 4);
       }
     } else {
-      this.updateActor(f.boss); // Let fire, the damage band and the defeated body fade during the final line.
+      this.advanceFinaleActors(f.boss);
       this.ageImpactEffects(); this.ageParticles();
       if (f.frame >= f.duration) this.finish(true);
     }
@@ -4563,10 +4990,19 @@ class NeonUprising {
   }
   finish(clear) {
     this.lift?.motor(false);
+    this.flight?.silence();
     MetroCrowd.stop();
     MetroAmbience.stop();
     if (clear) this.reviveForClear();
-    const cinematicWin = clear && this.finale?.phase === 'victory';
+    // No result, score bonus, retry or hub prompt until the selected hero has landed CB-707.
+    if (clear && this.flight && !this.flightLanded) {
+      this.finale = null; this.flightLanding = true;
+      this.player.settle(); this.player.pose('IDLE');
+      input.keys = {}; input.clear();
+      sound.playBGM(10);
+      return;
+    }
+    const cinematicWin = clear && (this.finale?.phase === 'victory' || this.flightLanded);
     this.finale = null;
     this.result = clear ? 'clear' : 'over';
     this.resultTick = 0;
@@ -4752,6 +5188,12 @@ class NeonUprising {
 
   draw(c) {
     if(this.bonus){this.bonus.draw(this,c);return;}
+    if (this.flightLanding || this.flightLanded) {
+      c.save(); this.flight.drawLanding(this,c); c.restore();
+      if (this.result) this.drawResult(c);
+      if (this.owner.paused) this.overlay(c, 'PAUSED', 'CB-707  /  FINAL APPROACH', 'ESC: 再開    Q: ゲーム選択に戻る');
+      return;
+    }
     c.save();const arrival=this.metroEvent?.kind==='arrival'&&!this.metroEvent.swapped;
     const [mx,my]=this.metroShake();
     const shx = this.shake > 0.2 ? Math.sin(this.tick * 2) * this.shake : 0;
@@ -4763,7 +5205,8 @@ class NeonUprising {
       c.scale(z, z);
       c.translate(-W / 2, -320);
     }
-    this.drawStreet(c);
+    if (this.flight) { c.save(); this.flight.draw(this,c); c.restore(); }
+    else this.drawStreet(c);
     if(arrival)this.drawMetroTrain(c);
     c.save();
     c.translate(-Math.round(this.camera), 0);
@@ -4787,12 +5230,33 @@ class NeonUprising {
           const x=e.facing>0?e.x+75:e.x-760;
           c.fillRect(x,e.y-58,685,116);c.strokeRect(x,e.y-58,685,116);
           STREET.text(c, e.plan==='super_maw'?'MELTDOWN INFERNO':'FIRE BREATH', e.x+e.facing*340, e.y+5, 18, '#ffd0a0', 'center', '900', true);
-        } else if (e.plan === 'charge' || e.plan === 'super_voss') {
-          const span = 30 * (e.plan === 'super_voss' ? 21 : e.enraged ? 18 : 14) + (e.armored ? 150 : 95);
+        } else if (e.plan === 'crosswind') {
+          // Match the spreading pressure fronts (34 px between lanes, ~1.09 px/tick lateral drift).
+          c.save(); c.translate(e.x,e.y); c.scale(e.facing,1);
+          c.strokeStyle='#9df2ff'; c.fillStyle='rgba(86,188,255,.16)';
+          c.beginPath(); c.ellipse(0,0,STREET.hit.slamRange,STREET.hit.slamDepth,0,0,Math.PI*2); c.fill(); c.stroke();
+          for (const lane of [-1,0,1]) {
+            const edge = STREET.clamp(e.y + 99 * lane,STREET.top,STREET.bottom) - e.y;
+            c.beginPath(); c.moveTo(70, lane * 34); c.lineTo(720, edge); c.stroke();
+            for (let j=0;j<4;j++) {
+              const t = ((e.f * 4 + j * 50) % 200) / 200;
+              const x = 70 + 650 * t, y = lane * 34 + (edge - lane * 34) * t;
+              c.beginPath(); c.moveTo(x-11,y-6); c.lineTo(x,y); c.lineTo(x-11,y+6); c.stroke();
+            }
+          }
+          c.restore();
+          STREET.text(c, 'CROSSWIND', e.x + e.facing * 135, e.y - 80, 18, '#a8efff', 'center', '900', true);
+        } else if (e.plan === 'punch') {
+          const reach = 95, x = e.facing > 0 ? e.x : e.x - reach;
+          c.fillRect(x, e.y - STREET.hit.enemyDepth, reach, STREET.hit.enemyDepth * 2);
+          c.strokeRect(x, e.y - STREET.hit.enemyDepth, reach, STREET.hit.enemyDepth * 2);
+        } else if (e.plan === 'charge' || e.plan === 'super_voss' || e.plan === 'super_drake') {
+          const span = 30 * (e.plan === 'super_voss' || e.plan === 'super_drake' ? 21 : e.enraged ? 18 : 14) + (e.armored ? 150 : 95);
           const x = e.facing > 0 ? e.x - 45 : e.x - span + 45;
           c.fillRect(x, e.y - STREET.hit.chargeDepth, span, STREET.hit.chargeDepth * 2);
           c.strokeRect(x, e.y - STREET.hit.chargeDepth, span, STREET.hit.chargeDepth * 2);
           if (e.plan === 'super_voss') STREET.text(c, 'CRIMSON OVERDRIVE', e.x + e.facing * 220, e.y + 5, 17, '#ffd2a0', 'center', '900', true);
+          if (e.plan === 'super_drake') STREET.text(c, 'TOUCH AND GO  × 2', e.x + e.facing * 220, e.y + 5, 17, '#d8faff', 'center', '900', true);
         } else if (['mortar', 'meteors', 'geyser', 'thunder', 'crescent', 'quake', 'super_oswald'].includes(e.plan)) {
           const lbl = { mortar: 'IRON BARRAGE', meteors: 'MAGMA METEORS', geyser: 'LAVA GEYSER', thunder: 'THUNDER PILLARS', crescent: 'CRESCENT STORM', quake: 'SEISMIC WAVE', super_oswald: 'SHOGUN JUDGMENT' }[e.plan];
           c.beginPath(); c.ellipse(e.x, e.y, 145, 52, 0, 0, Math.PI * 2); c.fill(); c.stroke();
@@ -4806,7 +5270,7 @@ class NeonUprising {
           c.stroke();
         }
       }
-    if(this.stageIndex===2 || (this.stageIndex===5 && this.twins.length))this.drawTwinCombat(c);
+    if (this.twins.length) this.drawTwinCombat(c);
     if(this.stageIndex===5)this.drawPrisonCombat(c);
     if(this.lift)this.lift.drawHazards(this,c);
     this.drawShockwaves(c);
@@ -4817,10 +5281,10 @@ class NeonUprising {
       ...this.items.map((p) => ({ y: p.y, kind: 'item', data: p })),
       ...this.lostWeapons.map((lw) => ({ y: lw.y + 1, kind: 'lostWeapon', data: lw })),
       ...this.heroProjectiles.map((pr) => ({ y: pr.y + 1, kind: 'heroProj', data: pr })),
-      ...((this.stageIndex === 2 || this.stageIndex === 5) ? this.twinVolley.map((q) => ({ y: q.y + 1, kind: 'ring', data: q })) : []),
+      ...this.twinVolley.map((q) => ({ y: q.y + 1, kind: 'ring', data: q })),
       ...(this.lift ? this.lift.acid.filter((b) => b.age <= b.travel).map((b) => ({ y: b.y + 1, kind: 'acid', data: b })) : []),
       ...[...this.enemies, this.player].map((a) => ({
-        y: a.y + (a.state === 'THROWING' || a.state === 'HOLD' ? 2 : 0),
+        y: a.displayY() + (a.state === 'THROWING' || a.state === 'HOLD' ? 2 : 0),
         kind: 'actor',
         data: a
       }))
@@ -4836,7 +5300,8 @@ class NeonUprising {
       else if (o.kind === 'acid') this.lift.drawAcidBlob(c, o.data);
       else this.drawItem(c, o.data);
     }
-    BeltArt.drawPrisonFore(this, c); // v3.47.0 [STAGE6-377] posts and debris in front of the fighters
+    if (this.flight) { c.save(); this.flight.fore(this,c); c.restore(); }
+    else BeltArt.drawPrisonFore(this, c); // v3.47.0 [STAGE6-377] posts and debris in front of the fighters
     this.drawPlayerTag(c);
     this.drawBossClimaxForeground(c);
     for (const sp of this.hitSparks) this.drawHitSpark(c, sp);
@@ -4886,13 +5351,15 @@ class NeonUprising {
       c.restore();
     }
     if (this.bossCutIn) {
-      BeltArt.drawBossCutIn(c, this.bossCutIn.stage, this.bossCutIn.kicker, this.bossCutIn.title, this.bossCutIn.sub, this.bossCutIn.accent, this.bossCutIn.age / Math.max(1, this.bossCutIn.maxAge));
+      const b = this.bossCutIn, progress = b.age / Math.max(1, b.maxAge);
+      if (this.flight) FlightBosses.cutIn(c, this.twins.length ? 'twins' : 'drake', b.kicker, b.title, b.sub, b.accent, progress);
+      else BeltArt.drawBossCutIn(c, b.stage, b.kicker, b.title, b.sub, b.accent, progress);
     }
     if (this.bossIntro > 0) {
-      if (!this.bossCutIn) STREET.text(c, 'WARNING / ' + this.stage.bossName, W/2, 245, 30, '#ff9876', 'center', '900', true);
-      const isTwinIntro = this.stageIndex === 2 || (this.stageIndex === 5 && this.twins.length);
+      const isTwinIntro = !!this.twins.length;
+      if (!this.bossCutIn) STREET.text(c, 'WARNING / ' + (isTwinIntro ? 'LUKA & MISHA' : this.stage.bossName), W/2, 245, 30, '#ff9876', 'center', '900', true);
       const voiceId = isTwinIntro ? (this.twinIntroSpeaker || 'luka') : this.stage.boss;
-      this.drawDialogue(c, isTwinIntro ? (this.stageIndex === 5 ? 'BLACKGATE ' : '') + voiceId.toUpperCase() : this.stage.bossName, this.bossLine('intro', voiceId), '#ff9876');
+      this.drawDialogue(c, isTwinIntro ? (this.flight ? 'CA ' : this.stageIndex === 5 ? 'BLACKGATE ' : '') + voiceId.toUpperCase() : this.stage.bossName, this.bossLine('intro', voiceId), '#ff9876');
       if (this.bossIntroAge > STREET.bossIntroSkip) STREET.text(c, 'ENTER / SPACE でスキップ', 1030, 616, 11, '#8fa6b8', 'right', '700');
     }
     if (this.finale) {
@@ -4917,6 +5384,9 @@ class NeonUprising {
       } else this.drawDialogue(c, this.player.data.name, VOICE_PROFILES[this.player.data.id].lines.finish, '#9debd4');
     }
     if (this.result) this.drawResult(c);
+    if (this.flightTransition) {
+      c.save(); this.flight.drawTransition(this,c,this.flightTransition); c.restore();
+    }
     if (this.owner.paused) this.overlay(c, 'PAUSED', 'TAKE A BREATH', 'ESC: 再開    Q: ゲーム選択に戻る');
   }
   trackHudTarget(a) {
@@ -4967,7 +5437,7 @@ class NeonUprising {
     c.restore();
   }
   drawHUD(c) {
-    const p = this.player, enemy = this.hudEnemy(), twinHUD=(this.stageIndex===2 || this.stageIndex===5)&&this.twins.length;
+    const p = this.player, enemy = this.hudEnemy(), twinHUD = this.twins.length;
     c.save();
     this.hudPanel(c,24,20,440,twinHUD?202:184,'#7cedd4');
     STREET.text(c,'1P',42,48,13,'#83aab8','left','900');
@@ -5100,10 +5570,10 @@ class NeonUprising {
               : this.stageIndex === 2
                 ? '双子から地下廃線の暗号鍵を奪取。暴走する深夜急行「DEADLINE EXPRESS」へ飛び乗れ。'
                 : this.lift
-                  // v3.41.1 [STORY-315] Stage 5 leads on to the prison; the ending line belongs to stage 6.
                   ? STREET.interlude
                   : this.stageIndex === 5
-                    ? STREET.epilogue
+                    ? STREET.manifestLead
+                    : this.flight ? STREET.epilogue
                     : '鉄の覇者オズワルドを撃破！ボーナスエリアを経て軌道エレベーターの決戦へ。')
         : 'もう一度、この戦いに挑む。',
       W / 2,
@@ -5129,6 +5599,7 @@ class NeonUprising {
     c.restore();
   }
   drawProp(c, p) {
+    if (this.flight) { this.flight.drawProp(c,p); return; }
     if (BeltArt.drawProp(c, p)) return;
     c.save();
     c.translate(p.x, p.y);
@@ -5435,6 +5906,7 @@ const classicUpdate = Game.prototype.update,
 Game.prototype.openHub = function () {
   this.street?.saveBest();
   this.street?.lift?.motor(false);
+  this.street?.flight?.silence();
   ThrowMotion.cancel(this);
   if (this.street) this.street.breakGrab();
   fighterVoice.stopAll();
@@ -5499,6 +5971,7 @@ Game.prototype.prepareStreet = function (index, stage = 0, carry = null) {
 };
 Game.prototype.startStreet = function (index, stage = 0, carry = null) {
   this.street?.lift?.motor(false);
+  this.street?.flight?.silence();
   StreetPrep.ensure(stage); // normally nothing is left to do: the caller went through prepareStreet()
   MetroCrowd.stop();
   MetroAmbience.stop();
@@ -5518,6 +5991,7 @@ Game.prototype.togglePause = function () {
     if (this.paused) {
       this.street.saveBest();
       this.street.lift?.motor(false);
+      this.street.flight?.silence();
       MetroCrowd.stop();
       MetroAmbience.stop();
       MetroSound.stopAll();
@@ -5537,6 +6011,7 @@ Game.prototype.update = function () {
   }
   if (this.isPaused()) {
     this.street?.lift?.motor(false);
+    if (this.street?.flight?.bus) this.street.flight.silence();
     MetroCrowd.stop();
     MetroAmbience.stop();
     if (this.scene === 'STREET') this.street.resetDashTap();
@@ -5644,7 +6119,7 @@ Game.prototype.draw = function () {
       STREET.text(ctx, i ? '犯罪都市を、拳で切り拓け。' : '一対一、限界を超える決闘。', x + 24, 503, 17, '#bdd0da');
       STREET.text(
         ctx,
-        i ? '1 PLAYER  /  5 STAGES + BONUS: CITY · FACTORY · RESORT · METRO · SKYHOOK' : 'ARCADE  /  VS CPU  /  VS 2P  /  TRAINING',
+        i ? '1 PLAYER  /  7 STAGES + BONUS     •     CITY TO MIDNIGHT EXPRESS' : 'ARCADE  /  VS CPU  /  VS 2P  /  TRAINING',
         x + 24,
         540,
         12,
@@ -5722,6 +6197,7 @@ Game.prototype.draw = function () {
 window.addEventListener('blur', () => {
   game.street?.saveBest();
   game.street?.lift?.motor(false);
+  game.street?.flight?.silence();
   MetroCrowd.stop();
   MetroAmbience.stop();
   MetroSound.stopAll();

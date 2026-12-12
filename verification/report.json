@@ -6,9 +6,9 @@
   "stageErrors": [],
   "voice": {
     "decoded": {
-      "count": 160,
+      "count": 171,
       "errors": [],
-      "nonSilent": 160
+      "nonSilent": 171
     },
     "mixing": {
       "channels": 2,
@@ -22,7 +22,7 @@
     "actualOutput": "non-zero signal for all six fighters"
   },
   "regressionFrames": 2880,
-  "nonThrowCombatMatchesV160": true,
+  "simulationMatchesWithoutRendering": true,
   "behavior": {
     "pure": true,
     "pause": true,

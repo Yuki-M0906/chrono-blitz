@@ -190,7 +190,9 @@ const r=await p.evaluate(async({docVersion})=>{
   // 9. A held enemy is set to the hands of each hero.
   {const lunges={};
     for(let h=0;h<6;h++){s=start(h);const pl=s.player;pl.x=s.camera+640;pl.y=600;pl.facing=1;const e=s.spawnEnemy('guard',pl.x+60,600);
-      s.grapple={mode:'hold',attacker:pl,victim:e,t:0,rest:40,aimDir:1};e.pose('GRABBED');s.updateGrab();
+      s.beginGrab(e);
+      for(let n=0;n<8;n++)s.updateGrab();
+      check(Number.isFinite(e.x)&&Number.isFinite(e.y)&&e.x===pl.x+43&&e.y===pl.y+1,'hold eased to the hands',pl.data.id);
       check(e.grabBy===pl.data.id,'the hold records the hero',[e.grabBy,pl.data.id]);
       const c=BeltArt.prisonCell(e);lunges[pl.data.id]=Math.round(-c.lunge*BeltArt.prisonScale(e,c.key));
       const g=begin(1);pl.state='HOLD';grab(g,0,660,600,pl.data.id);end('hold-'+pl.data.id);s.grapple=null;}
@@ -209,7 +211,8 @@ const unused=have.filter(f=>!used.has('prison-v3470/'+f)&&!/^design-/.test(f));
 if(have.length!==46)fails.push('prison-v3470 holds '+have.length+' pictures, not 46');
 if(unused.length)fails.push('delivered but not used: '+unused.join(', '));
 for(const n of ['prison-variants','prison-scenery']){if(!fs.existsSync('data/'+n+'.js'))fails.push('data/'+n+'.js is missing');if(!new RegExp('data/'+n+'\\.js\\?v=').test(doc))fails.push('the document does not load '+n);}
-const packs=(doc.match(/<script src="data\/[^"]+\.js\?v=/g)||[]).length;if(packs!==29)fails.push('29 packs expected, the document loads '+packs);
+const packs=(doc.match(/<script src="data\/[^"]+\.js\?v=/g)||[]).length;
+if(packs!==32 || ['sprites-transitions','flight-scenery','flight-actors'].some(id=>!doc.includes('data/'+id+'.js?v=')))fails.push('Expected 32 packs including the flight and transition art, got '+packs);
 if(errors.length)fails.push('page errors: '+errors.join(' | '));
 for(const [k,v] of Object.entries(r.shots))fs.writeFileSync(path.join(out,k+'.jpg'),Buffer.from(v,'base64'));
 fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({version:'3.47.0',pass:!fails.length,fails,measured:r.R,shots:Object.keys(r.shots)},null,1));

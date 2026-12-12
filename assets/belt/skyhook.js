@@ -143,8 +143,10 @@ class Skyhook {
         sound.playFlame('launch');
       }
       if(actor.plan==='ram'&&frame>=5&&frame<=34){
-        actor.x=STREET.clamp(actor.x+dir*(actor.enraged?20:17),street.backWall+40,street.gate-40);
-        if(frame%4===0)street.effects(actor.x-dir*65,actor.y,'#ccaf94',3);
+        const lastX=actor.x;
+        actor.x=street.enemyStep(actor,dir*(actor.enraged?20:17),40);
+        actor.ramStopped=Math.abs(actor.x-lastX)<.01;
+        if(!actor.ramStopped&&frame%4===0)street.effects(actor.x-dir*65,actor.y,'#ccaf94',3);
         const fwd=(hero.x-actor.x)*dir;
         if(!actor.contact&&Math.abs(hero.y-actor.y)<37&&fwd>=-45&&fwd<=118&&hero.z<85)
           actor.contact=street.hurt(hero,75,dir,true,'alienRam');
@@ -167,9 +169,9 @@ class Skyhook {
         street.triggerBossSuper(4,'DESPERATION ART / 超必殺','APOCALYPSE SUPERCELL','終末生体嵐','#d8ff64');
         sound.playCue('enraged');
       }
-      actor.aimDistance=Math.abs(dx);actor.aimY=hero.y;actor.impactPlayed=false;actor.pose('ALIEN_READY');return;
+      actor.aimDistance=Math.abs(dx);actor.aimY=hero.y;actor.impactPlayed=false;actor.ramStopped=false;actor.pose('ALIEN_READY');return;
     }
-    actor.walkTo(STREET.clamp(actor.x+(Math.abs(dx)>110?Math.sign(dx)*actor.speed*(actor.enraged?1.18:1):0),street.backWall+40,street.gate-40),
+    actor.walkTo(street.enemyStep(actor,Math.abs(dx)>110?Math.sign(dx)*actor.speed*(actor.enraged?1.18:1):0,40),
       STREET.clamp(actor.y+STREET.clamp(dy,-1.9,1.9),STREET.top,STREET.bottom));
   }
   projectiles(street){
@@ -584,23 +586,34 @@ class Skyhook {
     switch(actor.state){
       case 'DROP': return actor.z>380?8:actor.z>100?16:17;
       case 'WALK_F': {
-        const step=Math.floor((actor.gait||0)/5)%8;
-        return [20,21,1,22,23,2,24,0][actor.walkBack?(8-step)%8:step];
+        // One continuous sweep from rear toe-off to front contact. The old
+        // loop planted the foot twice mid-swing and stopped on idle every lap.
+        const cycle=[24,20,21,22,2,23,1],step=Math.floor((actor.gait||0)*cycle.length/40)%cycle.length;
+        return cycle[actor.walkBack?(cycle.length-step)%cycle.length:step];
       }
-      case 'HIT_STAND': return f<4?37:f<10?7:38;
-      case 'GRABBED': return actor.throwFrame===61?37:f<8?38:7;
-      case 'HIT_AIR': return actor.hp<=0&&f<11?40:f<5?37:f<12?38:39;
+      case 'HIT_STAND': return actor.z>0?(f<5?7:39):f<4?37:f<9?7:f<15?38:34;
+      case 'GRABBED': return actor.throwFrame>=62||actor.z>0?39:actor.throwFrame===61?37:f<8?38:7;
+      case 'HIT_AIR': return actor.throwFlight?39:f<5?(actor.hp<=0?40:37):f<11?38:39;
       case 'KNOCKDOWN': case 'DEAD': return f<6?41:10;
-      case 'WAKEUP': return f<4?41:f<8?42:f<12?11:19;
+      case 'WAKEUP': return f<4?41:f<7?11:f<10?42:19;
       case 'IDLE':
-        if(actor.arrivalTick!=null&&arrival<39)return [18,19,34,35,35,36,36,12][Math.floor(arrival/5)];
-        if(wounded)return [49,51,51,13][Math.floor(actor.animTick/13)%4];
-        return [12,12,13,0][Math.floor(actor.animTick/15)%4];
+        if(actor.arrivalTick!=null&&arrival>=0&&arrival<39)return [18,19,34,35,35,36,36,12][Math.floor(arrival/5)];
+        if(wounded)return [49,51,49,13][Math.floor(actor.animTick/13)%4];
+        return [12,13,12,0][Math.floor(actor.animTick/15)%4];
       case 'ALIEN_READY':
+        // Only the ram accelerates. A beam gathers at the lowered jaw,
+        // orbital calls upward, supercell expands from a low crouch.
+        if(actor.plan==='laser')return f<10?13:f<23?14:f<39?(wounded?43:25):27;
+        if(actor.plan==='orbital')return f<11?19:f<23?34:f<33?36:35;
+        if(actor.plan==='supercell')return f<10?49:f<24?43:f<39?44:50;
         if(actor.plan==='acid')return wounded?(f<15?43:44):(f<9?14:f<19?25:3);
         if(actor.plan==='tail')return f<9?11:wounded?46:f<19?5:28;
         return f<10?(wounded?49:13):f<22?(wounded?50:11):31;
       case 'ALIEN_STRIKE': {
+        // The beam lasts 42 ticks, both barrages are released on tick zero.
+        if(actor.plan==='laser')return f<42?4:f<46?27:f<49?14:12;
+        if(actor.plan==='orbital')return f<8?3:f<19?35:f<31?36:f<42?34:12;
+        if(actor.plan==='supercell')return f<7?45:f<15?44:f<26?50:f<37?46:f<45?49:51;
         if(actor.plan==='acid'){
           const beat=f%11;
           if(f<32)return beat<3?(wounded?43:25):beat<5?(wounded?44:26):beat<9?4:(wounded?45:27);
@@ -613,6 +626,7 @@ class Skyhook {
           return f<31?(wounded?48:30):f<41?19:12;
         }
         if(f<5)return 31;
+        if(actor.ramStopped&&f<35)return 33;
         if(f<35)return [6,32,15,32][Math.floor((f-5)/3)%4];
         return f<40?33:f<47?11:19;
       }
@@ -625,9 +639,14 @@ class Skyhook {
     if(!sheet)return this.fallbackCreature(actor,ctx);
     const f=actor.f;
     ctx.save();ctx.scale(actor.facing,1);
-    if(actor.state==='HIT_AIR')ctx.rotate(-Math.min(.7,f*.037));
-    if(actor.state==='HIT_STAND')ctx.rotate(-.12*Math.max(0,1-f/15));
-    if(cel===4)ctx.translate(-3*Math.exp(-Math.max(0,f%11-5)*.43),0);
+    if(actor.state==='HIT_AIR'){
+      // The launch arc already moves the whole body. Turning around the
+      // soles added a second horizontal arc and snapped back at impact.
+      const turn=Math.min(1,f/13,Math.max(0,actor.z||0)/45);
+      ctx.translate(0,-88);ctx.rotate(-.42*turn);ctx.translate(0,88);
+    }
+    if(actor.state==='HIT_STAND'&&actor.z>0)ctx.rotate(-.12*Math.max(0,1-f/15));
+    if(cel===4)ctx.translate(actor.plan==='laser'?-4*Math.exp(-f*.24):-3*Math.exp(-Math.max(0,f%11-5)*.43),0);
     if(cel===6)ctx.rotate(.022*Math.sin(f*.69));
     if(cel===9||cel===29||cel===47){
       const arc=Math.sin(Math.PI*STREET.clamp((f-8)/16,0,1));
@@ -642,6 +661,12 @@ class Skyhook {
     else if(actor.flashTimer>0&&actor.flashTimer%4<2)ctx.filter='brightness(1.45)';
     if(extra){
       const [x,y,w,h,axis,scale]=this.motionFrames[cel-16];
+      // In feral.png the tip of 47 reaches above the claws of 48. Keep
+      // the full upper arc but exclude the neighbour from the lower crop.
+      if(cel===47){
+        const left=-w*axis*scale,top=-(h-2)*scale;
+        ctx.beginPath();ctx.rect(left,top,w*scale,105*scale);ctx.rect(left,top,400*scale,h*scale);ctx.clip();
+      }
       ctx.drawImage(sheet,x,y,w,h,-w*axis*scale,-(h-2)*scale,w*scale,h*scale);
     }else{
       const [anchor,foot,scale]=this.anchors[cel];

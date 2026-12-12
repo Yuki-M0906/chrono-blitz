@@ -71,7 +71,7 @@ await run('C4b',()=>{const r=[];const s=game.street,es=window.__c4;let acted=fal
 await run('C5',()=>{const r=[];const s=T.fresh(1,0);T.room(s,0);const pl=s.player;
   T.dash();T.step(1,{KeyD:1,KeyK:1},{KeyK:1});T.step(12,{KeyD:1});T.step(1,{KeyJ:1},{KeyJ:1});T.step(4);
   r.push([!!pl.diveKick,'C5 dive kick in flight']);
-  pl.invuln=0;pl.flashTimer=0;const lit=T.body(pl),dk=pl.diveKick;pl.diveKick=null;const plain=T.body(pl);pl.diveKick=dk;
+  pl.invuln=0;pl.flashTimer=0;const lit=T.body(pl);pl.drawDiveFlame=()=>{};const plain=T.body(pl);delete pl.drawDiveFlame; // v3.48.0: same pose, flame off
   // Where the plain body is solid, the flame must change almost nothing (it is behind). The foot glow is excluded.
   let n=0,diff=0;for(let y=0;y<480;y++)for(let x=0;x<520;x++){const i=(y*520+x)*4;if(plain[i+3]<250)continue;if(Math.hypot(x-(260+pl.facing*60),y-(420-pl.z-46))<56)continue;n++;diff+=Math.abs(lit[i]-plain[i])+Math.abs(lit[i+1]-plain[i+1])+Math.abs(lit[i+2]-plain[i+2]);}
   r.push([n>3000&&diff/n<6,'C5 flame does not cover the body',{pixels:n,mean:diff/n}]);

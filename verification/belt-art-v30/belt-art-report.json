@@ -1,7 +1,7 @@
 {
-  "version": "3.47.0",
+  "version": "3.49.0",
   "loaded": {
-    "images": 269,
+    "images": 299,
     "districts": 5,
     "factory": 5,
     "monsterCells": 24,
@@ -223,7 +223,7 @@
       },
       {
         "id": "mook-knife-f-throw",
-        "ratio": 0.8901704152425131
+        "ratio": 0.8851044972737631
       },
       {
         "id": "mook-knife-f-locomotion",
@@ -862,7 +862,7 @@
     "randomCalls": 0,
     "fallback": true,
     "bossStates": true,
-    "meanRenderMs": 0.3808333333581686
+    "meanRenderMs": 0.6241666667163372
   },
   "browserErrors": []
 }

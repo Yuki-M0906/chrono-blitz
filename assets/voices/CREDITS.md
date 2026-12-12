@@ -1,4 +1,17 @@
-# 音声クレジットと生成環境 / v3.32.0
+# 音声クレジットと生成環境 / v3.49.0
+
+## ステージ7 MIDNIGHT EXPRESS（v3.49.0）
+
+CB-707便の英語音声11本は Kokoro-82M（Apache-2.0）でローカル生成。各役の台詞は `manifest.json` の `profiles` に収録。
+
+| 役 | 使用した声 | ファイル |
+| --- | --- | --- |
+| ルカ | af_sarah | `ca_luka-intro.wav` |
+| ミーシャ | bf_isabella | `ca_misha-intro.wav` |
+| ドレイク機長 | am_fenrir 63% ＋ bm_george 37% | `drake-*.wav` 6本 |
+| 館内放送・管制 | af_heart | `aster-*.wav` 3本 |
+
+プロジェクト直下で `tools/english-voice-runtime/Scripts/python.exe -B tools/generate-flight-voices.py` を実行し、続いて `node tools/build-sprites.mjs` で組み込む。ステージ6と同じローカルモデルと整音処理を使い、機長と放送にはそれぞれ専用の声質調整を行う。
 
 ## 雑魚敵の KO 悲鳴 7 本（VOICEVOX、v3.28.0 で追加、v3.32.0 で出典を記載、v3.39.0 でカリカチュアライズ再生成）
 

@@ -89,7 +89,7 @@ const report=await p.evaluate(async()=>{
     const ranks=[1,2,3,5,9,14,20,60].map(n=>{s.combo=n;return s.comboRank().grade;});check(ranks.join()==='D,D,C,B,A,S,SS,SS','combo ranks D / C / B / A / S / SS at 3 / 5 / 9 / 14 / 20 hits',ranks); }
 
   // ---- story
-  { check(STREET.story.length===6,'six chapters');
+  { check(STREET.story.length===7&&STREET.story.length===STREET_STAGES.length,'seven chapters');
     STREET.story.forEach((ch,i)=>{check(!!ch.chapter&&ch.briefing.length>20,'chapter '+(i+1)+' has a briefing');
       check(CHARACTERS.every(d=>typeof ch.quotes[d.id]==='string'&&ch.quotes[d.id].length>4),'chapter '+(i+1)+' has a line for each of the six heroes');
       check(Array.isArray(ch.radio)&&ch.radio.filter(Boolean).every(t=>t.length<=66),'chapter '+(i+1)+' radio lines fit the banner',ch.radio.filter(Boolean).map(t=>t.length)); });

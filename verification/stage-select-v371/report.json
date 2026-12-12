@@ -1,5 +1,5 @@
 {
-  "version": "3.47.0",
+  "version": "3.49.0",
   "stages": [
     {
       "id": 0,
@@ -30,6 +30,11 @@
       "id": 5,
       "label": "STAGE 6",
       "title": "BLACKGATE PENITENTIARY"
+    },
+    {
+      "id": 6,
+      "label": "STAGE 7",
+      "title": "MIDNIGHT EXPRESS"
     },
     {
       "id": "bonus",
@@ -70,6 +75,9 @@
     "fresh run on BLACKGATE PENITENTIARY",
     "pause, Q keeps BLACKGATE PENITENTIARY",
     "belt card opens hero select for stage 7",
+    "fresh run on MIDNIGHT EXPRESS",
+    "pause, Q keeps MIDNIGHT EXPRESS",
+    "belt card opens hero select for stage 8",
     "fresh run on BREAKER YARD",
     "pause, Q keeps BREAKER YARD",
     "clearing final stage returns to HUB",

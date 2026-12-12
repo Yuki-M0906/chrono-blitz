@@ -11,7 +11,7 @@ An arcade collection that runs in a desktop browser, with two games: the 1-on-1 
 | | OVERDRIVE | NEON UPRISING |
 |---|---|---|
 | Genre / ジャンル | 1-on-1 versus fighting / 対戦格闘 | Side-scrolling beat 'em up, 1 player / ベルトスクロールアクション（1 人用） |
-| Content / 内容 | 6 fighters, 4 stages / 6 人、4 ステージ | 6 stages and a bonus round, each stage with a boss / 6 ステージとボーナス、各ステージにボス |
+| Content / 内容 | 6 fighters, 4 stages / 6 人、4 ステージ | 7 stages and a bonus round, each stage with a boss / 7 ステージとボーナス、各ステージにボス |
 | Modes / モード | ARCADE, VS CPU, VS 2P, TRAINING | Start from any stage / 開始ステージを選べる |
 
 ## Controls / 操作
@@ -33,10 +33,10 @@ The demo page lists the remaining moves. / そのほかの技は、デモのペ�
 - HTML5 Canvas 2D, fixed 60 Hz simulation, 1280×720 logical resolution. / HTML5 Canvas 2D、固定 60Hz 更新、論理解像度 1280×720
 - Music and sound effects are synthesized in the browser with the Web Audio API. / BGM と効果音は Web Audio API でブラウザ内で合成
 - Plain HTML and JavaScript, with no framework and no server-side code. / フレームワークもサーバー側の処理も使わない、HTML と JavaScript だけの構成
-- The game is `ai_studio_code.html` plus the asset packs in `data/` (about 440 MiB in total), so the first load takes a while. / ゲーム本体は `ai_studio_code.html` と `data/` フォルダのアセットパック（計約 440MiB）。初回の読み込みには時間がかかります
+- The game is `ai_studio_code.html` plus the asset packs in `data/` (about 490 MiB in total), so the first load takes a while. / ゲーム本体は `ai_studio_code.html` と `data/` フォルダのアセットパック（計約 490MiB）。初回の読み込みには時間がかかります
 
 ## Credits / クレジット
 
-Character voices are English lines synthesized on the author's machine with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (model: Apache-2.0; runtime `kokoro-onnx`: MIT) and then processed for effect. The creature sounds of the last boss are original synthesis.
+Character voices are English lines synthesized on the author's machine with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (model: Apache-2.0; runtime `kokoro-onnx`: MIT) and then processed for effect. The creature sounds of the stage 5 boss are original synthesis.
 
-キャラクターボイスは、オープンソースの音声合成モデル Kokoro-82M（Apache-2.0）で作者の手元で生成し、演出用に加工した英語の台詞です。最終ボスの声は独自に合成しています。雑魚敵の悲鳴 7 本は VOICEVOX（玄野武宏、麒ヶ島宗麟、白上虎太郎、四国めたん、中国うさぎ、九州そら）で生成しました。 / The seven KO screams of ordinary enemies were made with VOICEVOX (the six speakers named above).
+キャラクターボイスは、オープンソースの音声合成モデル Kokoro-82M（Apache-2.0）で作者の手元で生成し、演出用に加工した英語の台詞です。ステージ5のボスの声は独自に合成しています。雑魚敵の悲鳴 7 本は VOICEVOX（玄野武宏、麒ヶ島宗麟、白上虎太郎、四国めたん、中国うさぎ、九州そら）で生成しました。 / The seven KO screams of ordinary enemies were made with VOICEVOX (the six speakers named above).

@@ -9,10 +9,15 @@ const read=f=>fs.readFileSync(path.join(root,f),'utf8').replace(/\r\n/g,'\n');
 const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,f))).digest('hex');
 const hashes=JSON.parse(read('assets/characters/v33/baseline-hashes.json'));
 // Still guarded against accidental edits: modules and packs no version since v3.2.0 was meant to touch.
-for(const f of ['assets/voices/engine.js','assets/voices/voicevox-config.json','assets/sprites/throws.js','assets/stages/renderer.js','data/stages.js'])assert.equal(hash(f),hashes[f],f+' preserved');
+for(const f of ['assets/voices/engine.js','assets/voices/voicevox-config.json','data/stages.js'])assert.equal(hash(f),hashes[f],f+' preserved');
+// v3.48.0 changes the lift curve. Guard the code actually shipped, with choreography tested in verify-throws.
+assert(read('ai_studio_code.html').includes(read('assets/sprites/throws.js').trim()),'current throw motion embedded');
+// v3.48.0 also widens the versus view (StageArt.draw takes viewWidth), so the stage renderer is no longer frozen either.
+// Its pictures (data/stages.js) still are. The wide view itself is tested in verify-motion-v3480.
+assert(read('ai_studio_code.html').includes(read('assets/stages/renderer.js').trim()),'current stage renderer embedded');
 const packs=require('./packs.cjs').readPacks().assets,manifest=JSON.parse(read('assets/belt/art/manifest.json'));
 // v3.21.0: the optional walk / run sheets (<id>-locomotion) are newer than the v3.3 redesign; verify-motion-v3151 covers them.
-const assets=[...Object.entries(packs.sprites).filter(([id])=>!id.endsWith('-locomotion')).map(([id,uri])=>({id,uri,file:'assets/sprites/design-v33/'+id+'.png',old:'assets/sprites/anime-v3/'+id+'.png'})),
+const assets=[...Object.entries(packs.sprites).filter(([id])=>!['landing','clinch'].includes(id)&&!id.endsWith('-locomotion')).map(([id,uri])=>({id,uri,file:'assets/sprites/design-v33/'+id+'.png',old:'assets/sprites/anime-v3/'+id+'.png'})),
  ...Object.entries(manifest.assets).filter(([id])=>/^(voss-|dash-)/.test(id)&&id!=='voss-walk').map(([id,e])=>({id,uri:packs.beltArt[id].src,file:'assets/belt/art/'+e.file,old:'assets/belt/art/anime-v3/'+id+'.png'}))];
 assert.equal(assets.length,27);
 let rawPoses=0;const alpha=[];

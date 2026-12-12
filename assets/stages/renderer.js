@@ -100,24 +100,26 @@ const StageArt = {
     if(idx===1) {rect(60,602,220,4,'#20d8de');rect(1100,602,220,4,'#eb64ac');}
     this.cache.set(idx,board);return board;
   },
-  draw(ctx, idx, camX=0, tick=0, animated=true) {
+  draw(ctx, idx, camX=0, tick=0, animated=true, viewWidth=1280) {
     const art=this.artwork.get(idx);
-    ctx.save();ctx.imageSmoothingEnabled=false;
+    // Pull back the floor with the fighters. The distant skyline changes less, like its horizontal parallax.
+    const farExtra=(viewWidth-1280)*.9;
+    ctx.save();ctx.imageSmoothingEnabled=viewWidth>1280;
     if(art) {
       const {image,horizon}=art;
-      ctx.drawImage(image,0,0,image.width,horizon,camX*0.22,0,1600,580);
+      ctx.drawImage(image,0,0,image.width,horizon,camX*0.22-farExtra*.5,0,1600+farExtra,580);
       ctx.drawImage(image,0,horizon,image.width,image.height-horizon,0,580,1600,140);
       // A restrained dark band behind fighters improves separation without flattening the scenery.
       const shade=ctx.createLinearGradient(0,320,0,590);
       shade.addColorStop(0,'rgba(5,9,20,0)');shade.addColorStop(.75,'rgba(5,9,20,0.17)');shade.addColorStop(1,'rgba(5,9,20,0)');
-      ctx.fillStyle=shade;ctx.fillRect(camX,320,1280,270);
+      ctx.fillStyle=shade;ctx.fillRect(camX,320,viewWidth,270);
     } else {
       const board=this.cache.get(idx)||this.build(idx);
-      ctx.drawImage(board,0,0,900,290,camX*0.65,0,1800,580);
+      ctx.drawImage(board,0,0,900,290,camX*0.65-farExtra*.5,0,1800+farExtra,580);
       ctx.drawImage(board,0,290,800,70,0,580,1600,140);
     }
     if(animated) {
-      ctx.save();ctx.beginPath();ctx.rect(camX,100,1280,475);ctx.clip();
+      ctx.save();ctx.beginPath();ctx.rect(camX,100,viewWidth,475);ctx.clip();
       if(idx===0) for(let i=0;i<34;i++) {const x=(i*97+tick*(i%2?.65:1.1))%1500+camX-80,y=130+(i*53+tick*.3)%430;ctx.fillStyle=i%2?'#f3b2c6':'#cc6e99';ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(tick*.025+i));ctx.fillRect(-2,-1,i%2?5:3,2);ctx.restore();}
       if(idx===1) {ctx.strokeStyle='rgba(128,211,245,0.25)';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<58;i++){const x=(i*97+tick*2)%1400+camX,y=(i*61+tick*7)%570;ctx.moveTo(x,y);ctx.lineTo(x-6,y+20);}ctx.stroke();}
       if(idx===2) {

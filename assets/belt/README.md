@@ -1,4 +1,26 @@
-# NEON UPRISING — Stage 1〜6 ＋ Bonus / v3.47.0
+# NEON UPRISING — Stage 1〜7 ＋ Bonus / v3.49.0
+
+## v3.49.0 MIDNIGHT EXPRESS
+
+ステージ6から続行するか、ゲーム選択画面右下の「ベルト開始」からステージ7を選択する。空港前から搭乗橋までが6区画、機内の普通客室から操縦室までが6区画。全26戦で75人を倒す。第9区画の中ボスはCAに扮したルカとミーシャ。第12区画のドレイク機長を倒すと、選んだ主人公が操縦を引き継ぐ。着陸は自動で進み、到着後にクリアが確定する。
+
+| 担当 | 編集するファイル |
+| --- | --- |
+| 進行、敵、アイテム、次の戦闘が始まる位置 | `engine.js` の `FLIGHT_AREAS`、`FLIGHT_ENEMIES`、`FLIGHT_LOOT`、`StreetGame` |
+| 背景、空港設備、雲、搭乗と離着陸、機内の環境音 | `flight.js` と `art/flight-v3490/` |
+| 一般敵6種、各4配色・16コマ | `flight-crew.js` と `art/flight-v3490/crew-*.png` |
+| 双子と機長、各30コマと登場カット | `flight-bosses.js` と `art/flight-v3490/boss-*.png` |
+| BGMと音声 | `../audio/engine.js` の曲9〜11、`../voices/manifest.json` と `../voices/CREDITS.md` |
+
+画像の登録は `art/manifest.json`。プロジェクト直下で `node tools/build-sprites.mjs` を実行し、本体と `data/` を同時に更新する。Chrome と Playwright のある環境では `node tools/verify-flight-v3490.cjs` で主人公6人の開始から着陸までを検査できる。任意の環境変数 `CHROME_BIN` でブラウザの場所、`FLIGHT_SHOTS` で画面の保存先を指定できる。
+
+## v3.48.0 登場人物の動きと接地
+
+主人公6人の着地と掴み・膝蹴りは `../sprites/design-v33/landing.png` と `../sprites/design-v33/clinch.png` を参照。各シートは320×256の6列×4行で、左から神楽、ヴォルト、フレイヤ、タイタン、綾女、セリーヌ。各列を上から再生する。対戦と共通の接地補正と投げの補間は `../sprites/renderer.js` と `../sprites/throws.js` にある。
+
+`engine.js` で着地、掴み、上昇技、敵の降下、決着時のスロー中の移動を更新する。敵の姿勢と装備の位置は `art.js`、ステージ5のボスは `skyhook.js` を参照。詳細な修正記録は `../../ai_studio_code.html` 冒頭の [ANIM-383]〜[DOC-389] にある。
+
+ルートで `node tools/build-sprites.mjs` を実行した後、ChromeとPlaywrightがある環境で `node tools/verify-motion-v3480.cjs` を実行する。環境変数 `MOTION_SHOTS` に出力先を設定すれば、連続画像と各ボスの攻撃画面を保存できる。ステージ検査は体力と時間を補い、検査用のダメージで進行させる。
 
 ## v3.43.0 ステージ6の背景
 
@@ -20,7 +42,7 @@
 - エリアに入ると `areaPan` までカメラが自動で進み、着いてから敵が出る（ステージ 6 だけ）。
 - 物語: 締めの文 `STREET.epilogue` はステージ 6 のクリアで出る。ステージ 5 のクリアは `STREET.interlude`。
 - ボーナス（`assets/belt/breaker-yard.js`）: 車の体力 2160。CRITICAL は弱点に合う攻撃だけ（▲ はジャンプ攻撃、◆ は地上のダッシュ攻撃か必殺技）。SS は CRITICAL 12 回以上、S は 5 回以上。結末は Enter / Space でいつでも、J / Z は持ち主の叫びの後で飛ばせる。
-- 検査は 47 本: `tools/verify-*.cjs` 44 本と `tools/verify-*.mjs` 3 本。ステージ 6 の通しは `tools/verify-stage6-run-v3470.cjs`。
+- 検査は 49 本: `tools/verify-*.cjs` 46 本と `tools/verify-*.mjs` 3 本。ステージ 6 の通しは `tools/verify-stage6-run-v3470.cjs`、人物の動きは `tools/verify-motion-v3480.cjs`、ステージ 7 の通しは `tools/verify-flight-v3490.cjs`。1 本ずつ流す（読み込みに 16〜23 秒かかり、並列だと各検査の制限 30 秒を超える）。
 
 ## v3.39.0〜v3.39.1 効果音と声の作り直し、検査の整合
 

@@ -1,7 +1,7 @@
 {
-  "version": "3.47.0",
+  "version": "3.49.0",
   "distribution": {
-    "htmlBytes": 1381647,
+    "htmlBytes": 1501159,
     "packs": [
       {
         "name": "sprites-kagura",
@@ -41,7 +41,7 @@
       {
         "name": "voices",
         "kind": "voices",
-        "size": 12689833
+        "size": 14118960
       },
       {
         "name": "belt-backgrounds",
@@ -81,7 +81,7 @@
       {
         "name": "street-mooks",
         "kind": "beltArt",
-        "size": 9355916
+        "size": 9395688
       },
       {
         "name": "boss-climax",
@@ -147,18 +147,33 @@
         "name": "belt-dash",
         "kind": "beltArt",
         "size": 20072331
+      },
+      {
+        "name": "flight-scenery",
+        "kind": "beltArt",
+        "size": 26337161
+      },
+      {
+        "name": "flight-actors",
+        "kind": "beltArt",
+        "size": 14603799
+      },
+      {
+        "name": "sprites-transitions",
+        "kind": "sprites",
+        "size": 4082653
       }
     ]
   },
   "boot": {
     "overlayGone": true,
-    "loaded": 465020759,
-    "total": 465020759,
+    "loaded": 511513164,
+    "total": 511513164,
     "failed": [],
     "sprites": null,
-    "belt": 269,
+    "belt": 299,
     "beltErrors": [],
-    "inline": 781867
+    "inline": 866430
   },
   "checks": {
     "Punch connects near the edge of the wider lane": true,

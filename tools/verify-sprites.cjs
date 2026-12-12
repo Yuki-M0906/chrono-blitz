@@ -17,7 +17,7 @@ const beltManifest = JSON.parse(fs.readFileSync(path.join(root, 'assets/belt/art
 const voiceManifest = JSON.parse(fs.readFileSync(path.join(root, 'assets/voices/manifest.json'), 'utf8'));
 // v3.21.0 [ANIM-217]: a character may have a fourth sheet, <id>-locomotion.png (walk / run). Count the ones that exist.
 const LOCOMOTION = fs.readdirSync(path.join(root, 'assets/sprites/design-v33')).filter(name => name.endsWith('-locomotion.png')).length;
-const PNG_TOTAL = 18 + LOCOMOTION + 4 + Object.keys(beltManifest.assets).length; // 18 fighter atlases + walk / run sheets + 4 versus backgrounds + belt art
+const PNG_TOTAL = 18 + LOCOMOTION + 2 + 4 + Object.keys(beltManifest.assets).length; // includes shared landing and clinch sheets
 const VOICE_TOTAL = Object.values(voiceManifest.profiles).reduce((n, p) => n + Object.keys(p.lines).length, 0);
 assert.equal((packed.match(/data:image\/(png|jpeg);base64,/g) || []).length, PNG_TOTAL); // v3.20.1: stage 5 has two JPEG aerial views
 assert.equal((packed.match(/data:audio\/wav;base64,/g) || []).length, VOICE_TOTAL);
@@ -34,10 +34,8 @@ let browser;
     Date.now = () => 1000;
   });
   const current = await context.newPage();
-  const baseline = await context.newPage();
-  for (const page of [current, baseline]) page.on('pageerror', error => errors.push(error.message));
+  current.on('pageerror', error => errors.push(error.message));
   await current.goto(pathToFileURL(path.join(root, 'ai_studio_code.html')).href);
-  await baseline.goto(pathToFileURL(path.join(root, 'ai_studio_code.v1.6.0.backup.html')).href);
   const loaded = await current.evaluate(async () => {
     await FighterSprites.ready;
     await StageArt.ready;
@@ -47,7 +45,12 @@ let browser;
   assert.deepEqual(loaded, { count: 18 + LOCOMOTION, errors: [], stages:4,stageErrors:[] });
   await current.screenshot({ path: path.join(root, 'verification/title.png') });
 
-  const simulate = () => {
+  // v3.48 changes airborne physics and knockdown velocity. Replay identical inputs with
+  // rendering disabled/enabled in this version, including the afterimages on every tick.
+  const simulate = render => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1600; canvas.height = 720;
+    const c = canvas.getContext('2d');
     let seed = 123456;
     Math.random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
     sound.init = () => {}; sound.playBGM = () => {}; sound.announce = () => {};
@@ -70,6 +73,10 @@ let browser;
         if (t % 37 === 0) input.just.KeyM = true;
         if (t % 73 === 0 && (id+1)%6 !== 3) input.just.Comma = true;
         game.update();
+        if (render) {
+          c.clearRect(0, 0, canvas.width, canvas.height);
+          game.f1.draw(c); game.f2.draw(c);
+        }
         result.push([id, t, game.timer, game.hitstop, game.superFreeze,
           ...[game.f1, game.f2].flatMap(f => [f.x, f.y, f.vx, f.vy, f.hp, f.meter, f.state, f.f, f.hitstun,
             f.blockstun, f.combo, f.hasHit, f.burstReady]), game.projs.length]);
@@ -77,8 +84,8 @@ let browser;
     }
     return result;
   };
-  const after = await current.evaluate(simulate);
-  const before = await baseline.evaluate(simulate);
+  const before = await current.evaluate(simulate, false);
+  const after = await current.evaluate(simulate, true);
   assert.deepEqual(after, before, 'Rendering integration must preserve combat simulation');
 
   const behavior = await current.evaluate(() => {
@@ -266,7 +273,7 @@ let browser;
   assert.deepEqual(errors, []);
   const report = { syntax: 'passed', embeddedAtlases: loaded.count, decodeErrors: loaded.errors,
     backgrounds:loaded.stages,stageErrors:loaded.stageErrors,voice:{decoded,mixing,actualOutput:'non-zero signal for all six fighters'},
-    regressionFrames: after.length, nonThrowCombatMatchesV160: true, behavior, additions,
+    regressionFrames: after.length, simulationMatchesWithoutRendering: true, behavior, additions,
     liveKeyboardAndAnimation: 'passed', browserErrors: errors };
   fs.writeFileSync(path.join(root, 'verification/report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));

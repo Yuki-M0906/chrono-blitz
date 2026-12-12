@@ -119,7 +119,7 @@ try {
     };
 
     // 1. Assets, voice & stage registry checks
-    check(STREET_STAGES.length === 6, '6 stages registered', STREET_STAGES.length);
+    check(STREET_STAGES.length === 7, '7 stages registered', STREET_STAGES.length); // v3.49.0 [TEST-399]: stage 7 added
     check(STREET_STAGES[5].title === 'BLACKGATE PENITENTIARY', 'Stage 6 title', STREET_STAGES[5].title);
     check(STREET_STAGES[5].areas.length === 7, 'Stage 6 has 7 distinct areas', STREET_STAGES[5].areas.length);
     check(BeltArt.prisonBoards.size === 7, 'all 7 prison backgrounds prepared', BeltArt.prisonBoards.size);
@@ -231,10 +231,10 @@ try {
     check(s.bossPhase === 2 && s.bossPhaseBlend > 0.9, 'Warden Phase-2 Blackgate Lockdown activated', { phase: s.bossPhase, blend: s.bossPhaseBlend });
     snap('08-warden-phase2');
 
-    // Stage 6 clear -> returns to HUB
+    // Stage 6 clear -> leads on to Stage 7 with the score kept (v3.49.0 [TEST-399]; it was the ending until v3.48.0)
     s.finish(true); s.resultTick = 50;
     input.just = { Enter: true }; game.update();
-    check(game.scene === 'HUB', 'Clearing Stage 6 returns to HUB', game.scene);
+    check(game.scene === 'STREET' && game.street !== s && game.street.stageIndex === 6 && game.street.score === s.score, 'Clearing Stage 6 leads to Stage 7', [game.scene, game.street.stageIndex]);
 
     fighterVoice.play = origPlay;
     return { checksCount: checks.length, shots };

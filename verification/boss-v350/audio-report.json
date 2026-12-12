@@ -118,7 +118,7 @@
         "key": "voss-intro",
         "accepted": true,
         "active": "voss-intro",
-        "signal": 0.33298438787460327
+        "signal": 0.35121679306030273
       },
       {
         "key": "voss-defeat",
@@ -154,7 +154,7 @@
         "key": "ayame-finish",
         "accepted": true,
         "active": "ayame-finish",
-        "signal": 0.09976992011070251
+        "signal": 0.0677468329668045
       },
       {
         "key": "celine-finish",

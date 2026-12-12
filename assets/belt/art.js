@@ -283,7 +283,9 @@ const BeltArt = {
   dashFrame(actor) {
     if (actor.state === 'STREET_DASH') return Math.floor(actor.f / 3) % 8;
     if (actor.state !== 'DASH_ATTACK') return null;
-    const d = STREET.dash;
+    // VOLT and CELINE's EX lunges are already live on tick two and have a
+    // shorter recovery than the common running attack.
+    const d = actor.attack?.dash ? actor.attack : STREET.dash;
     if (actor.f < d.active) return 8 + Math.min(3, Math.floor(actor.f * 4 / d.active));
     if (actor.f <= d.until) return 12 + Math.min(5, Math.floor((actor.f - d.active) * 6 / (d.until - d.active + 1)));
     return 18 + Math.min(5, Math.floor((actor.f - d.until - 1) * 6 / (d.end - d.until - 1)));
@@ -297,7 +299,7 @@ const BeltArt = {
     // started on a standing pose and its hips wandered 34 px. The dash attack (cells 8-23) stays on the dash sheet.
     const run = actor.state === 'STREET_DASH' ? this.locomotion(actor.data.id) : null;
     let nudge = null;
-    if (run) { f = this.runCell(actor.f); image = run.atlas; nudge = this.heroNudge(actor.data.id, '-locomotion', f, 'DASH_F'); }
+    if (run) { f = this.runCell(actor.runGait ?? actor.f); image = run.atlas; nudge = this.heroNudge(actor.data.id, '-locomotion', f, 'DASH_F'); }
     c.save(); c.scale(actor.facing, 1); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     if (actor.invuln > 0 && Math.floor(actor.animTick / 3) % 2) c.globalAlpha *= .72;
     if (actor.flashTimer > 0 && actor.flashTimer % 4 < 2) c.filter = 'brightness(1.48)';
@@ -305,7 +307,7 @@ const BeltArt = {
     const draw = offset => c.drawImage(image, f % 6 * cell, Math.floor(f / 6) * cell, cell, cell,
       -Math.round(FighterSprites.pivotX * scale) + offset, -Math.round(FighterSprites.pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));
     const alpha = c.globalAlpha;
-    if (actor.state === 'STREET_DASH' || actor.f <= STREET.dash.until) {
+    if (actor.state === 'STREET_DASH' || actor.f <= (actor.attack?.dash ? actor.attack.until : STREET.dash.until)) {
       c.globalAlpha = alpha * .12; draw(-32);
       c.globalAlpha = alpha * .22; draw(-16);
       c.globalAlpha = alpha;
@@ -354,15 +356,23 @@ const BeltArt = {
   risingBodyFrame(t) {
     // The body comes from the normal character atlas, at exactly its normal scale and pivot.
     // Separate VFX means a tall trail can never shrink/elongate the person to fit an action cell.
-    const keys=[[0,0],[2,41],[4,6],[5,34],[6,15],[9,37],[10,8],[12,15],
-      [15,37],[16,8],[18,15],[27,7],[31,38],[35,41],[39,11],[42,0]];
+    // updateRising hits on 6 / 12 / 18 and touches down on 42. In particular
+    // 37 and 41 have hands on the floor (and Titan's 41 has impact sparks).
+    // Tuck the knees between blows and keep the landing art off the apex.
+    const keys=[[0,0],[2,37],[4,34],[6,15],[9,7],[12,15],
+      [15,7],[18,15],[27,7],[35,38],[42,41]];
     let frame=0; for(const [at,pose] of keys) { if(t<at)break;frame=pose; } return frame;
   },
   drawRisingBody(actor, c) {
-    const frame=this.risingBodyFrame(actor.f), sheet=FighterSprites.sheets.get(actor.data.id+(frame>=24?'-motion':''));
+    const id=actor.data.id, key=this.risingBodyFrame(actor.f);
+    const frame=key===37 && id==='celine' ? 41 : key===41 && id==='titan' ? 37 : key;
+    const sheet=FighterSprites.sheets.get(id+FighterSprites.suffixOf(frame));
     if(!sheet) return false;
-    const cell=FighterSprites.cell,scale=FighterSprites.scaleFor(actor.data.id),f=frame%24;
+    const cell=FighterSprites.cell,scale=FighterSprites.scaleFor(id),f=frame%24;
     c.save(); c.scale(actor.facing,1); c.imageSmoothingEnabled=true;
+    if(actor.f>=40 && FighterSprites.drawTransition(c,id,actor.f>=42?1:0)) { c.restore(); return true; }
+    const nudge=FighterSprites.nudge(id,frame);
+    if(nudge) c.translate(Math.round(nudge.x*scale),Math.round(nudge.y*scale));
     c.drawImage(sheet.atlas,f%6*cell,Math.floor(f/6)*cell,cell,cell,
       -Math.round(FighterSprites.pivotX*scale),-Math.round(FighterSprites.pivotY*scale),Math.round(cell*scale),Math.round(cell*scale));
     c.restore(); return true;
@@ -397,8 +407,10 @@ const BeltArt = {
     return ok;
   },
   drawFlameDash(actor, c) {
-    if (actor.state !== 'DASH_ATTACK' || actor.f > STREET.dash.until + 5) return;
-    const alpha = actor.f < STREET.dash.active ? .45 : actor.f > STREET.dash.until ? .55 : .9;
+    if (actor.state !== 'DASH_ATTACK') return;
+    const d = actor.attack?.dash ? actor.attack : STREET.dash;
+    if (actor.f > d.until + 5) return;
+    const alpha = actor.f < d.active ? .45 : actor.f > d.until ? .55 : .9;
     this.drawAction('fx-fire', 18 + Math.floor(actor.f / 2) % 6, actor, c, 24, -12, alpha);
   },
 
@@ -541,7 +553,7 @@ const BeltArt = {
     } else if (actor.state === 'STREET_DASH' && this.weaponRunSheets.get(id)) {
       // v3.36.0 [ART-285] Eight armed run cells: the unarmed run cells (12-19) with the weapon in hand, at the same
       // pace and with the same foot correction. Until v3.35.0 the armed dash was one still picture sliding along.
-      const run = this.runCell(actor.f);
+      const run = this.runCell(actor.runGait ?? actor.f);
       return this.drawArmedCell(actor, c, this.weaponRunSheets.get(id), run - 12, row,
         this.heroNudge(id, '-locomotion', run, 'DASH_F'), true);
     } else if (actor.state === 'WALK_F') {
@@ -697,46 +709,60 @@ const BeltArt = {
     return spans[0][0];
   },
   twinMotionFrame(a) {
-    // Each motion row is one weapon attack. Hold the extended pose across that
-    // mode's hit frames, and visit every local frame of the row around them.
+    // Match twinAI's five-frame contact windows and the three release ticks.
+    // The two tonfa punches need a distinct recoil, otherwise the second
+    // contact at 26 looks like a hit from a stationary arm.
     const mode=a.twinMode, pattern=a.twinPattern|0, f=a.f|0;
-    const row=mode==='spear'?(pattern===2?3:1):mode==='parasol'?(pattern===2?3:1):mode==='tonfa'?2:(pattern===2?2:0);
+    const row=mode==='spear'||mode==='parasol'?(pattern===2?3:1):mode==='tonfa'?(pattern===1?2:0):(pattern===2?2:0);
     const base=row*6;
     if(a.state==='TWIN_WINDUP'){
-      const coil=((a.windup|0)-f)<=12;
+      // Cell 13 is already airborne. Save it for the last few ticks.
+      const coil=((a.windup|0)-f)<=(mode==='tonfa'&&row===2?4:12);
       return base+(coil?1:0);
     }
-    if(mode==='tonfa') return base+(f<8?2:f<32?3:f<46?4:5);
-    if(mode==='spear'&&pattern===2) return base+(f<8?2:f<24?3:f<42?4:5);
-    if(mode==='spear') return base+(f<10?2:f<24?3:f<42?4:5);
+    if(mode==='tonfa'){
+      if(row===2)return f<9?14:f<18?15:f<25?3:f<37?16:17;
+      return base+(f<9?1:f<18?2:f<25?3:f<37?4:5);
+    }
+    if(mode==='spear'){
+      if(pattern===2)return base+(f<11?1:f<22?2:f<31?3:f<41?4:5);
+      return base+(f<12?2:f<22?3:f<30?2:f<39?3:f<46?4:5);
+    }
     if(mode==='rings'){
-      const volley=(f>=4&&f<14)||(f>=18&&f<28)||(f>=32&&f<42);
-      if(volley) return base+2;
-      if(f>=50) return base+5;
-      if((f>=14&&f<18)||(f>=42&&f<50)) return base+4;
-      return base+3;
+      if(f>=42)return base+5;
+      const beat=f%14;
+      return base+(beat<4?2:beat<8?3:4);
     }
-    if(pattern===2){
-      if(f<10) return base+2;
-      if(f<24) return base+3;
-      if(f<40) return base+4;
-      return base+5;
-    }
-    return base+(f<10?2:f<26?3:f<42?4:5);
+    if(pattern===2)return base+(f<11?1:f<22?2:f<26?3:f<30?4:5);
+    return base+(f<8?2:f<14?3:f<22?4:f<29?3:f<40?5:2);
   },
   resortPose(a) {
+    if(a.state==='TWIN_WINDUP'&&a.twinMoving&&a.f<a.windup-12&&this.beachSheets.has(a.resort+'-walk')){
+      const back=!!a.twinRetreating;
+      return [a.resort+'-walk',this.enemyWalkCell(a.resort,a.twinApproach/(a.speed||2.4),back,!back)];
+    }
     if(a.twin&&['TWIN_WINDUP','TWIN_ATTACK'].includes(a.state)) return [a.resort+'-motion',this.twinMotionFrame(a)];
-    if(a.armored&&['CHARGE','SLAM'].includes(a.state))return ['warlord',a.state==='CHARGE'?9+Math.floor(a.f/5)%3:a.f<20?12:a.f<32?15:11];
+    if(a.armored){
+      const n=a.f|0;
+      if(a.state==='WINDUP')return ['warlord',n<a.windup*.45?1:a.plan==='slam'||a.plan==='thunder'?12:8];
+      if(a.state==='CHARGE')return ['warlord',n<10?9:n<24?10:11];
+      if(a.state==='SLAM'){
+        if(a.plan==='crescent'&&n<10)return ['warlord',n<5?9:10];
+        return ['warlord',n<12?12:n<17?13:n<20?14:n<33?15:n<42?18:11];
+      }
+      if(a.state==='WAKEUP')return ['warlord',n<3?20:n<8?21:n<12?18:0];
+      if(a.state==='HIT_STAND')return ['warlord',a.z>0?17:n<10?16:18];
+    }
     // Every life-sheet cell belongs to a state the actor actually enters.
     // Walk phase is a.gait, which restarts when a step begins. Strikes rotate
     // across attacks. Hit timing and damage stay on the caller.
     const life=a.resort+'-life';
     if(this.beachSheets.has(life)){
       const tick=a.animTick|0, af=a.f|0;
-      if(a.dead||a.state==='DEAD') return [life, af<8?22:23];
-      if(a.state==='KNOCKDOWN') return [life, af<12?22:23];
-      // Knee rise is only on the base sheet. Stumble (life 21) leads into it.
-      if(a.state==='WAKEUP') return af<4?[life,23]:af<7?[life,21]:af<11?[a.resort,21]:[life,0];
+      // 22 is still flying and 21 is a backward stumble. Once on the floor,
+      // go from lying to one knee to a bent stance without re-launching.
+      if(a.dead||a.state==='DEAD'||a.state==='KNOCKDOWN')return [life,23];
+      if(a.state==='WAKEUP')return af<3?[life,23]:af<8?[a.resort,21]:af<12?[a.resort,18]:[life,0];
       if(a.state==='GRABBED'){
         if((a.throwFrame|0)>=62||a.z>24) return [life,22];
         if((a.throwFrame|0)===61) return [life,18];
@@ -744,12 +770,12 @@ const BeltArt = {
         if(af<12) return [life,19];
         return [a.resort,18];
       }
-      if(a.state==='HIT_AIR') return [life, af<6?20:af<12?21:22];
-      if(a.state==='HIT_STAND') return [life, af<7?18:af<13?19:20];
+      if(a.state==='HIT_AIR') return [life, a.throwFlight?22:af<5?20:af<10?21:22];
+      if(a.state==='HIT_STAND') return [life, a.z>0?22:af<6?20:af<13?19:18];
       if(a.state==='WINDUP') return [life, af<Math.floor((a.windup||24)*.55)?12:13];
       if(a.state==='ATK_H'){
         const strike=[14,15,16][(a.strike|0)%3];
-        return [life, af<4?13:af<16?strike:af<24?17:0];
+        return [life, af<6?13:af<16?strike:af<24?17:0];
       }
       if(a.state==='WALK_F'&&this.beachSheets.has(a.resort+'-walk')){
         // v3.21.0 [ANIM-219] Eight-cell walk, and an eight-cell jog while closing in from far away.
@@ -771,9 +797,10 @@ const BeltArt = {
       }
       if(a.state==='IDLE'){
         if(a.twin){
+          // Life 12-17 are real strikes. Idle must never telegraph a phantom attack.
           const spans=a.enraged
-            ?[[2,40],[3,12],[2,28],[12,18],[13,16],[14,20],[15,20],[16,20],[17,18],[5,24]]
-            :[[0,32],[1,36],[3,12],[4,36],[5,40],[2,18],[12,18],[13,16],[14,20],[15,20],[16,20],[17,18]];
+            ?[[2,40],[3,12],[2,28],[1,18],[4,20],[1,18]]
+            :[[0,32],[1,36],[3,12],[4,36],[5,40],[2,18],[1,22]];
           return [life, this.lifeBeat(tick, spans)];
         }
         const spans=[[0,44],[3,14],[1,52],[2,20],[4,44],[5,60],[0,28],[4,36]];
@@ -851,35 +878,33 @@ const BeltArt = {
   // weapons barely reach it), measured from the given pivot. Low poses (crouch, tumble, lying) use the box centre.
   anchorCache: new Map(),
   cellAnchors(key, canvas, pivotX) {
+    if (key.startsWith('hero-') && FighterSprites.marks.has(key.slice(5))) return FighterSprites.marks.get(key.slice(5));
     if (this.anchorCache.has(key)) return this.anchorCache.get(key);
     const cell = FighterSprites.cell, c = canvas.getContext('2d', { willReadFrequently: true }), cells = [];
     for (let f = 0; f < 24; f++) {
-      const d = c.getImageData(f % 6 * cell, Math.floor(f / 6) * cell, cell, cell).data;
-      let left = cell, right = -1, top = cell, bottom = -1;
-      for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) if (d[(y * cell + x) * 4 + 3] > 170) {
-        if (x < left) left = x; if (x > right) right = x; if (y < top) top = y; if (y > bottom) bottom = y;
-      }
-      if (bottom < 0) { cells.push(null); continue; }
-      const h = bottom - top, columns = new Uint16Array(cell); let count = 0;
-      for (let y = Math.round(top + h * .48); y <= Math.round(top + h * .66); y++)
-        for (let x = 0; x < cell; x++) if (d[(y * cell + x) * 4 + 3] > 170) { columns[x]++; count++; }
-      let hip = (left + right) / 2, seen = 0;
-      for (let x = 0; x < cell && count; x++) { seen += columns[x]; if (seen * 2 >= count) { hip = x; break; } }
-      cells.push({ hip: hip - pivotX, centre: (left + right) / 2 - pivotX, bottom: bottom - FighterSprites.pivotY, h });
+      const data = c.getImageData(f % 6 * cell, Math.floor(f / 6) * cell, cell, cell).data;
+      cells.push(FighterSprites.measureCell(data, pivotX));
     }
     this.anchorCache.set(key, cells);
     return cells;
   },
-  // Shift (in source pixels) that puts this cell's body over the idle pose's body. Upright poses align hips.
-  // Walk sheets have one sole line of their own: put cell 0's soles where the idle pose stands (source px).
-  resortWalkDrop(id) {
-    if (!id.endsWith('-walk')) return 0;
-    const name = id.slice(0, -5), sheet = this.beachSheets.get(id), px = FighterSprites.pivotX + 32;
+  // Match grounded poses to the actual idle sole. One common shift for the
+  // entire walk/jog sheet preserves the airborne part of the stride.
+  resortFloorDrop(id, f) {
+    const name = id.replace(/-(life|motion|walk)$/, ''), sheet = this.beachSheets.get(id), px = FighterSprites.pivotX + 32;
     const life = this.beachSheets.get(name + '-life'), base = this.beachSheets.get(name);
     const ref = (life ? this.cellAnchors('beach-' + name + '-life', life, px)[0] : null) || (base ? this.cellAnchors('beach-' + name, base, px)[0] : null);
-    const own = sheet ? this.cellAnchors('beach-' + id, sheet, px)[0] : null;
+    const own = sheet ? this.cellAnchors('beach-' + id, sheet, px)[id.endsWith('-walk')?0:f] : null;
     return ref && own ? ref.bottom - own.bottom : 0;
   },
+  // Parasol and spear cross the pelvis band, so the median x sometimes
+  // follows the prop instead of the hips. Correct using the planted rear
+  // foot in each row. E.g. Misha 8..11 land at -104,-134,-139,-186 px.
+  resortPlant: {
+    'misha-motion': {3:12,4:13,5:26,9:30,10:35,11:82,20:7,23:44},
+    'luka-motion': {8:18,9:31,20:20,21:27}
+  },
+  // Shift (in source pixels) that puts this cell's body over the idle pose's body. Upright poses align hips.
   resortNudge(id, f) {
     const sheet = this.beachSheets.get(id), base = this.beachSheets.get(id.replace(/-(life|motion|walk)$/, ''));
     if (!sheet || !base) return 0;
@@ -889,7 +914,8 @@ const BeltArt = {
       this.cellAnchors('beach-' + id.replace(/-(life|motion|walk)$/, ''), base, px)[0];
     if (!cellInfo || !ref) return 0;
     const upright = cellInfo.h > ref.h * .75;
-    return Math.max(-90, Math.min(90, ref.hip - (upright ? cellInfo.hip : cellInfo.centre)));
+    const shift = Math.max(-90, Math.min(90, ref.hip - (upright ? cellInfo.hip : cellInfo.centre)));
+    return shift + (this.resortPlant[id]?.[f] || 0);
   },
   // v3.20.2 [ANIM-216] Walk cycle of the fighter atlases in the side-scrolling mode.
   // The shared cycle alternates the base walk cells (2, 3, 4, 5: contact, passing, contact, passing) with four cells
@@ -921,23 +947,21 @@ const BeltArt = {
   // and running the hips stay over the feet and the soles stay on one line; other states keep their authored lunge.
   heroNudge(id, suffix, f, state) {
     if (!['IDLE', 'WALK_F', 'WALK_B', 'DASH_F'].includes(state)) return null;
-    const sheet = FighterSprites.sheets.get(id + suffix), idle = FighterSprites.sheets.get(id);
-    if (!sheet || !idle) return null;
-    const cellInfo = this.cellAnchors('hero-' + id + suffix, sheet.atlas, FighterSprites.pivotX)[f];
-    const cells = this.cellAnchors('hero-' + id, idle.atlas, FighterSprites.pivotX), ref = cells[0];
-    if (!cellInfo || !ref) return null;
-    // One sole line for every character (source px below the pivot). Attack cells already sit within a few px of it;
-    // TITAN's idle and walk cells were drawn up to 13 px low, so he sank and rose whenever he started or stopped.
-    const floor = 6;
-    // The walk / run sheet has one sole line of its own; cells that are higher are the flight phase of the run.
-    if (suffix === '-locomotion') return { x: Math.max(-70, Math.min(70, ref.hip - cellInfo.hip)), y: floor - (this.cellAnchors('hero-' + id + suffix, sheet.atlas, FighterSprites.pivotX)[0]?.bottom ?? floor) };
-    return { x: Math.max(-70, Math.min(70, ref.hip - cellInfo.hip)), y: Math.max(-14, Math.min(14, floor - cellInfo.bottom)) };
+    return FighterSprites.nudge(id, (suffix === '-locomotion' ? 72 : 0) + f);
   },
   drawResortActor(a,c) {
     const [id,f]=this.resortPose(a),image=this.beachPalette(id,a.resortHue||0);if(!image)return false;
-    const cell=FighterSprites.cell,k=FighterSprites.scaleFor(a.data.id);c.save();c.scale(a.facing,1);c.imageSmoothingEnabled=true;
-    if(id.endsWith('-walk')) c.translate(0, Math.round(this.resortWalkDrop(id)*k));
-    else if(a.state==='WALK_F'){
+    // Three life sheets swap head and feet between the airborne and prone
+    // drawings. Resolve this in local coordinates, including the wake-up hold.
+    const flip=(f===23&&(id==='coral-life'||id==='pearl-life'))||(f===22&&id==='luka-life');
+    const cell=FighterSprites.cell,k=FighterSprites.scaleFor(a.data.id);c.save();c.scale(flip?-a.facing:a.facing,1);c.imageSmoothingEnabled=true;
+    // Lift for the painted takeoff only. The real HIT_AIR arc is already supplied by StreetActor.
+    if(id==='warlord'&&f===13)c.translate(0,-18);
+    else if(id==='luka-motion'&&(f===13||f===14)){
+      const beat=f===13?a.f-a.windup+4:a.f+4;
+      c.translate(0,-16*Math.sin(Math.PI*beat/13));
+    }else if(!a.z)c.translate(0,Math.round(this.resortFloorDrop(id,f)*k));
+    if(a.state==='WALK_F'&&!id.endsWith('-walk')){
       const who=a.resort;
       const passing=(who==='coral'&&f===7)||(who==='azure'&&(f===7||f===9))||(who==='misha'&&f===9);
       const bob=f===11?-2:(passing?1:0);
@@ -1888,8 +1912,9 @@ const BeltArt = {
   // v3.46.0 [STAGE6-367] Which attack cell a twin shows: the hit cell on the frames her blows or rings leave.
   prisonTwinCell(a) {
     const f = a.f || 0, mode = a.twinMode;
-    const marks = mode === 'tonfa' ? [12, 26] : mode === 'rings' ? [8, 22, 36] : [16, 32];
+    const marks = mode === 'tonfa' ? [12, 26] : mode === 'rings' ? [8, 22, 36] : mode === 'parasol' ? [16, 30] : [16, 32];
     if (f >= marks[marks.length - 1] + 14) return 4;
+    if (f >= marks[marks.length - 1] + 5) return 3;
     for (const m of marks) { if (f >= m - 1 && f < m + 5) return 2; if (f >= m + 5 && f < m + 10) return 3; }
     return 1;
   },
@@ -1927,7 +1952,8 @@ const BeltArt = {
       else if (onFire && has('burn-' + key)) { out.sheet = 'burn-' + key; out.idx = a.dead && f > 20 ? 2 : 1; out.pivot = 182; out.scale = down; out.bobY = this.prisonLieDrop; out.burnt = true; }
       else if (has('down-' + key)) { out.sheet = sk('down'); out.idx = 1; out.pivot = 182; out.scale = down; out.bobY = this.prisonLieDrop; }
       else { out.idx = 5; out.lie = this.prisonLie[key] || 84; }
-    } else if (st === 'HIT_AIR' || (st === 'HIT_STAND' && a.z > 0)) {
+    } else if (st === 'HIT_AIR' || (st === 'HIT_STAND' && a.z > 0) ||
+               (st === 'GRABBED' && a.throwFrame >= 62 && a.z > 0)) {
       if (onFire && st === 'HIT_AIR' && has('burn-' + key)) { out.sheet = 'burn-' + key; out.idx = 0; out.scale = down; out.burnt = true; }
       else if (has('down-' + key)) { out.sheet = sk('down'); out.idx = 0; out.scale = down; }
       else { out.idx = 5; out.rot = -Math.PI * 0.2; }
@@ -1947,7 +1973,7 @@ const BeltArt = {
       out.idx = f < 12 ? (f % 4 < 2 ? 4 : 3) : f < 24 ? 3 : 0;
     } else if (melee && has('melee-' + key)) {
       out.sheet = sk('melee'); out.scale = this.prisonMeleeScale[role] || 1;
-      out.idx = st === 'SLAM' ? (f < 18 ? 0 : f < 36 ? 1 : 2) : (f < 5 ? 0 : f < 18 ? 1 : 2);
+      out.idx = st === 'SLAM' ? (f < 20 ? 0 : f < 36 ? 1 : 2) : (f < 6 ? 0 : f < 18 ? 1 : 2);
     } else if (melee) {
       out.idx = 3; const hitAt = st === 'SLAM' ? 18 : 4;
       out.lunge = f < hitAt ? -6 * Math.min(1, f / hitAt) : 22 * Math.max(0, 1 - (f - hitAt) / 14);
@@ -1980,6 +2006,11 @@ const BeltArt = {
     } else if ((st === 'WINDUP' || st === 'ATK_H') && !a.robot && role !== 'warden' && has('attack-' + key)) {
       // v3.46.0 [STAGE6-367] Five cells: the blow lands on frame 6 of ATK_H (cell 2 from frame 3).
       out.sheet = 'attack-' + key; out.idx = st === 'WINDUP' ? 0 : f < 3 ? 1 : f < 12 ? 2 : f < 20 ? 3 : 4;
+    } else if (st === 'TWIN_WINDUP' && a.twinMoving && f < a.windup - 12 && has('walk-' + key)) {
+      // Pincer movement can cover a full lane before the actual wind-up.
+      const hold = this.prisonStride[key] * this.prisonScale(a, key) / 3;
+      const step = Math.floor((a.twinApproach || 0) / hold) % 6;
+      out.sheet = 'walk-' + key; out.idx = a.twinRetreating ? (6 - step) % 6 : step;
     } else if ((st === 'TWIN_WINDUP' || st === 'TWIN_ATTACK') && has('attack-' + key)) {
       out.sheet = 'attack-' + key; out.idx = st === 'TWIN_WINDUP' ? 0 : this.prisonTwinCell(a);
     } else if (st === 'GATLING_AIM' || st === 'WINDUP' || st === 'TWIN_WINDUP') {
@@ -1993,7 +2024,9 @@ const BeltArt = {
       // The cell follows the distance walked (gait x speed), so a planted foot stays where it is on the floor.
       out.sheet = p2 && has('walk-warden-p2') ? 'walk-warden-p2' : 'walk-' + key;
       const hold = (this.prisonStride[key] || 175) * this.prisonScale(a, key) / 3;
-      const step = st === 'CHARGE' ? Math.floor(t / 4) % 6 : Math.floor((a.gait || 0) * (a.speed || 2.4) / hold) % 6;
+      // Use real travel for a charge too, so a wall stops the feet.
+      const travel = st === 'CHARGE' ? (a.chargeTravel ?? t * hold / 4) : (a.gait || 0) * (a.speed || 2.4);
+      const step = Math.floor(travel / hold) % 6;
       out.idx = a.walkBack && st === 'WALK_F' ? (6 - step) % 6 : step;
     } else if (st === 'CHARGE' || st === 'WALK_F') {
       const seq = [1, 0, 2, 0];
@@ -2371,13 +2404,28 @@ const BeltArt = {
   },
 
   bossFrame(actor, state, f) {
+    // Burning deaths reach us before StreetActor maps DEAD to KNOCKDOWN.
+    if (state === 'DEAD' || actor.dead) state = 'KNOCKDOWN';
     const thrown = ThrowMotion.sprite(actor, state, f);
     if (thrown !== null) return thrown;
     // Keep the boss's silhouette stable too; idle atlases differ in size and stance.
     if (state === 'IDLE') return 0;
-    if (actor.state === 'WINDUP') return actor.plan === 'slam' ? 44 : 39;
+    if (actor.state === 'WINDUP') {
+      // The shared renderer's f is locked at 4 here. Use real anticipation
+      // time, and keep the travelling streaks of pose 39 off the wind-up.
+      const phase = actor.f / (actor.windup || 50);
+      if (actor.plan === 'charge' || actor.plan === 'super_voss') return phase < .32 ? 11 : phase < .72 ? 36 : 47;
+      return phase < .28 ? 41 : phase < .62 ? 45 : 44;
+    }
+    if (actor.state === 'CHARGE') {
+      const stride = Math.floor((actor.chargeTravel ?? f*14) / 42);
+      return [39,16,40,16][stride%4];
+    }
     // Match the existing damage / sound event at SLAM frame 20 exactly.
-    if (actor.state === 'SLAM') return f < 20 ? 44 : f < 33 ? 14 : f < 43 ? 47 : 11;
+    if (actor.state === 'SLAM') {
+      if (actor.plan === 'mortar' && f < 9) return 46;
+      return f < 20 ? 44 : f < 33 ? 14 : f < 43 ? 47 : 11;
+    }
     if (state === 'WALK_F' && this.bossWalk) return 72 + this.enemyWalkCell('voss', actor.gait ?? f, actor.walkBack); // v3.21.0 [ANIM-219] IRON VOSS: eight-cell walk sheet
     if (state === 'WALK_F') return this.walkCell(actor.gait ?? f, actor.walkBack, this.walkHold + 1); // IRON VOSS: same four matching cells, a heavier pace
     return FighterSprites.frame('titan', state, f, actor.animTick, actor.blockstun > 0, actor.vy);
@@ -2385,22 +2433,29 @@ const BeltArt = {
 
   monsterPose(a) {
     const f=a.f, seq=(start,count,step)=>start+Math.min(count-1,Math.floor(f/step));
-    if(a.dead) return ['maw-hurt',f<5?18:19];
-    if(a.state==='KNOCKDOWN') return ['maw-hurt',f<5?18:19];
+    if(a.dead||a.state==='DEAD'||a.state==='KNOCKDOWN') return ['maw-hurt',f<5?18:19];
     if(a.state==='WAKEUP') return ['maw-hurt',20+Math.min(3,Math.floor(f/3))];
     if(a.state==='GRABBED') return ['maw-hurt',a.monsterHit==='rising'?6:a.throwFrame>=62?Math.min(17,a.throwFrame-48):a.throwFrame===61?13:12];
     if(a.state==='THROWING') return ['maw-hurt',seq(14,4,5)];
-    if(a.state==='HIT_AIR') return ['maw-hurt',a.throwFlight?14+Math.min(3,Math.floor(f/4)):6+Math.min(5,Math.floor(f/4))];
+    // Throw samples 62..64 already played 14..16 during the lift.
+    if(a.state==='HIT_AIR') return ['maw-hurt',a.throwFlight?(f<5?16:17):6+Math.min(5,Math.floor(f/4))];
+    if(a.state==='HIT_STAND'&&a.z>0)return ['maw-hurt',9];
     if(a.state==='HIT_STAND') return ['maw-hurt',a.monsterHitHeavy?3+Math.min(2,Math.floor(f/4)):Math.min(2,Math.floor(f/4))];
     if(a.state==='WINDUP') {
-      if(a.plan==='breath') return ['maw-breath',Math.min(5,Math.floor(f/10))];
-      if(a.plan==='slam') return ['maw-motion',6+Math.min(3,Math.floor(f*4/Math.max(1,a.windup)))];
-      return ['maw-motion',18+Math.min(2,Math.floor(f*3/Math.max(1,a.windup)))];
+      const phase=f/(a.windup||50);
+      if(a.plan==='breath'||a.plan==='super_maw') return ['maw-breath',Math.min(5,Math.floor(phase*6))];
+      if(a.plan==='charge') return ['maw-motion',phase<.35?6:phase<.7?18:12];
+      if(a.plan==='meteors') return ['maw',phase<.4?0:phase<.72?1:2];
+      if(a.plan==='geyser') return ['maw-motion',18+Math.min(2,Math.floor(phase*3))];
+      return ['maw-motion',6+Math.min(2,Math.floor(phase*3))];
     }
     if(a.state==='BREATH') return ['maw-breath',f<18?6+Math.floor(f/3):f<66?12+Math.floor((f-18)/4)%6:18+Math.min(5,Math.floor((f-66)/3))];
-    if(a.state==='SLAM') return ['maw-motion',f<20?8+Math.min(1,Math.floor(f/10)):f<30?10:11];
-    if(a.state==='CHARGE') return ['maw-motion',12+Math.floor(f/3)%6];
-    if(a.state==='ATK_H') return ['maw-motion',18+Math.min(5,Math.floor(f/5))];
+    if(a.state==='SLAM'){
+      if(a.plan==='geyser'&&f<9)return ['maw-motion',f<5?21:22];
+      return ['maw-motion',f<9?8:f<20?9:f<28?10:f<38?11:f<46?6:0];
+    }
+    if(a.state==='CHARGE') return ['maw-motion',12+Math.floor((a.chargeTravel??f*14)/42)%6];
+    if(a.state==='ATK_H') return ['maw-motion',f<3?19:f<6?20:f<14?21:f<22?22:23];
     if(a.state==='WALK_F'&&this.monsterAtlases.has('maw-walk')) return ['maw-walk',this.enemyWalkCell('maw',a.gait??a.animTick,a.walkBack)]; // v3.21.0 [ANIM-219]
     if(a.state==='WALK_F'){const step=Math.floor((a.gait??a.animTick)/5)%6;return ['maw-motion',a.walkBack?(6-step)%6:step];}
     return ['maw',0];
@@ -2408,6 +2463,9 @@ const BeltArt = {
   monsterFrame(a) { return this.monsterPose(a)[1]; },
   monsterFoot(actor) {
     const [id,frame]=this.monsterPose(actor);
+    // In the three flight cells of the charge the feet clear the ground.
+    // Use the grounded contact as a common origin through the whole stride.
+    if(id==='maw-motion'&&frame>=12&&frame<=17)return this.monsterContacts.get(id)[12];
     return actor.z>0?FighterSprites.pivotY:id==='maw'?this.monsterCells[frame].bottom+1:this.monsterContacts.get(id)[frame];
   },
   drawMonster(actor, c) {

@@ -1,5 +1,5 @@
 {
-  "version": "3.41.0",
+  "version": "3.49.0",
   "engine": "Kokoro-82M (Apache-2.0, local synthesis) + Theatrical 2-Stage Prosody, NCC-PSOLA Pitch Contouring & Studio Mastering",
   "language": "en-US",
   "profiles": {
@@ -291,6 +291,40 @@
       "credit": "Kokoro-82M (am_puck)",
       "lines": {
         "ohmygod": "OH MY GOD!!!!!!"
+      }
+    },
+    "ca_luka": {
+      "voice": "Kokoro:af_sarah",
+      "neuralVoice": "af_sarah",
+      "credit": "Kokoro-82M (af_sarah)",
+      "lines": {"intro": "Welcome aboard! Remember us from Blackgate?"}
+    },
+    "ca_misha": {
+      "voice": "Kokoro:bf_isabella",
+      "neuralVoice": "bf_isabella",
+      "credit": "Kokoro-82M (bf_isabella)",
+      "lines": {"intro": "Fasten your seat belt. This could get rough!"}
+    },
+    "drake": {
+      "voice": "Kokoro:am_fenrir+bm_george",
+      "credit": "Kokoro-82M (am_fenrir, bm_george)",
+      "lines": {
+        "intro": "Nobody walks off my plane. You and the evidence are going down!",
+        "charge": "Out of my way!",
+        "turn": "Brace for impact!",
+        "phase": "No turning back!",
+        "hurt": "Gah!",
+        "defeat": "No! My plane... Give it back!"
+      }
+    },
+    "aster": {
+      "voice": "Kokoro:af_heart",
+      "neuralVoice": "af_heart",
+      "credit": "Kokoro-82M (af_heart)",
+      "lines": {
+        "gate": "Final call for flight seven oh seven.",
+        "clearance": "Seven oh seven, cleared to land.",
+        "arrival": "Welcome to Meridian Bay."
       }
     },
     "warden": {

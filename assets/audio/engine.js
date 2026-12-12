@@ -132,7 +132,11 @@ const ARCADE_TRACKS = [
   {
     id: 8, name: 'REDLINE RIG', subtitle: 'Skyhook Ascent', bpm: 156,
     root: 40, scale: [0,2,3,5,7,8,10], style: 'industrial', swing: .035
-  }
+  },
+  // CB-707. The four-note boarding call passes from a keyboard to strings and then brass.
+  {id:9, name:'LAST CALL', subtitle:'Aster International', bpm:132, root:40, style:'airside', swing:.058},
+  {id:10,name:'ABOVE THE STORM', subtitle:'Flight CB-707', bpm:148, root:38, style:'airside', swing:.017},
+  {id:11,name:'TERMINAL VELOCITY', subtitle:'The Captain', bpm:162, root:36, style:'airside', swing:0}
 ];
 
 // Each phrase entry: [degOffset, lenSteps, velocity, isChordRelative]
@@ -2150,6 +2154,44 @@ class SoundEngine {
         rate: 1
       });
 
+    if(cfg.style==='airside'){
+      const high=trackId===10, duel=trackId===11, tail=bar%8, lift=section%2;
+      const prog=duel?[0,0,1,3,0,-2,-4,-1]:high?[0,3,5,-2,-4,0,-2,7]:[0,-4,3,-2,0,5,-4,-2];
+      const root=cfg.root+(lift?[8,10,0,3,5,8,10,7][tail]:prog[tail]);
+      const minor=(root-cfg.root===0||root-cfg.root===5||duel), third=minor?3:4;
+      const sync=duel?[0,3,6,8,9,12,14]:high?[0,3,6,8,11,14]:[0,2,6,9,11,14];
+      if((isChamber?[0,10]:duel?[0,3,6,8,10,14]:high?[0,6,8,11]:[0,6,10]).includes(s))
+        perc('kick',s===0?.63:.47,-.01,.26);
+      if(s===12||(!isChamber&&s===4)){
+        perc('snare',.47,-.1,.26);perc('clap',.21,.23,.14);
+        if(duel)perc('orch:orchsnare',.17,-.32,.28);
+      }
+      if(!isChamber && (s%2===0||s===15&&tail%2))perc(s===14?'openhat':'hat',s%4?.15:.085,.37,.14);
+      if(tail%4===3&&s>=13)perc('tom',.21+(s-13)*.062,.26-(s-13)*.23,.23);
+      if(!tail&&!s)perc('crash',.17,-.22,.82);
+      if((isChamber?[0,6,10]:sync).includes(s)){
+        const p=root+(s===14?7:s===11?12:0);
+        note('bass',p,s===0?3.4:1.7,.41,-.04);
+        if(!isChamber&&(duel||lift||s===6)){
+          note('guitar',p+12,1.7,.24,-.36);
+          if(duel)note('guitar',p+19,1.55,.19,.34);
+        }
+      }
+      if(!s||s===8&&lift){
+        const chord=duel?'horn':high?'strings':'keys';
+        for(const [i,n] of [12,12+third,19].entries())note(chord,root+n,duel?3.9:7.4,.138,(i-1)*.35);
+      }
+      const call=tail%2===0?[[0,7,3],[3,12,2],[6,15,3],[10,14,5]]:
+        high?[[1,10,4],[6,7,3],[9,5,2],[12,7,4]]:
+        duel?[[0,12,3],[4,10,2],[7,7,2],[10,6,2],[13,7,3]]:[[2,7,3],[6,5,2],[9,3,4],[14,2,2]];
+      for(const [on,n,d] of call)if(s===on){
+        const key=cfg.root+12+n+(tail===4||tail===5?5:0);
+        note(isChamber?'piano':duel?'trumpet':high?'strings':'lead',key,d,.28,.16);
+        if(lift&&!isLastBar)note(duel?'strings':'keys',key+12,d*.84,.13,-.22);
+      }
+      if(!duel&&s%4===2&&bar>1)note('keys',root+[19,24,24+third,24][(s-2)/4],1.7,.16,-.36);
+      return events;
+    }
     if(cfg.style==='industrial'){
       const chorus=section%2===1,breakdown=bar>=16&&bar<20;
       const root=cfg.root+(chorus?[0,3,10,5,0,3,5,7]:[0,0,3,-2,0,5,3,-2])[bar%8];

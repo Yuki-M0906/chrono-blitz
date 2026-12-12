@@ -8,6 +8,10 @@ const FighterSprites = {
   visualScale: 1.15,
   scaleFor(id) { return (id === 'titan' ? 1.48 : 1.36) * .5 * this.visualScale; },
   sheets: new Map(),
+  // Shared transition sheets use one column per hero. Four rows per action.
+  landing: null, clinch: null,
+  columns: ['kagura','volt','freya','titan','ayame','celine'],
+  marks: new Map(),
   // Cells 0-23 base, 24-47 in-betweens, 48-71 throws, 72-95 walk / run (v3.21.0, optional per character).
   suffixOf(frame) { return frame >= 72 ? '-locomotion' : frame >= 48 ? '-throw' : frame >= 24 ? '-motion' : ''; },
   errors: [],
@@ -19,6 +23,12 @@ const FighterSprites = {
       const image = new Image();
       image.onload = () => {
         try {
+          if (id === 'landing' || id === 'clinch') {
+            if (image.width !== 1920 || image.height !== 1024) throw Error('Expected 6 x 4 cells of 320 x 256');
+            this[id] = image;
+            resolve();
+            return;
+          }
           const atlas = this.prepareAtlas(image, id);
           // v3.33.0 The one-colour silhouette (afterimages) is made the first time it is drawn. Made up front for all
           // 24 sheets it held 324 MB that most sessions never show.
@@ -83,6 +93,8 @@ const FighterSprites = {
     atlas.width = cell * 6; atlas.height = cell * 4;
     const c = atlas.getContext('2d', { willReadFrequently: true });
     const motion = key.endsWith('-motion'), throwing = key.endsWith('-throw'), dash = key.startsWith('dash-');
+    const register = key.startsWith('mook-') || this.columns.includes(key.split('-')[0]);
+    const marks = [];
     for (let frame = 0; frame < 24; frame++) {
       const col = frame % 6, row = Math.floor(frame / 6);
       // Full 64px bleed preserves long blades, capes and horizontal defeats. Components
@@ -100,8 +112,11 @@ const FighterSprites = {
       }
       const effects = key.startsWith('rise-') || key.startsWith('fx-') ? true : dash ? frame >= 12 && frame <= 17 : motion ? [18,20,21,22].includes(frame) : !throwing && [12,14,15,16,17].includes(frame);
       // Titan uppercut15 otherwise captures detached rock chips from the neighboring rush16.
-      this.cleanCell(c, col * cell, row * cell, effects && !(key === 'titan' && frame === 15));
+      const pixels = this.cleanCell(c, col * cell, row * cell, effects && !(key === 'titan' && frame === 15));
+      // Measure once on the cleaned pixels already in memory. No canvas readback on a first hit or first step.
+      if (register) marks.push(this.measureCell(pixels, this.pivotX));
     }
+    if (register) this.marks.set(key, marks);
     return atlas;
   },
 
@@ -146,54 +161,132 @@ const FighterSprites = {
       if (!fringe) pixels[p * 4 + 3] = 0;
     }
     ctx.putImageData(image, x, y);
+    return pixels;
+  },
+
+  measureCell(data, pivotX) {
+    const size = this.cell;
+    let left = size, right = -1, top = size, bottom = -1;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (data[(y * size + x) * 4 + 3] > 170) {
+      if (x < left) left = x; if (x > right) right = x; if (y < top) top = y; bottom = y;
+    }
+    if (bottom < 0) return null;
+    const h = bottom - top, columns = new Uint16Array(size);
+    let count = 0, seen = 0, hip = (left + right) / 2;
+    for (let y = Math.round(top + h * .48); y <= Math.round(top + h * .66); y++)
+      for (let x = left; x <= right; x++) if (data[(y * size + x) * 4 + 3] > 170) { columns[x]++; count++; }
+    for (let x = left; x <= right && count; x++) { seen += columns[x]; if (seen * 2 >= count) { hip = x; break; } }
+    return { hip: hip - pivotX, centre: (left + right) / 2 - pivotX, bottom: bottom - this.pivotY, h };
+  },
+
+  // Register a sole, not a bounding box. A runner in flight retains its authored lift, and a tumbling
+  // body rotates around its centre. Equipment and attack effects are allowed to extend past the body.
+  nudge(body, frame) {
+    const sheet = this.marks.get(body + this.suffixOf(frame)), pose = sheet?.[frame % 24], ref = this.marks.get(body)?.[0];
+    if (!pose || !ref) return null;
+    const floor = 6, mook = body.startsWith('mook-');
+    const limit = (v, max) => Math.max(-max, Math.min(max, v));
+    if (frame >= 72) return { x: mook ? 0 : limit(ref.hip - pose.hip, 70), y: floor - sheet[0].bottom };
+    if (frame === 19 || (frame >= 62 && frame <= 67)) {
+      const centre = frame === 67 ? -96 : -118;
+      return { x: limit(-pose.centre, 60), y: centre - (pose.bottom - pose.h / 2) };
+    }
+    if (frame === 20 || frame === 68 || frame === 69)
+      return { x: -pose.centre, y: floor - pose.bottom };
+    const air = frame === 7 || frame === 13 || frame === 38;
+    const plant = frame === 6 || frame === 18 || frame === 21 || frame === 37 || frame === 41 ||
+      frame === 42 || frame === 43 || frame === 47 || frame >= 70;
+    // Do not move the waist of an intentional lunge all the way back to idle.
+    const x = mook ? 0 : limit(ref.hip - pose.hip, plant || air ? 52 : 30);
+    return { x, y: air ? 0 : floor - pose.bottom };
+  },
+
+  // Simulation owns the last few frames of altitude and the input-neutral settling timer.
+  landingRow(actor, state, f) {
+    if (!this.landing || actor.blockstun > 0 || actor.team === 1 || actor.weapon > 0) return -1;
+    if (actor.landingTicks > 0 && (state === 'IDLE' || state === 'DASH_B'))
+      return actor.landingTicks >= 4 ? 1 : actor.landingTicks >= 2 ? 2 : 3;
+    if (state === 'WAKEUP' && f >= 11) return 3;
+    const height = actor.z ?? (GROUND_Y - actor.y);
+    if (!(height > 0) || actor.vy <= 0 || height > Math.max(18, actor.vy * 2.6)) return -1;
+    if (state === 'JUMP' || state === 'DASH_B' || (state === 'ATK_J_L' && f > 10) ||
+        (state === 'ATK_J_H' && f > 14) || (state === 'SP_2' && f > 20) || (state === 'SP_3' && f > 19)) return 0;
+    return -1;
+  },
+  drawTransition(ctx, id, row, image = this.landing) {
+    const col = this.columns.indexOf(id), scale = this.scaleFor(id);
+    if (!image || row < 0 || col < 0) return false;
+    ctx.drawImage(image, col * 320, row * 256, 320, 256,
+      -Math.round(160 * scale), -Math.round(244 * scale), Math.round(320 * scale), Math.round(256 * scale));
+    return true;
   },
 
   frame(id, state, f, tick, blocking, vy = 0) {
-    if (blocking && !state.startsWith('HIT')) return state === 'CROUCH' ? 6 : (Math.floor(tick / 4) % 2 ? 42 : 21);
-    const cycle = (frames, speed) => frames[Math.floor(tick / speed) % frames.length];
+    if (blocking && !state.startsWith('HIT')) return state === 'CROUCH' ? 6 : (tick < 3 ? 42 : 21);
+    // VOLT 11 is a raised knee. TITAN 41 is a ground smash, not a normal crouch.
+    const recover = id === 'volt' ? 0 : 11, low = id === 'titan' ? 37 : 41;
     const phase = (windup, end, active, follow = 35) => f < Math.ceil(windup / 2) ? 34 : f < windup ? 8 :
-      f <= end ? (f < windup + 4 ? active : follow) : f < end + 5 ? 36 : 11;
+      f <= end ? (f < windup + 4 ? active : follow) : f < end + 5 ? 36 : recover;
     switch (state) {
       // Independently painted idle cells vary in anatomy; cycling them makes the whole body pulse.
       case 'IDLE': return 0;
       case 'WALK_F': return [2, 28, 3, 29, 4, 30, 5, 31][Math.floor(f/3)%8];
       case 'WALK_B': return [31, 5, 30, 4, 29, 3, 28, 2][Math.floor(f/3)%8];
-      case 'DASH_F': return [39, 16, 40, 16][Math.floor(f/3)%4];
-      case 'DASH_B': return f < 4 ? 37 : vy > 0 ? 38 : 7;
-      case 'CROUCH': return f < 3 ? 41 : 6;
-      case 'JUMP': return f < 4 ? 37 : vy > 2 ? 38 : 7;
-      case 'ATK_L': return f < 1 ? 32 : f < 3 ? 8 : f < 6 ? 9 : f <= 7 ? 33 : f < 11 ? 36 : 11;
+      case 'DASH_F': return [2, 3, 4, 5][Math.floor(f/4)%4];
+      case 'DASH_B':
+      case 'JUMP': return f < 2 && vy < 0 ? (id === 'celine' ? 41 : 37) : vy > 2 ? 38 : 7;
+      case 'CROUCH': return f < 3 ? low : 6;
+      case 'ATK_L': return f < 1 ? 32 : f < 3 ? 8 : f < 6 ? 9 : f <= 7 ? 33 : f < 11 ? 36 : recover;
       case 'ATK_H': return phase(6, 13, 10, id === 'volt' ? 10 : 35);
       case 'ATK_F_H': return phase(8, 15, 10, id === 'volt' ? 10 : 35);
-      case 'ATK_C_L': return f < 3 ? 6 : f <= 7 ? 12 : f < 11 ? 41 : 6;
-      case 'ATK_C_H': return f < 4 ? 41 : f < 7 ? 6 : f <= 14 ? 12 : f < 20 ? 41 : 6;
-      case 'ATK_J_L': return f < 3 ? 37 : f <= 10 ? 13 : 38;
-      case 'ATK_J_H': return f < 5 ? 37 : f <= 14 ? 13 : 38;
+      case 'ATK_C_L': return f < 3 ? 6 : f <= 7 ? 12 : f < 11 ? low : 6;
+      case 'ATK_C_H': return f < 4 ? low : f < 7 ? 6 : f <= 14 ? 12 : f < 20 ? low : 6;
+      case 'ATK_J_L': return f < 3 ? 7 : f <= 10 ? 13 : vy > 2 ? 38 : 7;
+      case 'ATK_J_H': return f < 5 ? 7 : f <= 14 ? 13 : vy > 2 ? 38 : 7;
       case 'THROW': return phase(5, 13, 22, 22);
-      case 'SP_1': return f < 5 ? 8 : f < 11 ? 44 : f <= 22 ? 14 : f < 27 ? 36 : 11;
-      case 'SP_2': return phase(5, 20, ['kagura', 'ayame'].includes(id) ? 15 : 16,
-        ['kagura', 'ayame'].includes(id) ? 15 : cycle([39, 16, 40], 3));
-      case 'SP_3': return phase(id === 'titan' ? 7 : 6, 19,
+      case 'SP_1': return f < 5 ? 8 : f < 11 ? 44 : f <= 22 ? 14 : f < 27 ? 36 : recover;
+      case 'SP_2':
+        if (id === 'kagura' || id === 'ayame') return f > 20 ? 38 : phase(5, 20, 15, 15);
+        // Advance the rush from its own start. VOLT's three contacts are on 5, 9 and 15.
+        if (f >= 5 && f <= 20) return id === 'volt'
+          ? (f < 9 ? 39 : f < 15 ? 40 : 16) : (f < 9 ? 39 : f < 13 ? 16 : 40);
+        return phase(5, 20, 16);
+      case 'SP_3':
+        if (id === 'volt' && f > 19) return 38;
+        return phase(id === 'titan' ? 7 : 6, 19,
         { kagura: 16, volt: 15, freya: 17, titan: 22, ayame: 16, celine: 17 }[id],
         { kagura: 40, volt: 15, freya: 46, titan: 22, ayame: 40, celine: 46 }[id]);
-      case 'SUPER': return f < 3 ? 45 : f < 5 ? 8 : f <= 30 ? [17, 46, 35, 17, 46, 10][Math.floor((f - 5) / 4) % 6] : f < 37 ? 36 : 11;
-      case 'BURST': return f < 3 ? 41 : f < 6 ? 45 : f < 14 ? 17 : f < 20 ? 46 : 42;
+      case 'SUPER': return f < 3 ? 45 : f < 5 ? 8 : f < 12 ? 17 : f < 18 ? 35 :
+        f < 24 ? 10 : f <= 30 ? 46 : f < 37 ? 36 : recover;
+      case 'BURST': return f < 3 ? low : f < 6 ? 45 : f < 14 ? 17 : f < 20 ? 46 : 21;
       case 'HIT_STAND': return f < 6 ? 18 : 43;
       case 'HIT_AIR': return 19;
       case 'KNOCKDOWN': return 20;
-      case 'WAKEUP': return f < 3 ? 20 : f < 7 ? 47 : f < 10 ? 41 : 21;
+      case 'WAKEUP': return f < 2 ? 20 : f < 6 ? 70 : f < 10 ? 47 : recover;
       case 'VICTORY': return 23;
       default: return 0;
     }
   },
 
-  draw(fighter, ctx, x, y, facing, state, f, silhouette, motion = fighter) {
+  pose(fighter, state, f, silhouette, motion = fighter) {
     const id = fighter.data.id;
     const throwFrame = !silhouette ? ThrowMotion.sprite(fighter,state,f) : null;
-    const phase = (state==='WALK_F'||state==='WALK_B') ? fighter.gait??f : f;
-    // v3.20.2 [ANIM-216] The side-scrolling mode supplies its own walk cell (see BeltArt.walkCell). Versus fighters never set it.
-    const ownWalk = fighter.walkCell && (state === 'WALK_F' || state === 'WALK_B') ? fighter.walkCell(state === 'WALK_B') : null;
-    let frame = throwFrame ?? ownWalk ?? this.frame(id, state, phase, motion.animTick, !silhouette && fighter.blockstun > 0, motion.vy);
+    if (throwFrame != null) return throwFrame;
+    const blocking = !silhouette && fighter.blockstun > 0;
+    const walking = state === 'WALK_F' || state === 'WALK_B';
+    if (!blocking && walking && fighter.walkCell) return fighter.walkCell(state === 'WALK_B');
+    if (!blocking && !fighter.walkCell && (walking || state === 'DASH_F') && this.sheets.has(id + '-locomotion')) {
+      const step = Math.floor((motion.gait ?? f) / 3) % 8;
+      return (walking ? 72 : 84) + (state === 'WALK_B' ? (8 - step) % 8 : step);
+    }
+    // A street punk using VOLT's stats has a painted punch follow-through of its own.
+    const body = fighter.mook ? 'mook' : id;
+    return this.frame(body, state, walking ? motion.gait ?? f : f, motion.animTick - (fighter.guardTick ?? -10), blocking, motion.vy);
+  },
+
+  draw(fighter, ctx, x, y, facing, state, f, silhouette, motion = fighter) {
+    const id = fighter.data.id;
+    let frame = this.pose(fighter, state, f, silhouette, motion);
     const suffix = this.suffixOf(frame);
     let sheet = this.sheets.get(id + suffix);
     if(!sheet && frame>=48){frame=state==='HIT_AIR'?19:state==='KNOCKDOWN'?20:state==='WAKEUP'?47:22;sheet=this.sheets.get(id+(frame>=24?'-motion':''));}
@@ -208,8 +301,7 @@ const FighterSprites = {
     if (fighter.streetPalette && fighter.streetPalette.remap) frame = fighter.streetPalette.remap(frame);
     if (fighter.streetPalette && (!silhouette || fighter.streetPalette.remap)) sheet = fighter.streetPalette.get(this.suffixOf(frame)) || sheet;
     const metroId = !silhouette && fighter.metroHue !== undefined ? id + this.suffixOf(frame) : null;
-    // v3.20.1 [ANIM-211] The side-scrolling mode may ask for a per-cell correction (see BeltArt.heroNudge). Versus fighters never set it.
-    const nudge = fighter.poseNudge ? fighter.poseNudge(id, this.suffixOf(frame), frame % 24, state) : null;
+    const nudge = this.nudge(fighter.streetPalette?.mook || id, frame);
     frame %= 24;
     const tick = fighter.animTick;
     const cell = this.cell;
@@ -221,7 +313,9 @@ const FighterSprites = {
     ctx.scale(facing, 1);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    if (!silhouette && fighter.invuln > 0 && state !== 'DROP' && Math.floor(tick / 3) % 2) ctx.globalAlpha *= 0.72;
+    // In a clinch both silhouettes overlap. Fading the foreground fighter made the
+    // opponent's limbs show through their body during the catch and the first knee.
+    if (!silhouette && fighter.invuln > 0 && state !== 'DROP' && state !== 'THROWING' && Math.floor(tick / 3) % 2) ctx.globalAlpha *= 0.72;
     const hitFlash = !silhouette && fighter.flashTimer > 0 && fighter.flashTimer % 4 < 2;
     const blueBurn = !silhouette && fighter.blueBurnTicks > 0;
     const extraFilter = blueBurn ? 'hue-rotate(175deg) saturate(2.4) brightness(1.15)' : hitFlash ? 'brightness(1.48)' : '';
@@ -230,6 +324,12 @@ const FighterSprites = {
     // such enemy was drawn through a canvas filter on every frame (38 ms per frame on the stage 4 platform).
     const metroCell = metroId ? this.metroCell(metroId, frame, fighter.metroHue, fighter.metroSaturation || 1) : null;
     if (extraFilter) ctx.filter = extraFilter;
+    const holding = fighter.team === 0 && fighter.state === 'HOLD' && state === 'THROWING';
+    if (!silhouette && (holding ? this.drawTransition(ctx, id, fighter.clinchRow ?? 1, this.clinch) :
+        this.drawTransition(ctx, id, this.landingRow(fighter, state, f)))) {
+      ctx.restore();
+      return true;
+    }
     if (nudge) ctx.translate(Math.round(nudge.x * scale), Math.round(nudge.y * scale));
     if (metroCell) ctx.drawImage(metroCell, 0, 0, cell, cell,
       -Math.round(pivotX * scale), -Math.round(pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));

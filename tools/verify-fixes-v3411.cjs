@@ -24,13 +24,15 @@ const r=await p.evaluate(async()=>{
   const start=(stage)=>{input.keys={};input.just={};game.startStreet(0,stage);const s=game.street;s.intro=0;s.storyBanner=null;return s;};
   const drawnText=()=>{const log=[],orig=STREET.text;STREET.text=function(c,t){log.push(String(t));return orig.apply(this,arguments);};try{game.draw();}finally{STREET.text=orig;}return log;};
 
-  // 1. Story: stage 5 leads on, stage 6 ends it.
-  check(STREET.story.length===6,'six chapters',STREET.story.length);
+  // 1. Story: stage 5 leads to prison, then to the flight.
+  check(STREET.story.length===7,'seven chapters',STREET.story.length);
   check(!/FINAL/.test(STREET.story[4].chapter),'stage 5 is not the final chapter',STREET.story[4].chapter);
-  check(/^FINAL CHAPTER/.test(STREET.story[5].chapter),'stage 6 is the final chapter',STREET.story[5].chapter);
+  check(/^CHAPTER 06/.test(STREET.story[5].chapter),'stage 6 leads to the airport',STREET.story[5].chapter);
+  check(/^FINAL CHAPTER/.test(STREET.story[6].chapter),'the plane is the final chapter',STREET.story[6].chapter);
   check(!Object.values(STREET.story[4].quotes).some(q=>/最後|最終/.test(q))&&!/最終/.test(STREET.story[4].briefing),'stage 5 lines do not say "last"');
   {const s=start(4);s.finish(true);s.resultTick=60;const t=drawnText();check(t.includes(STREET.interlude)&&!t.includes(STREET.epilogue),'stage 5 clear text leads to the prison',t.filter(x=>x.length>20));}
-  {const s=start(5);s.finish(true);s.resultTick=60;const t=drawnText();check(t.includes(STREET.epilogue),'stage 6 clear text is the ending',t.filter(x=>x.length>20));snap('result-stage6');}
+  {const s=start(5);s.finish(true);s.resultTick=60;const t=drawnText();check(t.includes(STREET.manifestLead)&&!t.includes(STREET.epilogue),'stage 6 yields the airline ticket',t.filter(x=>x.length>20));snap('result-stage6');}
+  {const s=start(6);s.finish(true);check(s.flightLanding&&!s.result,'land before clear');for(let i=0;i<500&&!s.result;i++)one();s.resultTick=60;const t=drawnText();check(s.flightLanded&&t.includes(STREET.epilogue),'stage 7 clear text is the ending',t.filter(x=>x.length>20));snap('result-stage7');}
   {const s=start(3);s.finish(true);s.resultTick=60;const t=drawnText();check(t.some(x=>/オズワルドを撃破/.test(x)),'stage 4 clear text unchanged in place');}
 
   // 2. Waves and props.

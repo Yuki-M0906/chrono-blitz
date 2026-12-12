@@ -59,7 +59,13 @@ const packs = [
   {name:'prison-moves',kind:'beltArt',data:art(id=>PRISON_MOVES.test(id)&&!PRISON_VARIANTS.test(id))},
   {name:'prison-variants',kind:'beltArt',data:art(id=>PRISON_VARIANTS.test(id))},
   {name:'prison-scenery',kind:'beltArt',data:art(id=>PRISON_SCENERY.test(id))},
-  {name: 'belt-dash', kind: 'beltArt', data: art(id => id.startsWith('dash-'))}
+  {name: 'belt-dash', kind: 'beltArt', data: art(id => id.startsWith('dash-'))},
+  {name:'flight-scenery',kind:'beltArt',data:art(id=>id.startsWith('flight-')&&!/^flight-(crew|boss)-/.test(id))},
+  {name:'flight-actors',kind:'beltArt',data:art(id=>/^flight-(crew|boss)-/.test(id))},
+  {name: 'sprites-transitions', kind: 'sprites', data: {
+    landing: 'data:image/png;base64,' + b64('assets', 'sprites', 'design-v33', 'landing.png'),
+    clinch: 'data:image/png;base64,' + b64('assets', 'sprites', 'design-v33', 'clinch.png')
+  }}
 ];
 {
   const taken = new Map();
@@ -155,6 +161,9 @@ const beltCode = beltBegin+'\nconst BELT_ART_SOURCES = CB_ASSETS.beltArt;\n'+
   fs.readFileSync(path.join(root,'assets/belt/art.js'),'utf8')+'\n'+
   fs.readFileSync(path.join(root,'assets/belt/breaker-yard.js'),'utf8')+'\n'+
   fs.readFileSync(path.join(root,'assets/belt/skyhook.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/belt/flight-crew.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/belt/flight-bosses.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/belt/flight.js'),'utf8')+'\n'+
   fs.readFileSync(path.join(root,'assets/belt/engine.js'),'utf8')+'\n'+beltEnd;
 if(find(html,beltBegin)>=0) html=cut(html,beltBegin,beltEnd,beltCode);
 else html=html.replace('const game = new Game();',()=>beltCode+'\n\nconst game = new Game();\ngame.scene = \'HUB\';');

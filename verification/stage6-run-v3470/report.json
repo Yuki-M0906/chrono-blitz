@@ -3,16 +3,16 @@
  "pass": true,
  "fails": [],
  "measured": {
-  "frames": 22272,
+  "frames": 23112,
   "result": "clear",
   "areas": {
    "0": 1,
-   "1": 1349,
-   "2": 3010,
-   "3": 4838,
-   "4": 9212,
-   "5": 11742,
-   "6": 13762
+   "1": 1427,
+   "2": 3161,
+   "3": 5170,
+   "4": 10068,
+   "5": 12210,
+   "6": 13972
   },
   "kinds": [
    "automaton",
@@ -27,27 +27,27 @@
    "shanker"
   ],
   "maxEnemies": 5,
-  "blows": 357,
+  "blows": 367,
   "sheets": {
-   "guard": 6,
+   "guard": 5,
    "inmate": 6,
    "enforcer": 6,
    "shanker": 5,
-   "chainbrute": 5,
+   "chainbrute": 6,
    "midboss": 11,
    "automaton": 8,
    "gunbot": 7,
-   "heavybot": 5,
-   "boss": 21
+   "heavybot": 7,
+   "boss": 22
   },
-  "states": 87,
+  "states": 90,
   "fx": {
    "scars": 6,
-   "fxRings": 386,
+   "fxRings": 458,
    "pods": 2,
-   "bolts": 467
+   "bolts": 622
   },
-  "attacksOnHero": 128
+  "attacksOnHero": 129
  },
  "shots": [
   "area1",
