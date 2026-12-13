@@ -3,7 +3,7 @@ const BeltArt = {
   images: new Map(),
   boards: new Map(),
   factoryBoards: new Map(),
-  metroBoards:new Map(), resortBoards:new Map(), resortWater:new Map(), beachSheets:new Map(), beachPalettes:new Map(), beachDecor:[],
+  metroBoards:new Map(), metroGlass:new Map(), resortBoards:new Map(), resortWater:new Map(), beachSheets:new Map(), beachPalettes:new Map(), beachDecor:[],
   monsterSheet: null,
   monsterCells: [],
   monsterAtlases: new Map(),
@@ -57,7 +57,7 @@ const BeltArt = {
             this.trainFrames=[top,this.bounds(g,0,img.height/2,img.width,img.height/2)];this.trainBounds=top;
           }
           else if(id==='beach-decor')this.prepareBeachDecor(img);
-          else if(id.startsWith('beach-')&&id.endsWith('-walk'))this.beachSheets.set(id.slice(6),this.prepareWalkAtlas(img,96));
+          else if(id.startsWith('beach-')&&id.endsWith('-walk'))this.beachSheets.set(id.slice(6),this.prepareWalkAtlas(img,96,this.twinWalkMarks[id]));
           else if(id.startsWith('beach-'))this.beachSheets.set(id.slice(6),this.prepareBeachAtlas(img));
           else if (id.startsWith('factory-')) this.prepareBoard(Number(id.slice(-1)), img, entry.horizon, this.factoryBoards);
           else if (id === 'maw') {
@@ -120,6 +120,7 @@ const BeltArt = {
               bc.imageSmoothingEnabled = true; bc.imageSmoothingQuality = 'high';
               bc.drawImage(img, 0, 0, img.width, split, 0, 0, board.width, this.curbY);
               bc.drawImage(img, 0, split, img.width, img.height - split, 0, this.curbY, board.width, board.height - this.curbY);
+              if (st <= 1) this.joinStreetBoard(bc, 4, st === 1);
               this.bossP2Boards.set(st, board);
             }
           }
@@ -330,10 +331,27 @@ const BeltArt = {
   // hips at x = 128, soles at y = 249, 6 px margin. Each cell is copied as it is (no bleed from its neighbours).
   // `left` is where the cell's left edge goes inside the 384 px atlas cell: 96 for the seaside sheets (their atlases
   // keep 96 px of bleed on the left), 64 for the others.
-  prepareWalkAtlas(image, left) {
+  // Measured hip and last opaque sole in each 256px cell, first walking,
+  // then jogging. Align them once at load. Jog 3 and 7 clear the floor.
+  twinWalkMarks: {
+    'beach-luka-walk': [
+      [129,250],[128,250],[128,250],[129,250],[127,250],[128,250],[127,250],[125,250],
+      [127,250],[125,250],[129,249],[124,246],[129,250],[129,251],[128,250],[124,247]
+    ],
+    'beach-misha-walk': [
+      [127,251],[131,251],[129,251],[130,250],[126,251],[128,250],[126,250],[123,250],
+      [127,250],[127,250],[130,250],[125,245],[128,251],[128,251],[127,250],[123,245]
+    ]
+  },
+  prepareWalkAtlas(image, left, marks) {
     const c=document.createElement('canvas'),cell=FighterSprites.cell; c.width=cell*6; c.height=cell*4;
     const g=c.getContext('2d',{willReadFrequently:true});
-    for(let f=0;f<24;f++) g.drawImage(image,f%6*256,Math.floor(f/6)*256,256,256,f%6*cell+left,Math.floor(f/6)*cell+64,256,256);
+    for(let f=0;f<24;f++) {
+      const pin=marks?.[f<12?f:f-4];
+      if(marks&&f%12>=8)continue;
+      const dx=pin?128-pin[0]:0, dy=pin?(f===15||f===19?245:249)-pin[1]:0;
+      g.drawImage(image,f%6*256,Math.floor(f/6)*256,256,256,f%6*cell+left+dx,Math.floor(f/6)*cell+64+dy,256,256);
+    }
     return c;
   },
   // Cell of an enemy walk sheet. `hold` is in units of actor.gait (one unit = one frame at the actor's full walking
@@ -417,9 +435,25 @@ const BeltArt = {
   prepareMetroBoard(index,image,horizon){
     const board=document.createElement('canvas');board.width=1920;board.height=641;
     const c=board.getContext('2d'),split=Math.round(image.height*horizon);
+    c.imageSmoothingQuality='high';
     c.drawImage(image,0,0,image.width,split,0,0,1920,440);
     c.drawImage(image,0,split,image.width,image.height-split,0,440,1920,201);
     this.metroBoards.set(index,board);
+    // Preserve the original chipped glass and hairline cracks over the moving tunnel.
+    // Read only this 128px strip during loading, never the playing field during combat.
+    if (index === 1 || index === 2) {
+      const glass = document.createElement('canvas');
+      glass.width = board.width; glass.height = 128;
+      const g = glass.getContext('2d', { willReadFrequently:true });
+      g.drawImage(board, 0, -190);
+      const rgba = g.getImageData(0, 0, glass.width, glass.height), a = rgba.data;
+      for (let j=0; j<a.length; j+=4) {
+        const light = (a[j]*2 + a[j+1]*3 + a[j+2]) / 6;
+        a[j+3] = 38 + Math.max(0, light - 60) * 2.25;
+      }
+      g.putImageData(rgba, 0, 0);
+      this.metroGlass.set(index, glass);
+    }
   },
   prepareBoard(index, image, horizon = .685, boards = this.boards) {
     const board = document.createElement('canvas');
@@ -429,13 +463,27 @@ const BeltArt = {
     // Pin the painted curb to the existing depth plane. Buildings never change the playable bounds.
     c.drawImage(image, 0, 0, image.width, split, 0, 0, board.width, this.curbY);
     c.drawImage(image, 0, split, image.width, image.height - split, 0, this.curbY, board.width, board.height - this.curbY);
-    if (index > 0 && boards!==this.resortBoards && boards!==this.metroBoards) {
-      c.globalCompositeOperation = 'destination-in';
-      const blend = c.createLinearGradient(0, 0, 192, 0);
-      blend.addColorStop(0, 'rgba(0,0,0,0)'); blend.addColorStop(1, 'rgba(0,0,0,1)');
-      c.fillStyle = blend; c.fillRect(0, 0, board.width, board.height);
-    }
+    if (index > 0 && (boards === this.boards || boards === this.factoryBoards))
+      this.joinStreetBoard(c, index, boards === this.factoryBoards);
     boards.set(index, board);
+  },
+
+  // v3.50.0 The 192px overlaps used to superimpose two walls, signs and lit windows on
+  // one another. Meet at an actual drainpipe / corner / girder above the kerb. Only the
+  // pavement needs a wide dissolve. Coordinates are local to the incoming 1432px board.
+  joinStreetBoard(c, index, factory) {
+    const join = (factory ? [0,15,49,89,66] : [0,134,10,12,116])[index];
+    c.save();
+    c.globalCompositeOperation = 'destination-out';
+    const strip = (y, h, t) => {
+      const g = c.createLinearGradient((join-6)*(1-t), 0, (join+6)*(1-t)+192*t, 0);
+      g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.fillRect(0, y, 192, h);
+    };
+    strip(0, 419, 0);
+    for (let y=419; y<451; y++) strip(y, 1, (y-419)/32);
+    strip(451, this.floorBottom-451, 1);
+    c.restore();
   },
 
   bounds(c, x, y, width, height) {
@@ -640,14 +688,34 @@ const BeltArt = {
     this.bossCells.set(id, cells);
   },
 
+  resortGlints: new Map(),
   prepareResortWater(index) {
     const source=this.resortBoards.get(index),water=document.createElement('canvas');water.width=source.width;water.height=source.height;
     const c=water.getContext('2d',{willReadFrequently:true});c.drawImage(source,0,0);const d=c.getImageData(0,0,water.width,water.height);
-    for(let y=0;y<water.height;y++)for(let x=0;x<water.width;x++){
-      const i=(y*water.width+x)*4,r=d.data[i],g=d.data[i+1],b=d.data[i+2];
-      const ocean=y>215&&y<420&&x>(index===3?700:390)&&g>105&&b>120&&r<g*.83;
-      if(!ocean)d.data[i+3]=0;
-    }c.putImageData(d,0,0);this.resortWater.set(index,water);
+    // Per-room waterlines exclude awnings, windows, tiled floors and the sky through the arches.
+    const spans = [[610,265,1432,340],[165,249,1380,419],[535,251,1432,354],
+                   [574,307,1015,342],[785,225,1432,324]];
+    const [left,top,right,bottom] = spans[index], a = d.data, highlights = [];
+    for (let y=0; y<water.height; y++) {
+      let start = -1;
+      for (let x=0; x<=water.width; x++) {
+        const j = (y*water.width+x)*4;
+        // The quayside and the infinity-pool deck project into the bounding boxes.
+        const wet = x>=left && x<right && y>=top && y<bottom &&
+          !(index===1 && y < 413 - .22*x) && !(index===2 && x<770 && y<304) &&
+          !(index===3 && x>861 && x<949) && !(index===4 && x<941 && y<273) &&
+          a[j+1]>98 && a[j+2]>118 && a[j]<a[j+1]*.74 && a[j+2]>a[j+1]*.91;
+        if (wet) { if (start<0) start=x; continue; }
+        if (x<water.width) a[j+3]=0;
+        if (start<0) continue;
+        // Keep three stationary pixels at either end so the wake cannot cross the railings.
+        for (let k=start;k<x;k++) a[(y*water.width+k)*4+3] = Math.max(0,Math.min(k-start-2,x-k-3)*68);
+        if (x-start>48 && y%3===1) highlights.push([start+18+((y*79+start*11)%(x-start-36)),y]);
+        start=-1;
+      }
+    }
+    c.putImageData(d,0,0);this.resortWater.set(index,water);
+    this.resortGlints.set(index,highlights.filter((_,n)=>n%Math.ceil(highlights.length/14)===0));
   },
   prepareBeachAtlas(image) {
     // Lunges cross the nominal cell's left edge. Include horizontal bleed only,
@@ -676,7 +744,7 @@ const BeltArt = {
     c.save();c.fillStyle=p2>0.4?'#220a2e':'#a8e8ff';c.fillRect(0,0,W,H);c.translate(-Math.round(s.camera),0);
     for(const i of [s.area]){
       const x=s.stage.areas[i].left; // Same world origin as actors, props and collision bounds.
-      c.save();c.beginPath();c.rect(s.camera,0,W,641);c.clip();
+      c.save();c.beginPath();c.rect(Math.round(s.camera),0,W,641);c.clip();
       c.drawImage(this.resortBoards.get(i),x,0);
       const water=this.resortWater.get(i);
       // Move only the water pixels: boats, rails and architecture remain anchored.
@@ -688,17 +756,30 @@ const BeltArt = {
         c.drawImage(p2Board, x, 0);
         c.restore();
       }
-      c.save();c.globalCompositeOperation='screen';c.globalAlpha=.22+.12*Math.sin(t*.04+i);
-      for(let n=0;n<14;n++){const wx=x+550+n*51,wy=280+(n*31)%115;const blink=Math.max(0,Math.sin(t*.06+n));c.fillStyle=p2>0.3?'rgba(255,150,210,'+blink+')':'rgba(230,255,255,'+blink+')';c.fillRect(wx+Math.sin(t*.02+n)*7,wy,8+blink*12,1);}
+      c.save();c.globalCompositeOperation='screen';c.globalAlpha=(.33+.10*Math.sin(t*.04+i))*(1-p2);
+      const glints = this.resortGlints.get(i) || [];
+      for (let n=0;n<glints.length;n++) {
+        const [wx,wy] = glints[n], blink = Math.max(0,Math.sin(t*.06+n*2.8));
+        c.fillStyle = 'rgba(230,255,255,'+blink+')';
+        c.fillRect(x+wx+Math.sin(t*.02+n)*5-7,wy,4+blink*14,1);
+      }
       c.restore();
-      c.save();c.translate(x+30,-18);c.rotate(Math.sin(t*(p2>0.3?.09:.025)+i)*(p2>0.3?.11:.045));this.drawBeachDecor(c,0,0,0,200,220);c.restore();
-      c.save();c.translate(x+1260,-22);c.rotate(-Math.sin(t*(p2>0.3?.095:.027)+i)*(p2>0.3?.12:.05));this.drawBeachDecor(c,1,-170,0,200,220);c.restore();
-      if(i===4&&p2<0.5){for(let j=0;j<2;j++){c.save();c.translate(x+350+j*320,90);c.transform(1,0,Math.sin(t*.04+j)*.045,1,0,0);this.drawBeachDecor(c,4+j,0,0,65,160);c.restore();}}
+      // Cross-fade the slow and storm wind. Switching angular velocity mid-cycle made
+      // the leaf tips jump, and the sunny leaves used to cover the painted eclipse.
+      const wind = Math.sin(t*.026+i)*.047*(1-p2)+Math.sin(t*.09+i)*.11*p2;
+      c.save();c.globalAlpha=1-p2;c.translate(x+30,-18);c.rotate(wind);this.drawBeachDecor(c,0,0,0,200,220);c.restore();
+      c.save();c.globalAlpha=1-p2;c.translate(x+1260,-22);c.rotate(-wind);this.drawBeachDecor(c,1,-170,0,200,220);c.restore();
+      if(i===4&&p2<1){for(let j=0;j<2;j++){c.save();c.globalAlpha=1-p2;c.translate(x+350+j*320,90);c.transform(1,0,Math.sin(t*.04+j)*.045,1,0,0);this.drawBeachDecor(c,4+j,0,0,65,160);c.restore();}}
       c.restore();
     }
     c.restore();c.save();
     if(p2>0.05) this.drawPhase2Atmosphere(s, c, p2);
-    else for(let j=0;j<3;j++){const x=(t*(.8+j*.18)+j*440)%(W+140)-70,y=150+j*35+Math.sin(t*.02+j)*12;this.drawBeachDecor(c,Math.floor(t/12+j)%2?2:3,x,y,46,30);}
+    c.globalAlpha=1-p2;
+    for(let j=0;j<3 && p2<1;j++){
+      const span=W+140, travel=t*(.8+j*.18)+j*440-(s.camera-s.areaData().left)*.18;
+      const x=((travel%span)+span)%span-70, y=133+j*35+Math.sin(t*.02+j)*12;
+      this.drawBeachDecor(c,Math.floor(t/12+j)%2?2:3,x,y,46,30);
+    }
     c.restore();return true;
   },
   lifeBeat(tick, spans) {
@@ -707,6 +788,91 @@ const BeltArt = {
     let t=(tick|0)%Math.max(1,total);
     for(const [frame,len] of spans){ if(t<len) return frame; t-=len; }
     return spans[0][0];
+  },
+  // v3.51.1 [TWINS-411] Stature in 1280 x 720 game pixels. actor.scale belongs to
+  // the simulation too (throw offsets). Cancel it for the painting only. The divisor
+  // is the atlas's equivalent standing height, never the current silhouette height.
+  twinHeight: 216,
+  // Hand-painted offsets for the kick and attached effects were measured at 196 px.
+  get twinDetailScale() { return this.twinHeight / 196; },
+  twinScale(a, standingPixels) {
+    return this.twinHeight / (standingPixels * a.scale);
+  },
+  // Source rect, pivot (absolute in the sheet), scale reference. Local +X faces
+  // the opponent. A ponytail or a raised boot is never used as the pivot.
+  twinCels: {
+    'surf-guard': [
+      [145,8,385,618,332,618,595], [740,8,380,618,925,618,595],
+      [145,631,385,623,332,1242,595], [740,631,380,623,925,1242,596]
+    ],
+    'cabin-guard': [
+      [130,4,408,625,341,622,600], [750,4,390,625,942,622,600],
+      [130,636,408,618,341,1248,600], [750,636,390,618,942,1248,600]
+    ],
+    'surf-fall': [
+      [85,64,584,298,374,343,550], [806,64,584,298,1096,343,550],
+      [62,448,650,180,390,613,570], [784,448,650,180,1112,613,570],
+      [120,706,580,280,402,968,552], [840,706,580,280,1124,968,552]
+    ],
+    recovery: [
+      [17,57,407,372,230,412,585], [467,57,407,375,666,418,585],
+      [904,57,407,372,1117,412,585], [1354,57,407,375,1553,418,585],
+      [17,500,407,374,230,859,585], [467,500,407,382,666,863,585],
+      [904,500,407,374,1117,858,585], [1354,500,407,382,1553,862,585]
+    ],
+    // The first drawing on cabin.png is cropped at the calf. Use original 15
+    // for takeoff. Tuck and extension pivot at the pelvis, landing at the toe.
+    cabin: [
+      [730,0,325,395,902,252,535], [102,423,483,399,252,713,535],
+      [758,414,310,506,873,910,550],
+      [32,922,557,309,320,1209,535], [648,922,582,320,940,1222,535]
+    ]
+  },
+  twinCel(a, c, sheet, index, dx = 0, dy = 0) {
+    const image = this.images.get('v3511-' + sheet);
+    if (!image) return false;
+    const [x,y,w,h,px,py,base] = this.twinCels[sheet][index];
+    const k = this.twinScale(a, base);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(image, x,y,w,h, (x-px)*k + dx/a.scale, (y-py)*k + dy/a.scale, w*k,h*k);
+    return true;
+  },
+  // The prison has its own matching 3-cell guard and 4-cell recovery.
+  twinRest(a, c) {
+    const side = a.twin === 'misha' ? 1 : 0, f = a.f | 0;
+    if (a.state === 'IDLE' && !a.dead) {
+      const period = a.enraged ? 51 : 78;
+      const wind = ((a.animTick|0) + side * 17) % period >= period * .58;
+      return this.twinCel(a, c, a.flightBoss ? 'cabin-guard' : 'surf-guard', side + (wind ? 2 : 0));
+    }
+    if (a.state === 'WAKEUP' && f >= 5 && f < 11) {
+      const knee = f >= 8;
+      return this.twinCel(a, c, 'recovery', (a.flightBoss ? 4 : 0) + 2*side + (knee ? 1 : 0),
+        knee ? -6 : -15, knee ? 0 : 3);
+    }
+    return false;
+  },
+  twinSurf(a, c, id, f) {
+    if (this.twinRest(a, c)) return true;
+    const side = a.twin === 'misha' ? 1 : 0, n = a.f | 0;
+    if (a.dead || a.state === 'DEAD' || a.state === 'KNOCKDOWN' || (a.state === 'WAKEUP' && n < 5)) {
+      const bounce = !a.dead && a.state === 'KNOCKDOWN' && n < 3;
+      const elbow = a.state === 'WAKEUP' && n >= 2;
+      return this.twinCel(a, c, 'surf-fall', side + (bounce ? 0 : elbow ? 4 : 2), 0, bounce ? 3 : elbow ? 5 : 9);
+    }
+    if (id.endsWith('-life') && f === 22)
+      return this.twinCel(a,c,'surf-fall',side,0,-Math.min(45, (a.z || 0) * .93));
+    return false;
+  },
+  twinBeachScale(a, id, f) {
+    if (id.endsWith('-walk')) return this.twinScale(a, a.twin === 'luka' ? 242 : 243);
+    if (id.endsWith('-motion')) return this.twinScale(a, a.twin === 'luka' ? 241 : 244);
+    if (id.endsWith('-life')) {
+      const lowGuard = a.twin === 'misha' && ((f < 5 && f !== 2) || f >= 18);
+      return this.twinScale(a, lowGuard ? 233 : 241);
+    }
+    return this.twinScale(a, 243);
   },
   twinMotionFrame(a) {
     // Match twinAI's five-frame contact windows and the three release ticks.
@@ -762,7 +928,7 @@ const BeltArt = {
       // 22 is still flying and 21 is a backward stumble. Once on the floor,
       // go from lying to one knee to a bent stance without re-launching.
       if(a.dead||a.state==='DEAD'||a.state==='KNOCKDOWN')return [life,23];
-      if(a.state==='WAKEUP')return af<3?[life,23]:af<8?[a.resort,21]:af<12?[a.resort,18]:[life,0];
+      if(a.state==='WAKEUP')return af<3?[life,23]:af<8?[a.resort,21]:af<12||a.twin?[a.resort,18]:[life,0];
       if(a.state==='GRABBED'){
         if((a.throwFrame|0)>=62||a.z>24) return [life,22];
         if((a.throwFrame|0)===61) return [life,18];
@@ -770,6 +936,10 @@ const BeltArt = {
         if(af<12) return [life,19];
         return [a.resort,18];
       }
+      // A standing stumble between launch and fall used to pop the head
+      // upright in mid-air. Use the two backward tilts from the base set.
+      if(a.twin && a.state==='HIT_AIR' && !a.throwFlight && af>=3 && af<10)
+        return [a.resort, af<6?16:17];
       if(a.state==='HIT_AIR') return [life, a.throwFlight?22:af<5?20:af<10?21:22];
       if(a.state==='HIT_STAND') return [life, a.z>0?22:af<6?20:af<13?19:18];
       if(a.state==='WINDUP') return [life, af<Math.floor((a.windup||24)*.55)?12:13];
@@ -954,23 +1124,35 @@ const BeltArt = {
     // Three life sheets swap head and feet between the airborne and prone
     // drawings. Resolve this in local coordinates, including the wake-up hold.
     const flip=(f===23&&(id==='coral-life'||id==='pearl-life'))||(f===22&&id==='luka-life');
-    const cell=FighterSprites.cell,k=FighterSprites.scaleFor(a.data.id);c.save();c.scale(flip?-a.facing:a.facing,1);c.imageSmoothingEnabled=true;
+    const cell=FighterSprites.cell,k=a.twin?this.twinBeachScale(a,id,f):FighterSprites.scaleFor(a.data.id);
+    c.save();c.scale(a.facing,1);c.imageSmoothingEnabled=true;
+    if(a.invuln>0&&Math.floor(a.animTick/3)%2)c.globalAlpha*=.72;
+    if(a.blueBurnTicks>0){c.filter='hue-rotate(175deg) saturate(2.6) brightness(1.15)';c.shadowColor='#29d8ff';c.shadowBlur=18;}
+    else if(a.burnTicks>0){c.filter='sepia(.8) saturate(3)';c.shadowColor='#ff671c';c.shadowBlur=16;}
+    else if(a.flashTimer>0&&a.flashTimer%4<2){c.filter='brightness(1.48)';}
+    if(a.twin && this.twinSurf(a,c,id,f)){c.restore();return true;}
+    if(flip)c.scale(-1,1);
+    if(a.twin) {
+      // The old resort sole was four pixels below the other stages.
+      const marks=this.cellAnchors('beach-'+id,image,FighterSprites.pivotX+32);
+      const foot=marks[id.endsWith('-walk')?0:f];
+      if(foot)c.translate(0,-(foot.bottom+1)*k);
+      if(a.state==='HIT_AIR' && id===a.resort && (f===16||f===17))
+        c.translate(0,-Math.min(a.z||0,f===16?18:32)/a.scale);
+      c.imageSmoothingQuality='high';
+    }
     // Lift for the painted takeoff only. The real HIT_AIR arc is already supplied by StreetActor.
     if(id==='warlord'&&f===13)c.translate(0,-18);
     else if(id==='luka-motion'&&(f===13||f===14)){
       const beat=f===13?a.f-a.windup+4:a.f+4;
       c.translate(0,-16*Math.sin(Math.PI*beat/13));
-    }else if(!a.z)c.translate(0,Math.round(this.resortFloorDrop(id,f)*k));
+    }else if(!a.z&&!a.twin)c.translate(0,Math.round(this.resortFloorDrop(id,f)*k));
     if(a.state==='WALK_F'&&!id.endsWith('-walk')){
       const who=a.resort;
       const passing=(who==='coral'&&f===7)||(who==='azure'&&(f===7||f===9))||(who==='misha'&&f===9);
       const bob=f===11?-2:(passing?1:0);
       if(bob) c.translate(0, bob);
     }
-    if(a.invuln>0&&Math.floor(a.animTick/3)%2)c.globalAlpha*=.72;
-    if(a.blueBurnTicks>0){c.filter='hue-rotate(175deg) saturate(2.6) brightness(1.15)';c.shadowColor='#29d8ff';c.shadowBlur=18;}
-    else if(a.burnTicks>0){c.filter='sepia(.8) saturate(3)';c.shadowColor='#ff671c';c.shadowBlur=16;}
-    else if(a.flashTimer>0&&a.flashTimer%4<2){c.filter='brightness(1.48)';}
     c.drawImage(image,f%6*cell,Math.floor(f/6)*cell,cell,cell,Math.round((this.resortNudge(id,f)-(FighterSprites.pivotX+32))*k),-FighterSprites.pivotY*k,cell*k,cell*k);c.restore();return true;
   },
   drawMetroWindowScenery(s, c, x, i) {
@@ -979,15 +1161,19 @@ const BeltArt = {
     const travel = s.metroTravel(), brake = s.metroBrakeSpeed();
     const speedRatio = s.metroEvent?.kind === 'stop' ? brake : 1;
     const scroll = travel * 22;
+    // Registered to the *inside* of each gasket on the 1920 x 641 cabin boards.
+    // The wired pane on the exit door is opaque. The tall grab rails are nearer than the glass.
     const sideWindows = i === 1
-      ? [[0, 206, 92, 96], [168, 214, 44, 90], [250, 214, 44, 90], [398, 205, 220, 99], [688, 214, 42, 90], [772, 214, 42, 90], [916, 205, 216, 99], [1202, 214, 42, 90], [1286, 214, 42, 90], [1430, 205, 174, 99]]
-      : [[54, 194, 366, 118], [585, 208, 60, 106], [689, 208, 60, 106], [882, 194, 298, 118], [1794, 204, 68, 100]];
-    const frontWindow = i === 1 ? [1788, 212, 104, 80] : [1426, 192, 206, 90];
+      ? [[-30,212,124,93], [169,220,51,84], [255,220,51,84], [401,212,214,93],
+         [690,220,50,84], [773,220,50,84], [919,212,209,93], [1206,220,50,84],
+         [1291,220,49,84], [1434,212,148,93]]
+      : [[58,194,366,116], [577,215,62,101], [689,215,62,101], [889,194,287,116]];
+    const frontWindow = i === 1 ? [1791,221,93,56] : [1433,198,193,78];
 
     c.save();
     // Clip to all side window panes in one compound path
     c.beginPath();
-    for (const [wx, wy, ww, wh] of sideWindows) c.rect(x + wx, wy, ww, wh);
+    for (const [wx, wy, ww, wh] of sideWindows) c.roundRect(x + wx, wy, ww, wh, ww < 80 ? 9 : 13);
     c.clip();
 
     // Deep concrete underground tunnel backdrop
@@ -1075,7 +1261,8 @@ const BeltArt = {
     });
     for (let lx = x - lampStep + lampOff, idx = 0; lx < x + 2200; lx += lampStep, idx++) {
       if (lx + Math.max(90, streakW * 0.5) < seeLo || lx - Math.max(90, streakW) > seeHi) continue;
-      const isAmber = idx % 3 === 0, art = lampArt[isAmber ? 0 : 1];
+      // A lamp keeps its colour and height when the scroll remainder rolls over.
+      const isAmber = (idx - Math.floor(scroll * 1.18 / lampStep)) % 3 === 0, art = lampArt[isAmber ? 0 : 1];
       c.save(); c.translate(lx, 0);
       c.fillStyle = art.lg;
       c.fillRect(-streakW, isAmber ? 222 : 208, streakW * 1.5, isAmber ? 11 : 9);
@@ -1125,7 +1312,18 @@ const BeltArt = {
       }
     }
 
-    // Subtle dirty subway glass reflection & spiderweb crack lines preserved cleanly over the rushing scenery
+    const board = this.metroBoards.get(i), glass = this.metroGlass.get(i);
+    if (glass) c.drawImage(glass, x, 190);
+    // Restore metal sash bars, uprights and hanging grips in front of the moving image.
+    const sill = i === 1 ? 237 : 222;
+    for (const [wx,,ww] of sideWindows) if (ww > 80) {
+      const left = Math.max(wx,0);
+      c.drawImage(board, left,sill,ww,8, x+left,sill,ww,8);
+    }
+    if (i === 2) {
+      for (const pole of [133,1140]) c.drawImage(board,pole,193,14,119,x+pole,193,14,119);
+      c.drawImage(board,0,190,1920,9,x,190,1920,9);
+    }
     for (const [wx, wy, ww, wh] of sideWindows) {
       if (x + wx + ww < seeLo || x + wx > seeHi) continue;
       const sheen = c.createLinearGradient(x + wx, wy, x + wx + ww, wy + wh);
@@ -1134,9 +1332,6 @@ const BeltArt = {
       sheen.addColorStop(1, 'rgba(10,18,28,0.18)');
       c.fillStyle = sheen;
       c.fillRect(x + wx, wy, ww, wh);
-      c.strokeStyle = 'rgba(215,235,245,0.22)';
-      c.lineWidth = 1;
-      c.strokeRect(x + wx + 1, wy + 1, ww - 2, wh - 2);
     }
     c.restore();
 
@@ -1144,11 +1339,13 @@ const BeltArt = {
     const [fx, fy, fw, fh] = frontWindow;
     c.save();
     c.beginPath();
-    c.rect(x + fx, fy, fw, fh);
+    c.roundRect(x + fx, fy, fw, fh, i === 1 ? 3 : 13);
     c.clip();
-    c.fillStyle = '#040810';
+    // Retain the painted brick vault and console bezel, including the tunnel's depth.
+    c.fillStyle = 'rgba(4,8,16,.38)';
     c.fillRect(x + fx, fy, fw, fh);
     const vpx = x + fx + fw * 0.54, vpy = fy + fh * 0.56;
+    const signalX = i === 2 ? x + 1600 : vpx + 20, signalY = i === 2 ? 229 : vpy - 8;
     // Perspective tracks converging to vanishing point
     c.strokeStyle = 'rgba(120,160,188,0.45)';
     c.lineWidth = 2;
@@ -1176,7 +1373,7 @@ const BeltArt = {
       const approach = STREET.clamp(1 - speedRatio, 0, 1);
       const scale = 0.22 + 0.78 * Math.pow(approach, 1.35);
       const bw = fw * 0.76 * scale, bh = 18 * scale;
-      const by = vpy + 12 + 16 * scale;
+      const by = vpy + 6 + 14 * scale;
       // Weathered steel rail stop-buffer crossbar with diagonal hazard stripes & dim tunnel shadow
       c.save();
       c.beginPath(); c.rect(vpx - bw / 2, by - bh / 2, bw, bh); c.clip();
@@ -1197,13 +1394,13 @@ const BeltArt = {
       // Blazing crimson stop-signal lamp looming huge on right side of windshield
       const rRad = 18 + 46 * scale;
       const sPulse = 0.72 + 0.28 * Math.sin(ev.f * 0.45);
-      const sig = c.createRadialGradient(vpx + fw * 0.20, vpy - fh * 0.10, 2, vpx + fw * 0.20, vpy - fh * 0.10, rRad);
+      const sig = c.createRadialGradient(signalX, signalY, 2, signalX, signalY, rRad);
       sig.addColorStop(0, '#fff4e0');
       sig.addColorStop(0.28, 'rgba(255,55,40,' + sPulse + ')');
       sig.addColorStop(1, 'rgba(255,20,15,0)');
       c.save(); c.globalCompositeOperation = 'lighter';
       c.fillStyle = sig;
-      c.fillRect(vpx + fw * 0.20 - rRad, vpy - fh * 0.10 - rRad, rRad * 2, rRad * 2);
+      c.fillRect(signalX - rRad, signalY - rRad, rRad * 2, rRad * 2);
       // Radial sparks streaking outward past front windshield while braking!
       if (ev.f < ev.stopAt) {
         for (let k = 0; k < 10; k++) {
@@ -1220,11 +1417,11 @@ const BeltArt = {
     } else {
       // Distant crimson signal beacon inside tunnel
       const pulse = 0.65 + 0.35 * Math.sin(s.tick * 0.14);
-      const sig = c.createRadialGradient(vpx + fw * 0.22, vpy - fh * 0.14, 1, vpx + fw * 0.22, vpy - fh * 0.14, 16);
+      const sig = c.createRadialGradient(signalX, signalY, 1, signalX, signalY, 16);
       sig.addColorStop(0, 'rgba(255,90,70,' + pulse + ')');
       sig.addColorStop(1, 'rgba(255,40,30,0)');
       c.fillStyle = sig;
-      c.fillRect(vpx + fw * 0.22 - 16, vpy - fh * 0.14 - 16, 32, 32);
+      c.fillRect(signalX - 16, signalY - 16, 32, 32);
     }
     c.restore();
   },
@@ -1243,6 +1440,7 @@ const BeltArt = {
   },
   // v3.38.0 Full-width anime subway cinema cut-in banner (0:ARRIVAL, 1:EMERGENCY BRAKE, 2:DISEMBARK)
   drawMetroCutIn(c, stripIdx, kicker, title, sub, accent, progress) {
+    if (StreetCinema.caption(c, StreetCinema.subway[stripIdx], kicker, title, sub, accent, progress)) return true;
     const img = this.images.get('v3380-metro-cutins');
     if (!img) return false;
     const st = Math.max(0, Math.min(2, stripIdx | 0));
@@ -1290,14 +1488,62 @@ const BeltArt = {
     return true;
   },
   // v3.38.0 Hanging Illuminated Subway LED Arrival Displays & Trackside Warning Beacons on Area 0 Platform!
+  // v3.50.0 The lead car is 1631 x 390 at game scale. Its two doors are metal leaves
+  // with separate glazed cutouts. Move the leaves on the cabin side of the fixed jambs.
+  // This keeps a boarded hero visible through both panes even on the last closing frame.
+  drawMetroDoors(s, c, r) {
+    const e = s.metroEvent, image = this.images.get('subway-train');
+    if (!image || (!e.boarded && !r.open)) return;
+    const [closed, open] = this.trainFrames;
+    const cx = e.doorWorld + r.x - r.rest, top = r.y + 86, height = 207;
+    const gap = Math.min(1, Math.max(0, r.open)) * 74;
+    c.save();
+    c.beginPath();
+    c.roundRect(cx - 74, top, 148, height, [12, 12, 0, 0]);
+    c.clip();
+    c.drawImage(image, open.x, open.y, open.w, open.h, r.x, r.y, r.w, r.h);
+    const glow = c.createLinearGradient(0, top, 0, top + height);
+    glow.addColorStop(0, 'rgba(255,207,112,.24)');
+    glow.addColorStop(.75, 'rgba(255,174,74,.04)');
+    glow.addColorStop(1, 'rgba(255,222,143,.20)');
+    c.fillStyle = glow;
+    c.fillRect(cx - 74, top, 148, height);
+    if (e.boarded) {
+      c.save();
+      c.translate(r.x - r.rest, 0);
+      s.player.render(c);
+      c.fillStyle = 'rgba(60,30,6,.18)';
+      c.fillRect(e.doorWorld - 74, top, 148, height);
+      c.restore();
+    }
+    if (gap < 74) for (const dir of [-1, 1]) {
+      c.save();
+      c.translate(gap * dir, 0);
+      const pane = new Path2D();
+      pane.roundRect(cx + (dir < 0 ? -58 : 19), top + 18, 39, 91, 7);
+      const leaf = new Path2D(pane);
+      leaf.rect(cx + (dir < 0 ? -76 : -.5), top - 1, 76.5, height + 2);
+      c.save();
+      c.clip(leaf, 'evenodd');
+      c.drawImage(image, closed.x, closed.y, closed.w, closed.h, r.x, r.y, r.w, r.h);
+      c.restore();
+      c.clip(pane);
+      c.globalAlpha = e.boarded ? .45 : 1;
+      c.drawImage(image, closed.x, closed.y, closed.w, closed.h, r.x, r.y, r.w, r.h);
+      c.restore();
+    }
+    c.restore();
+  },
   drawMetroPlatformSignage(s, c, x) {
     const ev = s.metroEvent, arrival = ev?.kind === 'arrival' && !ev.swapped;
     const t = s.tick;
     let msg = 'LINE 09  //  DEADLINE EXPRESS  //  STAND CLEAR', col = '#ffbe48', alert = false;
     if (arrival) {
-      if (ev.f < ev.stopAt) { msg = '>> EXPRESS APPROACHING  //  列車接近中 <<'; col = '#ff5a3c'; alert = true; }
-      else if (ev.f < ev.closeAt) { msg = 'BOARDING NOW  //  乗車してください'; col = '#52ff9a'; }
-      else { msg = 'DOORS CLOSING  //  発車します'; col = '#ff5a3c'; alert = true; }
+      if (ev.f < ev.stopAt) { msg = 'APPROACHING   /   列車接近'; col = '#ff5a3c'; alert = true; }
+      else if (ev.f < ev.openEnd) { msg = 'STAND BY   /   乗車待機'; }
+      else if (ev.f < ev.closeAt) { msg = 'BOARD NOW   /   乗車開始'; col = '#52ff9a'; }
+      else if (ev.f < ev.departAt) { msg = 'CLOSING   /   扉が閉まります'; col = '#ff5a3c'; alert = true; }
+      else { msg = 'DEPARTING   /   発車します'; col = '#ff5a3c'; alert = true; }
     }
     for (const bx of [x + 870, x + 1460]) {
       if (bx + 200 < s.camera || bx - 200 > s.camera + W) continue;
@@ -1306,11 +1552,17 @@ const BeltArt = {
       // Scrolling glowing LED matrix text vertically centered inside the recessed dark glass screen
       c.save();
       c.beginPath(); c.rect(bx - 122, 90, 244, 46); c.clip();
-      const scroll = ((t * (alert ? 2.6 : 1.4)) % 520);
       c.font = '900 15px Consolas, "Courier New", monospace';
-      c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 10;
-      c.fillText(msg, bx + 125 - scroll, 118);
-      c.fillText(msg, bx + 645 - scroll, 118);
+      c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 7;
+      // The old fixed 520px crawl left a blank display during much of the short boarding window.
+      if (arrival) {
+        c.textAlign = 'center'; c.fillText(msg, bx, 118, 240);
+      } else {
+        c.textAlign = 'left';
+        const stride = c.measureText(msg).width + 38;
+        const start = bx - 122 - (t * 1.4) % stride;
+        c.fillText(msg, start, 118); c.fillText(msg, start + stride, 118);
+      }
       c.restore();
       // Alternating flashing caged warning strobes on left & right shoulders during arrival/departure!
       if (alert) {
@@ -1388,32 +1640,33 @@ const BeltArt = {
     }
     c.restore();
 
-    // 4. ANIMATED EMERGENCY EXIT DOOR OPENING (far right of cab.png: x + 1776..1892, y = 178..442)!
+    // 4. Slide the painted panel behind the fixed jambs, below the illuminated sign.
     const exitOpenStart = ev.stopAt + 12;
-    const openT = STREET.clamp((f - exitOpenStart) / 22, 0, 1);
+    const u = STREET.clamp((f - exitOpenStart) / 22, 0, 1);
+    const openT = u*u*(3-2*u);
     const ex = x + 1834;
-    // Illuminated emerald backlit EXIT sign mounted right above the EXIT door!
-    this.drawMetroSignage(c, 1, ex, 152, 92, 42, 0, 0.72 + 0.28 * Math.sin(f * 0.25));
+    this.drawMetroSignage(c, 1, ex, 169, 94, 31, 0, 0.86 + 0.14 * Math.sin(f * 0.25));
     if (openT > 0.01) {
-      const dw = Math.round(112 * openT);
+      const dw = 126 * openT;
       c.save();
-      // Reveal glowing red-brick disused tunnel & amber tunnel lantern light right through the opening EXIT doorway!
-      c.beginPath(); c.rect(x + 1778, 178, dw, 266); c.clip();
-      const tBoard = this.metroBoards.get(3);
-      if (tBoard) c.drawImage(tBoard, 120, 160, 140, 280, x + 1778, 178, 118, 266);
-      const tunGlow = c.createLinearGradient(x + 1778, 178, x + 1778 + 118, 444);
-      tunGlow.addColorStop(0, 'rgba(255,155,68,0.34)');
-      tunGlow.addColorStop(1, 'rgba(255,75,35,0.22)');
-      c.fillStyle = tunGlow; c.fillRect(x + 1778, 178, 118, 266);
-      // Recessed steel doorway inner shadow frame so the open door reads as real 3D architecture!
-      const topSh = c.createLinearGradient(0, 178, 0, 206);
-      topSh.addColorStop(0, 'rgba(8,10,14,0.82)'); topSh.addColorStop(1, 'rgba(8,10,14,0)');
-      c.fillStyle = topSh; c.fillRect(x + 1778, 178, dw, 28);
-      const leftSh = c.createLinearGradient(x + 1778, 0, x + 1796, 0);
-      leftSh.addColorStop(0, 'rgba(8,10,14,0.75)'); leftSh.addColorStop(1, 'rgba(8,10,14,0)');
-      c.fillStyle = leftSh; c.fillRect(x + 1778, 178, 18, 266);
-      c.strokeStyle = 'rgba(24,28,34,0.92)'; c.lineWidth = 4;
-      c.strokeRect(x + 1778, 178, dw, 266);
+      c.translate(x + 1770, 190);
+      c.beginPath(); c.roundRect(0, 0, 126, 244, [9,9,0,0]); c.clip();
+      const tunnel = this.metroBoards.get(3), cab = this.metroBoards.get(2);
+      if (tunnel) c.drawImage(tunnel, 215, 156, 142, 278, 0, 0, 126, 244);
+      const inset = c.createLinearGradient(0, 0, 0, 244);
+      inset.addColorStop(0,'rgba(8,10,14,.8)');
+      inset.addColorStop(.14,'rgba(255,143,58,.10)');
+      inset.addColorStop(.94,'rgba(255,178,80,.22)');
+      inset.addColorStop(1,'rgba(8,10,14,.62)');
+      c.fillStyle = inset; c.fillRect(0, 0, 126, 244);
+      const shadow = c.createLinearGradient(0, 0, dw, 0);
+      shadow.addColorStop(0,'rgba(8,10,14,.85)');
+      shadow.addColorStop(.12,'rgba(8,10,14,0)');
+      shadow.addColorStop(.8,'rgba(8,10,14,0)');
+      shadow.addColorStop(1,'rgba(8,10,14,.8)');
+      c.fillStyle = shadow; c.fillRect(0, 0, dw, 244);
+      c.drawImage(cab, 1770, 190, 126, 244, dw, 0, 126, 244);
+      c.fillStyle = '#1c161b'; c.fillRect(dw-3, 0, 3, 244);
       c.restore();
       // Volumetric golden-red tunnel light shaft spilling diagonally across the smoky dark cab floor!
       c.save(); c.globalCompositeOperation = 'lighter';
@@ -1423,8 +1676,8 @@ const BeltArt = {
       shaft.addColorStop(1, 'rgba(255,80,30,0)');
       c.fillStyle = shaft;
       c.beginPath();
-      c.moveTo(x + 1778, 178); c.lineTo(x + 1778 + dw, 178);
-      c.lineTo(x + 1778 + dw, 444); c.lineTo(x + 1500, 595); c.lineTo(x + 1410, 444);
+      c.moveTo(x + 1770, 434); c.lineTo(x + 1770 + dw, 434);
+      c.lineTo(x + 1690 + dw, 625); c.lineTo(x + 1450, 625);
       c.closePath(); c.fill();
       c.restore();
       // Pneumatic steam puff venting from the unlocked emergency door latch!
@@ -1492,14 +1745,39 @@ const BeltArt = {
     }
     c.restore();
   },
+  // These groups stand in the gaps between the actual arches and pennants. The last value marks
+  // the sight lines crossed by a flame jet on the transformed painting. Keep that fire in front.
+  arenaRows: [
+    [153, [[603,135,1], [744,142], [903,131], [1120,142,1]]],
+    [247, [[171,170,1], [540,170,1], [742,164,1], [914,148], [1091,154,1], [1249,145,1], [1512,192,1]]],
+    [342, [[-18,209,1], [201,203], [414,194,1], [992,197,1], [1200,191], [1752,207,1]]]
+  ],
+  drawMetroCrowd(s,c,x,p2) {
+    const image = this.images.get('arena-crowd');
+    if (!image) return;
+    const poses = [0,3,1,2,1,3];
+    c.save();
+    for (const [base, groups] of this.arenaRows) for (const [offset,width,fire] of groups) {
+      if (x+offset+width < s.camera || x+offset > s.camera+W) continue;
+      const opacity = .79 * (fire ? 1-p2 : 1-p2*.37);
+      if (opacity <= .01) continue;
+      const h = Math.round(width*328/768);
+      const step = Math.floor((s.tick + offset + 80)/(9 + (offset & 3)));
+      const frame = poses[step % poses.length];
+      c.globalAlpha = opacity;
+      c.drawImage(image,frame%2*768,Math.floor(frame/2)*512+88,768,328,x+offset,base-h,width,h);
+    }
+    c.restore();
+  },
   drawMetroStreet(s,c) {
     if(!this.metroBoards.size)return false;
     const p2 = s.area===4 ? (s.bossPhaseBlend||0) : 0;
     c.save();c.fillStyle='#080d14';c.fillRect(0,0,W,H);
-    const swayY=(s.area===1||s.area===2)&&(!s.metroEvent||s.metroBrakeSpeed()>0.05)?Math.sin(s.metroTravel()*0.26)*1.1*s.metroBrakeSpeed():0;
-    c.translate(-Math.round(s.camera),Math.round(swayY));
+    // Shake already moves the entire scene. Offsetting the board separately detached the floor
+    // from shoes and left a one-pixel strip of clear colour at the top of both carriage rooms.
+    c.translate(-Math.round(s.camera),0);
     for(const i of [s.area]){const x=s.areaData().left,board=this.metroBoards.get(i);if(!board)continue;
-      c.save();c.beginPath();c.rect(s.camera,0,W,641);c.clip();c.drawImage(board,x,0);
+      c.save();c.beginPath();c.rect(Math.round(s.camera),0,W,641);c.clip();c.drawImage(board,x,0);
       if(i===0) this.drawMetroPlatformSignage(s, c, x);
       if(i===1||i===2) this.drawMetroWindowScenery(s, c, x, i);
       if(i===2) this.drawMetroCabEffects(s, c, x);
@@ -1510,12 +1788,7 @@ const BeltArt = {
         c.drawImage(p2Board, x, 0);
         c.restore();
       }
-      if(i===4){const image=this.images.get('arena-crowd');if(image)for(let tier=0;tier<3;tier++){
-        const width=[150,180,220][tier],height=328*width/768,base=[170,270,355][tier];
-        for(let j=0;j<Math.ceil(1920/width)+1;j++){const frame=Math.floor(s.tick/(p2>0.3?7:12)+j+tier)%4;
-          c.drawImage(image,frame%2*768,Math.floor(frame/2)*512+88,768,328,x+j*width-25,base-height,width,height);
-        }
-      }}
+      if (i===4) this.drawMetroCrowd(s,c,x,p2);
       c.restore();
     }c.restore();
     if(p2>0.05) this.drawPhase2Atmosphere(s, c, p2);
@@ -1565,10 +1838,15 @@ const BeltArt = {
     c.restore();
     c.save();
     if (street.stageIndex === 1) {
-      const count = p2 > 0.2 ? 95 : 48;
+      // A late phase change used to multiply the entire elapsed stage time by a new speed,
+      // teleporting every ember on every frame of the transformation. Keep the slow embers on
+      // their existing paths and fade in a second, faster updraft as the furnace opens.
+      const count = p2 > 0 ? 95 : 48;
       for (let i = 0; i < count; i++) {
-        const x = (i * 173 + Math.sin(t * .04 + i) * 34 + t * (p2 > 0.2 ? .55 : .25)) % W;
-        const y = 641 - ((i * 97 + t * (1.1 + (i % 3) * .45 + p2 * 1.4)) % 641);
+        const fast = i >= 48;
+        if (i === 48) c.globalAlpha *= p2;
+        const x = (i * 173 + Math.sin(t * .04 + i) * 34 + t * (fast ? .55 : .25)) % W;
+        const y = 641 - ((i * 97 + t * ((fast ? 2.5 : 1.1) + (i % 3) * .45)) % 641);
         const r = (1.1 + (i % 3) * .65) * (1 + p2 * 0.45);
         c.fillStyle = i % 3 === 0 ? 'rgba(255,224,122,.72)' : 'rgba(255,112,42,.52)';
         c.beginPath(); c.arc((x + W) % W, y, r, 0, Math.PI * 2); c.fill();
@@ -1868,6 +2146,7 @@ const BeltArt = {
     return this.prisonOwnBody.includes(a.kind) && this.prisonSheets.has(a.kind) ? a.kind : this.prisonSheetKey(a.prisonRole);
   },
   prisonScale(a, key) {
+    if (a.twin && (key === 'luka' || key === 'misha')) return this.twinScale(a, 310);
     // Standardize screen height cleanly against heroes (~185-195 px standing) while keeping bruisers & Warden imposing!
     let scale = key === 'warden' ? 0.56 : 0.62;
     if (a.kind === 'enforcer' || a.kind === 'chainbrute' || a.kind === 'heavybot') scale *= 1.15;
@@ -2045,11 +2324,12 @@ const BeltArt = {
     if (!raw) return false;
     const sheet = this.prisonVariant(a.kind === cell.key ? '' : a.kind, raw, ':' + cell.sheet);
     const CELL = 384, SOLE = 358, PIVOT = cell.pivot;
-    const baseScale = this.prisonScale(a, cell.key) * cell.scale;
+    const stride = a.twin && cell.sheet.startsWith('walk-');
+    const baseScale = (stride ? this.twinScale(a,306) : this.prisonScale(a, cell.key)) * cell.scale;
     const cols = Math.max(1, Math.round(raw.width / CELL));
     const sx = (cell.idx % cols) * CELL, sy = Math.floor(cell.idx / cols) * CELL;
     c.save();
-    c.translate(0, cell.bobY);
+    c.translate(0, cell.bobY - (stride ? baseScale : 0));
     c.scale(a.facing * baseScale, baseScale * cell.squash);
     if (cell.lunge) c.translate(cell.lunge, 0);
     // v3.44.0 [STAGE6-340] Burning: the same cell, scorched (orange) or lit cold (blue). The flames are drawn by the
@@ -2117,6 +2397,15 @@ const BeltArt = {
     }
     return true;
   },
+  // v3.50.0 Columns of fore-0..6 measured on the original 2672px sheets, including their 96px bleed.
+  // Only soften a post where it hides a fighter. Never fade a whole row of scenery or dim the fighter.
+  prisonPosts: [
+    [[653,478],[1312,523],[2004,443]], [[578,204],[1274,15],[2022,260]],
+    [[625,487],[1307,522],[2025,472]], [[635,56],[1330,194],[1978,8]],
+    [[654,319],[1302,229],[2000,364]], [[619,47],[1290,175],[1967,71]],
+    [[612,280],[1294,203],[1994,313]]
+  ],
+  prisonPostLayer: null,
   // v3.47.0 [STAGE6-377] The painted foreground of an area (fore-0..6.png: posts, bollards, debris), drawn over the
   // fighters. Same world interval as the painting behind; called with the canvas already moved by the camera.
   drawPrisonFore(street, c) {
@@ -2129,9 +2418,42 @@ const BeltArt = {
       const room = areas[area], bleed = (fore.width - (room.right - room.left)) / 2, origin = room.left - bleed;
       const x0 = Math.max(cam, area === 0 ? origin : room.left), x1 = Math.min(cam + W, area === areas.length - 1 ? room.right + bleed : room.right);
       if (x1 <= x0) continue;
-      c.drawImage(fore, x0 - origin, 0, x1 - x0, fore.height, x0, 0, x1 - x0, this.floorBottom);
+      const covered = [street.player,...street.enemies].filter(a => {
+        if (!a || a.dead || a.x < x0 - 110 || a.x > x1 + 110) return false;
+        return this.prisonPosts[area].some(([px,py]) =>
+          Math.abs(a.x - origin - px) < 42 + 145 * a.scale && a.y - a.z + 70 > py);
+      });
+      let g = c;
+      if (covered.length) {
+        if (!this.prisonPostLayer) {
+          const mask = document.createElement('canvas');
+          mask.width = W; mask.height = this.floorBottom;
+          this.prisonPostLayer = mask.getContext('2d');
+        }
+        g = this.prisonPostLayer;
+        g.clearRect(0, 0, W, this.floorBottom);
+        g.save(); g.translate(-cam, 0);
+      }
+      g.drawImage(fore, x0 - origin, 0, x1 - x0, fore.height, x0, 0, x1 - x0, this.floorBottom);
       const p2 = area === areas.length - 1 ? STREET.clamp(street.bossPhaseBlend || 0, 0, 1) : 0, hot = p2 && this.prisonSheets.get('fore-6-p2');
-      if (hot) { c.save(); c.globalAlpha = p2; c.drawImage(hot, x0 - origin, 0, x1 - x0, hot.height, x0, 0, x1 - x0, this.floorBottom); c.restore(); }
+      if (hot) { g.save(); g.globalAlpha = p2; g.drawImage(hot, x0 - origin, 0, x1 - x0, hot.height, x0, 0, x1 - x0, this.floorBottom); g.restore(); }
+      if (covered.length) {
+        g.globalCompositeOperation = 'destination-out';
+        for (const a of covered) {
+          const down = a.state === 'KNOCKDOWN' || a.state === 'WAKEUP';
+          g.save();
+          g.translate(a.x, a.y - a.z - (down ? 34 : 98) * a.scale);
+          g.scale((down ? 145 : 118) * a.scale, (down ? 105 : 167) * a.scale);
+          const fade = g.createRadialGradient(0,0,0, 0,0,1);
+          fade.addColorStop(0,'rgba(0,0,0,.82)');
+          fade.addColorStop(.54,'rgba(0,0,0,.74)');
+          fade.addColorStop(1,'rgba(0,0,0,0)');
+          g.fillStyle = fade; g.fillRect(-1,-1,2,2);
+          g.restore();
+        }
+        g.restore();
+        c.drawImage(g.canvas, cam, 0);
+      }
       drew = true;
     }
     return drew;
@@ -2223,6 +2545,7 @@ const BeltArt = {
   prisonCutInFocus: { 5: 0.44, 6: 0.42 },
   // v3.37.0 Full-width Capcom/Persona-style anime boss cut-in banner (slide-in, hold, flash, slide-out)
   drawBossCutIn(c, stageIndex, kicker, title, sub, accent, progress) {
+    if (StreetCinema.caption(c, StreetCinema.rivals[stageIndex], kicker, title, sub, accent, progress)) return true;
     // v3.45.0 [STAGE6-348] Stage 6 has bands painted for this strip (1600 x 320, the faces in the right 60 %).
     const wideImg = stageIndex === 5 ? this.images.get('v3440-cutin-warden') : stageIndex === 6 ? this.images.get('v3440-cutin-twins') : null;
     const customImg = wideImg || (stageIndex === 5 ? this.images.get('v3410-cutin-warden') : stageIndex === 6 ? this.images.get('v3410-cutin-twins') : null);

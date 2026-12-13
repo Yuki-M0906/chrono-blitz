@@ -100,46 +100,134 @@ const StageArt = {
     if(idx===1) {rect(60,602,220,4,'#20d8de');rect(1100,602,220,4,'#eb64ac');}
     this.cache.set(idx,board);return board;
   },
+  // The panorama's horizon is the BACK edge of the platform, not the actor's
+  // sole line. Keep a strip of floor behind the feet even at maximum zoom out.
+  // The outer 20 px cover camera shake. Keep the rear and floor seam opaque
+  // even when the device transform is translated by a fraction of a pixel.
+  layout(idx, camX, viewWidth) {
+    const zoom = 1280 / viewWidth;
+    const rear = Math.round(580 - [36,44,44,52][idx] * zoom);
+    const bleed = 20 / zoom;
+    const farWidth = 1600 + 2 * bleed + (viewWidth - 1280) * .9;
+    const farX = (1600 - farWidth) * .5 + (camX + viewWidth * .5 - 800) * .22;
+    return { rear, bleed, farWidth, farX };
+  },
   draw(ctx, idx, camX=0, tick=0, animated=true, viewWidth=1280) {
-    const art=this.artwork.get(idx);
-    // Pull back the floor with the fighters. The distant skyline changes less, like its horizontal parallax.
-    const farExtra=(viewWidth-1280)*.9;
-    ctx.save();ctx.imageSmoothingEnabled=viewWidth>1280;
-    if(art) {
-      const {image,horizon}=art;
-      ctx.drawImage(image,0,0,image.width,horizon,camX*0.22-farExtra*.5,0,1600+farExtra,580);
-      ctx.drawImage(image,0,horizon,image.width,image.height-horizon,0,580,1600,140);
-      // A restrained dark band behind fighters improves separation without flattening the scenery.
-      const shade=ctx.createLinearGradient(0,320,0,590);
-      shade.addColorStop(0,'rgba(5,9,20,0)');shade.addColorStop(.75,'rgba(5,9,20,0.17)');shade.addColorStop(1,'rgba(5,9,20,0)');
-      ctx.fillStyle=shade;ctx.fillRect(camX,320,viewWidth,270);
-    } else {
-      const board=this.cache.get(idx)||this.build(idx);
-      ctx.drawImage(board,0,0,900,290,camX*0.65-farExtra*.5,0,1800+farExtra,580);
-      ctx.drawImage(board,0,290,800,70,0,580,1600,140);
-    }
-    if(animated) {
-      ctx.save();ctx.beginPath();ctx.rect(camX,100,viewWidth,475);ctx.clip();
-      if(idx===0) for(let i=0;i<34;i++) {const x=(i*97+tick*(i%2?.65:1.1))%1500+camX-80,y=130+(i*53+tick*.3)%430;ctx.fillStyle=i%2?'#f3b2c6':'#cc6e99';ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(tick*.025+i));ctx.fillRect(-2,-1,i%2?5:3,2);ctx.restore();}
-      if(idx===1) {ctx.strokeStyle='rgba(128,211,245,0.25)';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<58;i++){const x=(i*97+tick*2)%1400+camX,y=(i*61+tick*7)%570;ctx.moveTo(x,y);ctx.lineTo(x-6,y+20);}ctx.stroke();}
-      if(idx===2) {
-        ctx.fillStyle=`rgba(150,200,255,${.025+.012*Math.sin(tick*.01)})`;
-        ctx.beginPath();ctx.moveTo(800+camX*.22,30);ctx.lineTo(1100+camX*.22,550);ctx.lineTo(990+camX*.22,550);ctx.closePath();ctx.fill();
-        for(let i=0;i<40;i++){ctx.fillStyle=`rgba(209,246,255,${0.2+0.4*(1+Math.sin(tick*0.04+i))/2})`;ctx.fillRect(camX+(i*127)%1280,140+(i*59+tick*0.15)%420,2,2);}
-      }
-      if(idx===3) {
-        ctx.fillStyle='rgba(255,220,150,.4)';for(let i=0;i<20;i++)ctx.fillRect(650+(i*113+tick*.35)%560+camX*.22,425+(i*31)%115,12+Math.sin(tick*.035+i)*8,1);
-        ctx.strokeStyle='rgba(255,244,210,.75)';ctx.lineWidth=2;ctx.beginPath();
-        for(let i=0;i<3;i++){const x=camX+(tick*.45+i*340)%1400-60,y=145+i*26,w=6+Math.sin(tick*.12+i)*3;ctx.moveTo(x-w,y-2);ctx.lineTo(x,y+2);ctx.lineTo(x+w,y-2);}ctx.stroke();
-      }
-      ctx.restore();
-      if(idx===1){
-        ctx.save();ctx.strokeStyle='rgba(90,196,239,.3)';ctx.lineWidth=1;
-        for(let i=0;i<12;i++){const age=(tick+i*13)%46;ctx.globalAlpha=1-age/46;ctx.beginPath();ctx.ellipse(camX+(i*113)%1280,592+(i*17)%75,age*.33,age*.07,0,0,Math.PI*2);ctx.stroke();}
-        ctx.restore();
-      }
-    }
+    const art = this.artwork.get(idx);
+    const image = art?.image || this.cache.get(idx) || this.build(idx);
+    const horizon = art?.horizon || 290;
+    const layout = this.layout(idx, camX, viewWidth);
+    const {rear, bleed, farX, farWidth} = layout;
+    ctx.save();
+    // Nearest-neighbour sampling of the fine roof, rail and masonry lines made
+    // them flicker during a slow pan at normal camera distance.
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(image, 0, 0, image.width, horizon, farX, -20, farWidth, rear + 21);
+    ctx.drawImage(image, 0, horizon, art ? image.width : 800, image.height - horizon,
+      -bleed, rear, 1600 + bleed * 2, 740 - rear);
+    // Darken the distant band behind the fighters without tinting their feet.
+    const shade = ctx.createLinearGradient(0, 300, 0, 590);
+    shade.addColorStop(0,'rgba(5,9,20,0)');
+    shade.addColorStop(.7,'rgba(5,9,20,.19)');
+    shade.addColorStop(1,'rgba(5,9,20,0)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(camX - bleed, 300, viewWidth + bleed * 2, 290);
+    if (animated) this.ambience(ctx, idx, tick, layout);
     ctx.restore();
+  },
+  // All positions are deterministic world or panorama coordinates. Nothing is
+  // locked to the old 1280px viewport when the fighters move to opposite ends.
+  ambience(c, idx, tick, {rear, farX, farWidth}) {
+    const wallX = u => farX + farWidth * u;
+    const wallY = v => -20 + (rear + 21) * v;
+    const tau = Math.PI * 2;
+    c.save();
+    if (idx === 0) {
+      // Alternating faces of tumbling petals. Fade as they reach the stone.
+      for (let i = 0; i < 44; i++) {
+        const phase = i * 2.37 + tick * .034;
+        const v = ((i * 83 + tick * (.36 + (i % 5) * .07)) % 550) / 550;
+        const x = (i * 127 + tick * (.68 + (i % 3) * .19)) % 1780 - 90 + 19 * Math.sin(phase);
+        const y = 16 + v * (rear - 16) + 5 * Math.cos(phase * 1.3);
+        const r = 2 + i % 4;
+        c.globalAlpha = Math.min(.84, v * 6, (1 - v) * 9);
+        c.fillStyle = Math.sin(phase) > 0 ? '#ffd6e4' : '#e989ac';
+        c.beginPath();
+        c.ellipse(x, y, r, r * (.12 + .45 * Math.abs(Math.sin(phase))), phase * .66, 0, tau);
+        c.fill();
+      }
+    } else if (idx === 1) {
+      // Every ripple belongs to a particular streak. Its centre remains fixed
+      // to the wet deck for its entire lifetime rather than sliding with the camera.
+      c.strokeStyle = '#93d8ff';
+      for (let i = 0; i < 76; i++) {
+        const age = (tick + i * 43) % 104;
+        const impactX = (i * 173 + Math.floor((tick + i * 43) / 104) * 211) % 1670 - 35;
+        const impactY = 568 + (i * 59) % 143;
+        const fall = 76 + (i % 4) * 3;
+        const elapsed = age - fall;
+        c.beginPath();
+        if (elapsed < 0) {
+          const x = impactX - elapsed * 1.9, y = impactY + elapsed * 9.5;
+          c.globalAlpha = .16 + (i % 3) * .055;
+          c.lineWidth = 1.4;
+          c.moveTo(x + 4, y - 20); c.lineTo(x, y);
+        } else {
+          const u = elapsed / (104 - fall);
+          c.globalAlpha = .46 * (1 - u);
+          c.lineWidth = 1;
+          c.ellipse(impactX, impactY, 1 + u * 15, .5 + u * 3.1, 0, 0, tau);
+        }
+        c.stroke();
+      }
+    } else if (idx === 2) {
+      // Rays move with the rose window, even on a wide shot.
+      const light = c.createLinearGradient(0, wallY(.21), 0, rear);
+      light.addColorStop(0, 'rgba(187,229,255,0)');
+      light.addColorStop(.54, 'rgba(149,215,255,.06)');
+      light.addColorStop(1, 'rgba(175,210,255,0)');
+      c.globalAlpha = .82 + .16 * Math.sin(tick * .021);
+      c.fillStyle = light;
+      for (const side of [-1,1]) {
+        c.beginPath();
+        c.moveTo(wallX(.51), wallY(.20));
+        c.lineTo(wallX(.51 + side * .14), rear);
+        c.lineTo(wallX(.51 + side * .205), rear);
+        c.closePath(); c.fill();
+      }
+      c.fillStyle = '#d4f3ff';
+      for (let i = 0; i < 52; i++) {
+        const v = ((i * 59 + tick * (.16 + i % 3 * .04)) % 490) / 490;
+        c.globalAlpha = (.47 + .32 * Math.sin(tick * .047 + i)) * Math.min(1, 7 * v, 8 * (1 - v));
+        const x = wallX((i * 163 % 1600) / 1600) + 7 * Math.sin(i + tick * .021);
+        c.fillRect(x, 58 + v * (rear - 58), 2, 2);
+      }
+    } else {
+      // The broken path of light follows the sun, in the water between the
+      // quay and the tall ship. It never travels over the deck or crates.
+      for (let i = 0; i < 25; i++) {
+        const phase = i * 1.11 + tick * .045;
+        const v = (i * 17 % 25) / 25;
+        const x = wallX(.73 + (.015 + v * .051) * Math.sin(i * 4.7)) + 4 * Math.sin(phase);
+        c.fillStyle = i % 2 ? '#ffe49a' : '#ffbb58';
+        c.globalAlpha = .31 + .25 * Math.cos(phase);
+        c.fillRect(x, wallY(.73 + v * .25), 4 + v * 12, 1.3);
+      }
+      c.strokeStyle = '#fff1d4';
+      c.lineWidth = 1.6;
+      for (let i = 0; i < 3; i++) {
+        const u = (tick * .00062 + i * .062) % 1;
+        const x = wallX(.425 + u * .37);
+        const y = wallY(.33 - Math.sin(u * Math.PI) * .13 + i * .035);
+        const wing = 2 + 3 * Math.sin(tick * .136 + i * .74);
+        c.globalAlpha = Math.min(.8, 8 * u, 8 * (1 - u));
+        c.beginPath(); c.moveTo(x - 9, y - wing);
+        c.quadraticCurveTo(x - 4, y - wing - 1, x, y + 1);
+        c.quadraticCurveTo(x + 4, y - wing - 1, x + 9, y - wing);
+        c.stroke();
+      }
+    }
+    c.restore();
   }
 };
 StageArt.load(STAGE_SOURCES);

@@ -15,6 +15,8 @@ function readPacks() {
     if (Array.isArray(assets[m[1]])) assets[m[1]].push(...data); else Object.assign(assets[m[1]], data);
     files.push({ name, kind: m[1], size: fs.statSync(file).size });
   }
-  return { assets, files, names, all: JSON.stringify(assets) };
+  // Since v3.51.1 the packs together exceed V8's single-string limit.
+  // Keep each URI separate even when a test only needs the file counts.
+  return { assets, files, names };
 }
 module.exports = { readPacks, root, dir };

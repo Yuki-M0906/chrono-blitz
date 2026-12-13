@@ -1,6 +1,6 @@
 {
-  "version": "3.49.0",
-  "engine": "Kokoro-82M (Apache-2.0, local synthesis) + Theatrical 2-Stage Prosody, NCC-PSOLA Pitch Contouring & Studio Mastering",
+  "version": "3.51.0",
+  "engine": "Kokoro-82M (Apache-2.0, local synthesis) + Natural Studio Prosody & Transparent Mastering",
   "language": "en-US",
   "profiles": {
     "kagura": {
@@ -297,13 +297,17 @@
       "voice": "Kokoro:af_sarah",
       "neuralVoice": "af_sarah",
       "credit": "Kokoro-82M (af_sarah)",
-      "lines": {"intro": "Welcome aboard! Remember us from Blackgate?"}
+      "lines": {
+        "intro": "Welcome aboard! Remember us from Blackgate?"
+      }
     },
     "ca_misha": {
       "voice": "Kokoro:bf_isabella",
       "neuralVoice": "bf_isabella",
       "credit": "Kokoro-82M (bf_isabella)",
-      "lines": {"intro": "Fasten your seat belt. This could get rough!"}
+      "lines": {
+        "intro": "Fasten your seat belt. This could get rough!"
+      }
     },
     "drake": {
       "voice": "Kokoro:am_fenrir+bm_george",

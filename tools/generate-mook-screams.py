@@ -101,48 +101,48 @@ def caricature_bend(x, start_ratio, end_ratio, vib_hz, vib_depth):
     return out
 
 
-def master_scream(samples, bend_cfg, echo_mix=0.28):
+def master_scream(samples, echo_mix=0.07):
+    """v3.51.0 Natural Human Knockout Cry Mastering: preserves VOICEVOX's natural vocal-tract formants
+    (zero cartoon slide-whistle resampling or artificial sine vibrato), smooth de-harshed vocal EQ,
+    subtle organic street reflection, and clean soft-knee studio limiting."""
     x = [s / 32768.0 for s in samples]
-    # Trim leading/trailing silence tightly
     peak = max(map(abs, x), default=1e-6)
-    thr = peak * 0.022
+    thr = peak * 0.018
     s0 = max(0, next((i for i, v in enumerate(x) if abs(v) > thr), 0) - 180)
-    s1 = min(len(x), next((i for i in range(len(x) - 1, -1, -1) if abs(v := x[i]) > thr), len(x) - 1) + 480)
+    s1 = min(len(x), next((i for i in range(len(x) - 1, -1, -1) if abs(v := x[i]) > thr), len(x) - 1) + 420)
     x = x[s0:s1]
 
-    # 1. Exaggerated arcade comic pitch-bend + vibrato swoop (flying off-screen feel!)
-    x = caricature_bend(x, *bend_cfg)
+    # Natural vocal warmth & smooth de-harshing (cuts through combat without synthetic bite)
+    x = highpass(x, 88.0, 0.707)
+    x = peaking_eq(x, 195.0, 0.80, 1.6)
+    x = peaking_eq(x, 2450.0, 0.85, 1.4)
+    x = peaking_eq(x, 4150.0, 1.15, -1.5)
 
-    # 2. Punchy arcade voice presence & warm street grit so screams cut right through heavy hits!
-    x = highpass(x, 115.0, 0.707)
-    x = peaking_eq(x, 2750.0, 0.95, 3.6)
-    x = peaking_eq(x, 520.0, 0.85, 1.6)
-
-    # 3. 3-tap retro arcade street/hall slapback echo (caricatured fading howl!)
-    pad = int(RATE * 0.24)
+    # Subtle natural outdoor/alley early reflection (no cartoon slapback echo)
+    pad = int(RATE * 0.11)
     y = x + [0.0] * pad
-    taps = [(int(RATE * 0.044), 0.26 * echo_mix / 0.28),
-            (int(RATE * 0.098), 0.16 * echo_mix / 0.28),
-            (int(RATE * 0.162), 0.09 * echo_mix / 0.28)]
+    taps = [(int(RATE * 0.029), 0.55 * echo_mix),
+            (int(RATE * 0.064), 0.30 * echo_mix)]
     for d, g in taps:
         lp = 0.0
         for i in range(d, len(y)):
-            lp = 0.65 * lp + 0.35 * y[i - d]
+            lp = 0.70 * lp + 0.30 * y[i - d]
             y[i] += lp * g
     x = y
 
-    # 4. Warm overdrive saturation + studio normalize to -1.0 dBFS (0.89)
+    # Transparent studio optical leveling to -1.3 dBFS (0.86)
     pk = max(map(abs, x), default=1e-6)
-    gain = 0.89 / pk
+    gain = 0.86 / pk
     out = []
     n = len(x)
-    fade_out = min(720, n // 4)
+    fade_out = min(1200, n // 3)
     for i, v in enumerate(x):
-        s = math.tanh(v * gain * 1.38) / math.tanh(1.38) * 0.89
+        s = math.tanh(v * gain * 1.06) / math.tanh(1.06) * 0.86
         if i < 72:
             s *= i / 72.0
         if i > n - fade_out:
-            s *= (n - i) / float(fade_out)
+            rem = (n - i) / float(fade_out)
+            s *= 0.5 * (1.0 - math.cos(math.pi * rem))
         out.append(max(-32767, min(32767, int(round(s * 32767)))))
     return out
 
@@ -162,68 +162,48 @@ def main():
             with VoiceModelFile.open(str(vvm)) as m:
                 synth.load_voice_model(m)
 
-    # Pure caricatured Japanese arcade KO screams ONLY — ZERO spoken words!
-    # (fname, style_id, kana, speed, pitch, inton, arc_mode, bend_cfg(start_r, end_r, vib_hz, vib_depth), echo_mix)
+    # Natural, urgent human knockout cries (preserving all 6 credited VOICEVOX speakers & 0.70..1.60s duration)
+    # (fname, style_id, kana, speed, pitch, inton, arc_mode)
     specs = [
-        # Male regular enemies — over-the-top caricatured retro-arcade death screams!
-        ('mook_m-ko0.wav', 40, "ギャ'アアアアアッ", 0.90,  0.08, 1.55, 'soar_drop',  (1.12, 0.82, 8.2, 0.032), 0.32),
-        ('mook_m-ko1.wav', 53, "グワ'アアアアッ",   0.86, -0.06, 1.55, 'boom_drop',  (1.04, 0.76, 6.8, 0.030), 0.34),
-        ('mook_m-ko2.wav', 34, "ウギャ'アアッ",     1.04,  0.06, 1.60, 'comic_yelp', (1.16, 0.88, 9.4, 0.036), 0.28),
-        ('mook_m-ko3.wav', 40, "グハ'アアアッ",     0.96, -0.04, 1.55, 'gut_plunge', (1.06, 0.78, 7.6, 0.034), 0.30),
-        # Female regular enemies — operatic caricatured arcade shrieks!
-        ('mook_f-ko0.wav',  6, "キャ'アアアアアッ", 0.92,  0.10, 1.60, 'soar_drop',  (1.14, 0.86, 8.8, 0.030), 0.32),
-        ('mook_f-ko1.wav', 62, "ヒャ'アアアッ",     1.02,  0.09, 1.60, 'comic_yelp', (1.16, 0.90, 9.2, 0.034), 0.30),
-        ('mook_f-ko2.wav', 18, "キャ'アアッ",       1.04,  0.07, 1.55, 'soar_drop',  (1.12, 0.88, 8.4, 0.028), 0.28),
+        ('mook_m-ko0.wav', 40, "ギャ'アアアッ",   0.94,  0.00, 1.22, 'natural_fall'),
+        ('mook_m-ko1.wav', 53, "グワ'アアアッ",   0.92, -0.02, 1.20, 'deep_groan'),
+        ('mook_m-ko2.wav', 34, "ウギャ'アアッ",   0.96,  0.01, 1.24, 'sharp_cry'),
+        ('mook_m-ko3.wav', 40, "グハ'アアアッ",   0.94, -0.01, 1.20, 'gut_exhale'),
+        ('mook_f-ko0.wav',  6, "キャ'アアアッ",   0.94,  0.01, 1.22, 'natural_fall'),
+        ('mook_f-ko1.wav', 62, "ヒャ'アアアッ",   0.96,  0.01, 1.22, 'sharp_cry'),
+        ('mook_f-ko2.wav', 18, "キャ'アアッ",     0.92,  0.00, 1.18, 'natural_fall'),
     ]
 
     report = []
-    for fname, style_id, kana, speed, pitch, inton, arc_mode, bend_cfg, echo_mix in specs:
+    for fname, style_id, kana, speed, pitch, inton, arc_mode in specs:
         q = synth.create_audio_query_from_kana(kana, style_id)
         q.speed_scale = speed
         q.pitch_scale = pitch
         q.intonation_scale = inton
-        q.volume_scale = 1.12
+        q.volume_scale = 1.05
         q.pre_phoneme_length = 0.015
-        q.post_phoneme_length = 0.03
-        # Sculpt WILD caricatured arcade scream pitch contours!
+        q.post_phoneme_length = 0.05
+        # Natural human breath & pitch release across moras (no cartoon slide-whistle!)
         moras = [m for ap in q.accent_phrases for m in ap.moras if m.vowel != 'cl' and m.pitch > 0]
         if len(moras) >= 3:
-            base = max(m.pitch for m in moras)
+            base = sum(m.pitch for m in moras) / len(moras)
             for i, m in enumerate(moras):
                 u = i / max(1, len(moras) - 1)
-                if arc_mode == 'soar_drop':
-                    # Skyrocket on attack, hold scream crest, plunge dramatically!
-                    if i == 0:
-                        m.pitch = base + 0.30
-                        m.vowel_length = max(m.vowel_length, 0.10)
-                    elif i == 1:
-                        m.pitch = base + 0.44
-                        m.vowel_length = max(m.vowel_length, 0.14)
-                    else:
-                        m.pitch = base + 0.38 - 0.78 * (u ** 1.15)
-                        m.vowel_length = max(m.vowel_length, 0.13)
-                elif arc_mode == 'boom_drop':
-                    # Heavy cavernous roar surging then plummeting low
-                    if i == 0:
-                        m.pitch = base + 0.18
-                        m.vowel_length = max(m.vowel_length, 0.12)
-                    elif i == 1:
-                        m.pitch = base + 0.32
-                        m.vowel_length = max(m.vowel_length, 0.15)
-                    else:
-                        m.pitch = base + 0.24 - 0.72 * u
-                        m.vowel_length = max(m.vowel_length, 0.14)
-                elif arc_mode == 'comic_yelp':
-                    # Explosive cartoon yelp: jumps high, wobbles, swoops!
-                    m.pitch = base + 0.38 * math.sin(u * math.pi * 0.85) + 0.18 * (1.0 - u) - 0.32 * u
-                    m.vowel_length = max(m.vowel_length, 0.11)
-                else:  # gut_plunge
-                    # Comical gut-hit crack then deep collapse!
-                    m.pitch = base + (0.34 if i == 1 else 0.16) - 0.68 * (u ** 1.25)
-                    m.vowel_length = max(m.vowel_length, 0.12)
+                if arc_mode == 'natural_fall':
+                    m.pitch = base + 0.14 * (1.0 - u) - 0.18 * (u ** 1.3)
+                    m.vowel_length = max(m.vowel_length, 0.14 if i >= 1 else 0.10)
+                elif arc_mode == 'deep_groan':
+                    m.pitch = base + 0.09 * (1.0 - u) - 0.20 * u
+                    m.vowel_length = max(m.vowel_length, 0.15 if i >= 1 else 0.11)
+                elif arc_mode == 'sharp_cry':
+                    m.pitch = base + (0.16 if i == 1 else 0.06) - 0.18 * (u ** 1.2)
+                    m.vowel_length = max(m.vowel_length, 0.14 if i >= 1 else 0.10)
+                else:
+                    m.pitch = base + 0.11 * (1.0 - u) - 0.22 * (u ** 1.25)
+                    m.vowel_length = max(m.vowel_length, 0.14 if i >= 1 else 0.10)
 
         wav_bytes = synth.synthesis(q, style_id)
-        pcm = master_scream(read_pcm(wav_bytes), bend_cfg=bend_cfg, echo_mix=echo_mix)
+        pcm = master_scream(read_pcm(wav_bytes))
         out_path = VOICES / fname
         save_pcm(out_path, pcm)
         dur = len(pcm) / RATE

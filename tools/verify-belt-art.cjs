@@ -17,7 +17,7 @@ const manifest = JSON.parse(read('assets/belt/art/manifest.json'));
 assert.equal(block(current, 'AUDIO_ENGINE').trim(), read('assets/audio/engine.js').trim(), 'AUDIO_ENGINE out of sync with assets/audio/engine.js');
 for (const f of ['assets/sprites/throws.js', 'assets/sprites/renderer.js', 'assets/stages/renderer.js', 'assets/voices/engine.js'])
   assert(block(current, 'SPRITE_ASSETS').includes(read(f).trim()), 'SPRITE_ASSETS out of sync with ' + f);
-for (const f of ['assets/belt/art.js', 'assets/belt/engine.js'])
+for (const f of ['art','breaker-yard','skyhook','flight-crew','flight-bosses','flight','cinema','../audio/eclipse','krauss','eclipse-twins','eclipse','engine'].map(name=>'assets/belt/'+name+'.js'))
   assert(block(current, 'BELT_ENGINE').includes(read(f).trim()), 'BELT_ENGINE out of sync with ' + f);
 let browser;
 (async () => {

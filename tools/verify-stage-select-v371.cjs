@@ -64,7 +64,10 @@ const root = path.resolve(__dirname, '..'), out = path.join(root, 'verification'
       if(!street.flightLanding||street.result)throw Error('missed landing');
       for(let i=0;i<500&&!street.result;i++)game.update();
       if(!street.flightLanded||street.result!=='clear')throw Error('landing never completed');
-      street.resultTick=46;input.just={Enter:true};game.update();return game.scene;
+      street.resultTick=46;input.just={Enter:true};game.update();
+      const eclipse=game.street;
+      if(!eclipse.eclipse||eclipse.stageIndex!==7||eclipse.lives!==street.lives||eclipse.score!==street.score)throw Error('stage 7 carry');
+      eclipse.finish(true);eclipse.resultTick=46;input.just={Enter:true};game.update();return game.scene;
     });
     check(flow==='HUB','clearing final stage returns to HUB');
     // The classic game is unaffected, and drawing the HUB never changes state.

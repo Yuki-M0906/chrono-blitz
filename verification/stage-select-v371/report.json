@@ -1,5 +1,5 @@
 {
-  "version": "3.49.0",
+  "version": "4.0.1",
   "stages": [
     {
       "id": 0,
@@ -35,6 +35,11 @@
       "id": 6,
       "label": "STAGE 7",
       "title": "MIDNIGHT EXPRESS"
+    },
+    {
+      "id": 7,
+      "label": "STAGE 8",
+      "title": "ECLIPSE CITADEL"
     },
     {
       "id": "bonus",
@@ -78,6 +83,9 @@
     "fresh run on MIDNIGHT EXPRESS",
     "pause, Q keeps MIDNIGHT EXPRESS",
     "belt card opens hero select for stage 8",
+    "fresh run on ECLIPSE CITADEL",
+    "pause, Q keeps ECLIPSE CITADEL",
+    "belt card opens hero select for stage 9",
     "fresh run on BREAKER YARD",
     "pause, Q keeps BREAKER YARD",
     "clearing final stage returns to HUB",

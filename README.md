@@ -11,7 +11,7 @@ An arcade collection that runs in a desktop browser, with two games: the 1-on-1 
 | | OVERDRIVE | NEON UPRISING |
 |---|---|---|
 | Genre / ジャンル | 1-on-1 versus fighting / 対戦格闘 | Side-scrolling beat 'em up, 1 player / ベルトスクロールアクション（1 人用） |
-| Content / 内容 | 6 fighters, 4 stages / 6 人、4 ステージ | 7 stages and a bonus round, each stage with a boss / 7 ステージとボーナス、各ステージにボス |
+| Content / 内容 | 6 fighters, 4 stages / 6 人、4 ステージ | 8 stages and a bonus round, ending with a seven-battle boss rush / 全8ステージ＋ボーナス。最終面はボス7連戦 |
 | Modes / モード | ARCADE, VS CPU, VS 2P, TRAINING | Start from any stage / 開始ステージを選べる |
 
 ## Controls / 操作
@@ -33,7 +33,7 @@ The demo page lists the remaining moves. / そのほかの技は、デモのペ�
 - HTML5 Canvas 2D, fixed 60 Hz simulation, 1280×720 logical resolution. / HTML5 Canvas 2D、固定 60Hz 更新、論理解像度 1280×720
 - Music and sound effects are synthesized in the browser with the Web Audio API. / BGM と効果音は Web Audio API でブラウザ内で合成
 - Plain HTML and JavaScript, with no framework and no server-side code. / フレームワークもサーバー側の処理も使わない、HTML と JavaScript だけの構成
-- The game is `ai_studio_code.html` plus the asset packs in `data/` (about 490 MiB in total), so the first load takes a while. / ゲーム本体は `ai_studio_code.html` と `data/` フォルダのアセットパック（計約 490MiB）。初回の読み込みには時間がかかります
+- The game is `ai_studio_code.html` plus the asset packs in `data/` (about 598 MiB in total), so the first load takes a while. / ゲーム本体は `ai_studio_code.html` と `data/` フォルダのアセットパック（計約 598MiB）。初回の読み込みには時間がかかります
 
 ## Credits / クレジット
 

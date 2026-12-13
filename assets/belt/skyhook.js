@@ -11,20 +11,20 @@ class Skyhook {
     let seed=41371,low=0,roll=0,rough=0,air=0,load=0,knock=0,nextJoint=3600;
     let housing=0,previousHousing=0,toothPhase=0;
     const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1;};
-    const pole=Math.exp(-Math.PI*61/rate),resonance=2*pole*Math.cos(tau*158/rate);
+    const pole=Math.exp(-Math.PI*54/rate),resonance=2*pole*Math.cos(tau*128/rate);
     for(let i=0;i<raw.length;i++){
       const t=i/rate,noise=rand();
-      low+=.012*(noise-low);roll+=.099*(noise-roll);air+=.29*(noise-air);rough+=.035*(noise-rough);
+      low+=.010*(noise-low);roll+=.088*(noise-roll);air+=.24*(noise-air);rough+=.032*(noise-rough);
       load+=.00022*(noise-load);
-      if(i===nextJoint){knock=.6+.22*rand();nextJoint+=Math.round(rate*(.69+.31*rand()));}
-      knock*=.997;
-      const y=(.12*noise*knock+.013*rough)+resonance*housing-pole*pole*previousHousing;
+      if(i===nextJoint){knock=.68+.24*rand();nextJoint+=Math.round(rate*(.69+.31*rand()));}
+      knock*=.9972;
+      const y=(.14*noise*knock+.014*rough)+resonance*housing-pole*pole*previousHousing;
       previousHousing=housing;housing=y;
-      toothPhase+=tau*(406+45*load+2.7*rough)/rate;
-      const traction=2.2*low+1.2*(roll-low)+.39*(air-roll);
-      const mesh=(.055+.20*Math.abs(rough))*Math.sin(toothPhase)+.025*Math.sin(toothPhase*2);
-      const line=.115*Math.sin(tau*50*t)+.056*Math.sin(tau*100*t);
-      raw[i]=.91*Math.tanh(traction+mesh+line+.28*y+knock*.46*(noise-air));
+      toothPhase+=tau*(398+44*load+2.6*rough)/rate;
+      const traction=2.25*low+1.20*(roll-low)+.38*(air-roll);
+      const mesh=(.098+.26*Math.abs(rough))*Math.sin(toothPhase)+.042*Math.sin(toothPhase*2);
+      const line=.142*Math.sin(tau*38*t)+.074*Math.sin(tau*76*t);
+      raw[i]=.91*Math.tanh(traction+mesh+line+.30*y+knock*.44*(noise-air));
     }
     const loop=new Float32Array(n);
     for(let i=0;i<n;i++){
@@ -55,7 +55,7 @@ class Skyhook {
     this.hum=Skyhook.driveSound(ctx);
     const source=ctx.createBufferSource(),gain=ctx.createGain();
     source.buffer=this.hum;source.loop=true;source.connect(gain);gain.connect(audio.seGain);
-    gain.gain.value=.00001;gain.gain.setTargetAtTime(.49,ctx.currentTime,.16);
+    gain.gain.value=.00001;gain.gain.setTargetAtTime(.41,ctx.currentTime,.16);
     source.onended=()=>{source.disconnect();gain.disconnect();};source.start();this.drive={source,gain};
   }
   board(street){
@@ -88,11 +88,12 @@ class Skyhook {
     actor.z=Math.max(0,actor.z+actor.vz);actor.vz-=.77;actor.vy=-actor.vz;
     if(actor.z===0){
       actor.vz=0;actor.vy=0;actor.pose('IDLE');actor.invuln=6;actor.cooldown=actor.alien?55:28;
+      actor.liftContact=actor.animTick;
       street.effects(actor.x,actor.y,'#e5bf85',actor.alien?27:8);
       if(actor.alien){
         actor.arrivalTick=actor.animTick;street.shake=15;sound.playGrapple('impact');
         street.announce('VESPER MATRIARCH','#cbed7c');fighterVoice.play('vesper','intro',1,110);
-        street.triggerBossCutIn(4,'FINAL BOSS / SKYHOOK','VESPER MATRIARCH','高層リフトの酸蝕女王','#bdfa5f',82);
+        street.triggerBossCutIn(4,'STAGE 05 / SKYHOOK','VESPER MATRIARCH','高層リフトの酸蝕女王','#bdfa5f',82);
         street.addBossCrater(actor.x, actor.y, 1.15);
       }
       else sound.playHit('heavy');
@@ -339,6 +340,47 @@ class Skyhook {
       }
     }
   }
+  // Lightning keeps one channel for the whole pulse. Short secondary forks
+  // split from the same joints on the return stroke, behind the moving lift.
+  static stormFlash(ctx,t,blend){
+    const frame=t%72;if(frame>=11)return;
+    const strike=Math.floor(t/72);
+    const a=blend*(frame<4?1-frame*.21:.65*(1-(frame-4)/7)**2);
+    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.fillStyle='rgba(138,255,154,'+(.12*a)+')';ctx.fillRect(0,0,W,438);
+    for(let b=0;b<2;b++){
+      const x=194+(strike*317+b*486)%860;
+      const seed=strike*83+b*113;
+      const points=[];
+      for(let j=0;j<24;j++){
+        points.push([x+52*Math.sin(seed+.234*j)+14*Math.sin(seed*3+j*1.68)+7*Math.cos(j*4.85),j*19-6]);
+      }
+      ctx.beginPath();
+      for(const j of [4,8,12,15]){
+        const [xx,yy]=points[j],dir=j%3?1:-1;ctx.moveTo(xx,yy);
+        for(let k=1;k<=7;k++)ctx.lineTo(xx+dir*(12*k+13*Math.sin(k*2.6+j+seed)),yy+k*13);
+      }
+      ctx.lineWidth=1.2;ctx.strokeStyle='rgba(153,255,175,'+(.69*a)+')';ctx.stroke();
+      ctx.beginPath();points.forEach(([px,py],j)=>j?ctx.lineTo(px,py):ctx.moveTo(px,py));
+      for(const [width,color,alpha] of [[20,'74,255,132',.09],[7,'124,255,144',.34],[2.2,'227,255,248',.94]]){
+        ctx.strokeStyle='rgba('+color+','+alpha*a+')';ctx.lineWidth=width;ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  static beacon(ctx,x,y,level,red){
+    const col=red?'255,47,25':'255,160,45';
+    ctx.save();
+    // Caged light, bolted to the top of the rail.
+    ctx.fillStyle='#392c2b';ctx.fillRect(x-9,y+5,18,5);ctx.fillRect(x-6,y-7,12,14);
+    ctx.fillStyle='#b78152';ctx.fillRect(x-6,y-7,12,2);ctx.fillRect(x-9,y+5,18,1);
+    ctx.fillStyle='rgb('+col+')';ctx.fillRect(x-4,y-4,8,8);
+    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=level;
+    const g=ctx.createRadialGradient(x,y,0,x,y,38);
+    g.addColorStop(0,'#fff4c3');g.addColorStop(.15,'rgba('+col+',.82)');g.addColorStop(1,'rgba('+col+',0)');
+    ctx.fillStyle=g;ctx.fillRect(x-38,y-38,76,76);
+    ctx.translate(x,y);ctx.scale(1.45,.075);ctx.fillRect(-38,-38,76,76);ctx.restore();
+  }
   draw(street,ctx){
     ctx.save();ctx.beginPath();ctx.rect(0,0,W,641);ctx.clip();
     const height=this.height;
@@ -360,7 +402,9 @@ class Skyhook {
         const distantWidth=W*(1+.47*(1-distance)),distantHeight=distantWidth*estuary.height/estuary.width;
         const left=(W-distantWidth)*.65,top=horizon-distantHeight*.27;
         // Reveal the new panorama above a passing haze band; keep streets and towers sharp on either side.
-        const edge=(438+64)*reveal,solid=Math.max(0,edge-64);
+        // Integer strip boundaries prevent partially transparent horizontal
+        // seams. Alpha still follows the continuous height of the haze front.
+        const edge=(438+64)*reveal,solid=Math.max(0,Math.floor((edge-64)/4)*4);
         const band=(y,h,alpha)=>{
           if(h<=0)return;
           ctx.globalAlpha=alpha;
@@ -369,7 +413,7 @@ class Skyhook {
         };
         ctx.save();band(0,Math.min(438,solid),1);
         for(let y=solid;y<Math.min(edge,438);y+=4)
-          band(y,Math.min(4,edge-y,438-y),STREET.clamp((edge-y-2)/64,0,1));
+          band(y,Math.min(4,438-y),STREET.clamp((edge-y-2)/64,0,1));
         ctx.restore();
       }
       // v3.37.0 Phase-2 Bio-Storm Supercell sky transformation + live forked emerald lightning & emergency lift alarm!
@@ -404,20 +448,7 @@ class Skyhook {
         storm.addColorStop(1,'rgba(10,16,32,'+(0.12*p2)+')');
         ctx.fillStyle=storm;ctx.fillRect(0,0,W,438);
         ctx.globalCompositeOperation='lighter';
-        // Flashing forked emerald-white supercell lightning bolts!
-        const bp=t%72;
-        if(bp<10){
-          const a=(1-bp/10)*p2;
-          ctx.fillStyle='rgba(120,255,90,'+(0.24*a)+')';ctx.fillRect(0,0,W,438);
-          for(let b=0;b<2;b++){
-            const bx=220+((Math.floor(t/72)*317+b*480)%840);
-            ctx.strokeStyle='rgba(140,255,80,'+(0.88*a)+')';ctx.lineWidth=8;
-            ctx.beginPath();ctx.moveTo(bx,0);
-            for(let k=1;k<=7;k++)ctx.lineTo(bx+Math.sin(k*5.1+t+b)*36,k*62);
-            ctx.stroke();
-            ctx.strokeStyle='rgba(245,255,230,'+a+')';ctx.lineWidth=2.8;ctx.stroke();
-          }
-        }
+        Skyhook.stormFlash(ctx,t,p2);
         // Floating glowing emerald bio-spores & pulsing crimson emergency hoist alarm wash
         for(let n=0;n<44;n++){
           const sx=((n*191+Math.sin(t*.04+n)*42+t*1.2)%W+W)%W;
@@ -425,7 +456,7 @@ class Skyhook {
           ctx.fillStyle='rgba(175,255,85,'+(0.62*p2)+')';
           ctx.beginPath();ctx.arc(sx,sy,2+(n%3),0,Math.PI*2);ctx.fill();
         }
-        const alarm=Math.max(0,Math.sin(t*.18))*0.22*p2;
+        const alarm=Math.max(0,Math.sin(t*.18))*0.10*p2;
         ctx.fillStyle='rgba(255,40,35,'+alarm+')';ctx.fillRect(0,0,W,438);
         ctx.restore();
       }
@@ -469,7 +500,9 @@ class Skyhook {
     const gantry=BeltArt.images.get('hoist-gantry');
     // Fixed landings pass behind the traveling lift. Keep the skyline open at center.
     if(gantry){
-      for(let y=height%232-232;y<445;y+=232){
+      // Keep the last 40 px of the handrail until they pass below the deck.
+      // A modulo on y discarded it early as the next landing entered at top.
+      for(let y=height%232-232;y<478;y+=232){
         const floor=Math.max(1,1+Math.round((height-y+232)/232));
         for(const [x,span] of [[-18,340],[1018,300]]){
           if(metal)ctx.drawImage(metal,36,427,1460,279,x,y-40,span,45);
@@ -494,7 +527,7 @@ class Skyhook {
       }
       for(const off of [0,62]){ctx.fillStyle='#a87359';ctx.fillRect(x+off,0,7,450);}
     }
-    if(!gantry)for(let y=(height%232)-232;y<447;y+=232){
+    if(!gantry)for(let y=(height%232)-232;y<466;y+=232){
       ctx.fillStyle='#514553';ctx.fillRect(97,y,250,13);ctx.fillRect(965,y,204,13);
       line(100,y+59,190,y+13,'#715763',8);line(1158,y+65,1075,y+13,'#715763',8);
       ctx.fillStyle='#e6b07b';ctx.fillRect(97,y,250,3);
@@ -532,7 +565,26 @@ class Skyhook {
     }
     // Narrow braided cables feed the winches at the back edge of the playable deck.
     const winch=BeltArt.images.get('hoist-winch');
+    const alarm=street.bossPhaseBlend||0;
     for(const x of [52,1217]){
+      const left=x<100;
+      const lamp=left?139:1142;
+      const level=height>0&&!street.finale&&!street.result?
+        .12+.88*Math.max(0,Math.sin(street.tick*(alarm>.5?.18:.092)+(left?0:Math.PI)))**2:.15;
+      Skyhook.beacon(ctx,lamp,345,level,alarm>.5);
+      // Warm warning lamps at the two motor housings cast a short, broken
+      // reflection over the steel deck. Keep the fighting lanes unobstructed.
+      ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=level;
+      ctx.translate(lamp,486);ctx.scale(1,.54);
+      const glint=ctx.createRadialGradient(0,0,0,0,0,114);
+      glint.addColorStop(0,alarm>.5?'#ff260d5c':'#ff9b3652');glint.addColorStop(1,'#ff551100');
+      ctx.fillStyle=glint;ctx.fillRect(-114,-114,228,228);
+      ctx.fillStyle=alarm>.5?'#ff442431':'#ffc65729';
+      for(let j=0;j<15;j++){
+        const d=(j*19)%39;
+        ctx.fillRect(-d,-61+j*9,d+(j*13)%31,1+j%3);
+      }
+      ctx.restore();
       for(const offset of [0,8]){
         const cable=x+offset;
         line(cable,0,cable,435,'#262a32',5);
@@ -545,6 +597,41 @@ class Skyhook {
         ctx.fillStyle='rgba(29,21,26,.54)';ctx.beginPath();ctx.ellipse(left+width*.5,447,width*.52,6,0,0,Math.PI*2);ctx.fill();
         const h=width*winch.height/winch.width;ctx.drawImage(winch,left,449-h,width,h);
       }
+    }
+    // Passing landing shadows follow the same 232-pixel rise as the real
+    // beams. Darken a narrow strip of tread only while a beam crosses the sun.
+    const transit=height%232;
+    if(transit<101){
+      ctx.save();ctx.globalAlpha=.18*Math.sin(Math.PI*transit/101);
+      ctx.fillStyle='#1e152b';
+      for(const x of [-35,1005]){
+        const y=443+transit*1.5;
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+310,y+3);
+        ctx.lineTo(x+296,y+22);ctx.lineTo(x-18,y+20);ctx.fill();
+      }
+      ctx.restore();
+    }
+    // Enemy arrivals disturb a small pocket of dust and pressure on the deck.
+    // The actor timer freezes with hit-stop and the pause screen.
+    for(const e of street.enemies){
+      if(e.dropDelay>0)continue;
+      if(e.state==='DROP'&&e.z>0&&e.z<360){
+        const u=1-e.z/360;
+        ctx.save();ctx.globalAlpha=.48*u;ctx.fillStyle='#180e1a';
+        ctx.beginPath();ctx.ellipse(e.x,e.y,(e.alien?104:58)*(1.25-.25*u),14,0,0,Math.PI*2);ctx.fill();ctx.restore();
+      }
+      if(e.liftContact==null)continue;
+      const u=(e.animTick-e.liftContact)/(e.alien?30:17);
+      if(u<0||u>=1)continue;
+      const r=(e.alien?158:83)*Math.sqrt(u);
+      ctx.save();ctx.strokeStyle='#ffd499';ctx.globalAlpha=.58*(1-u)**2;ctx.lineWidth=3-2*u;
+      ctx.beginPath();ctx.ellipse(e.x,e.y,16+r,5+.23*r,0,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#ffddb1';
+      for(let j=0;j<14;j++){
+        const a=j*2.4,z=u*(1-u)*(j%3+1)*26;
+        ctx.fillRect(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r*.17-z,2+j%4,1+j%2);
+      }
+      ctx.restore();
     }
     // Project the traveling fence shadow onto the deck; it stays fixed to the cage.
     for(let x=15;x<W;x+=84)line(x,449,x-16,461,'rgba(43,31,37,.22)',3);

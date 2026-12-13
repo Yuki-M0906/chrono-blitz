@@ -3,7 +3,7 @@
  "pass": true,
  "fails": [],
  "measured": {
-  "frames": 23112,
+  "frames": 23107,
   "result": "clear",
   "areas": {
    "0": 1,

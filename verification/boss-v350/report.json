@@ -150,16 +150,16 @@
     "weight mix audible and not clipped",
     "impact voices released"
   ],
-  "peak": 0.8059232831001282,
-  "rms": 0.19898822902189742,
+  "peak": 0.8095652461051941,
+  "rms": 0.1908568707292784,
   "voiceDurations": {
-    "kagura-finish": 2.367687074829932,
-    "volt-finish": 2.1817460317460315,
-    "freya-finish": 2.0812471655328797,
-    "titan-finish": 3.273106575963719,
-    "ayame-finish": 2.470748299319728,
-    "celine-finish": 2.5543990929705216,
-    "voss-defeat": 3.681315192743764,
-    "voss-intro": 4.353287981859411
+    "kagura-finish": 2.326643990929705,
+    "volt-finish": 2.2441043083900225,
+    "freya-finish": 2.047278911564626,
+    "titan-finish": 3.170249433106576,
+    "ayame-finish": 2.46562358276644,
+    "voss-defeat": 3.145034013605442,
+    "voss-intro": 3.992607709750567,
+    "celine-finish": 2.5587301587301585
   }
 }

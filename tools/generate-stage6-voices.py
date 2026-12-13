@@ -19,10 +19,10 @@ KOKORO_DIR = ROOT / "tools" / "english-voice-runtime" / "kokoro"
 RATE = 24000
 
 LINES = {
-    "intro": ("Welcome to Blackgate! No one leaves this prison alive!", 0.90, 0.88),
-    "gatling": ("Eat lead! Mow them down!", 1.04, 0.91),
-    "robots": ("Deploy the automatons! Crush the intruder!", 0.96, 0.89),
-    "defeat": ("Impossible! My empire... my fortress!", 0.84, 0.86),
+    "intro": ("Welcome to Blackgate. No one leaves this prison alive.", 0.96, 0.975),
+    "gatling": ("Eat lead! Mow them down!", 1.02, 0.985),
+    "robots": ("Deploy the automatons! Crush the intruder!", 0.98, 0.98),
+    "defeat": ("Impossible... My empire... my fortress!", 0.92, 0.97),
 }
 
 
@@ -79,29 +79,30 @@ def hall_echo(x: np.ndarray, taps: list[tuple[float, float]]) -> np.ndarray:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(ROOT / "assets" / "belt" / "art" / "prison-v3410" / "voices-staging"))
+    ap.add_argument("--out", default=str(ROOT / "assets" / "voices"))
     args = ap.parse_args()
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     kokoro = Kokoro(str(KOKORO_DIR / "kokoro-v1.0.onnx"), str(KOKORO_DIR / "voices-v1.0.bin"))
-    style = kokoro.get_voice_style("bm_george") * 0.55 + kokoro.get_voice_style("am_michael") * 0.45
+    style = kokoro.get_voice_style("bm_george") * 0.68 + kokoro.get_voice_style("am_michael") * 0.32
 
     for event, (text, speed, pitch) in LINES.items():
-        raw, rate = kokoro.create(text, voice=style, speed=speed / pitch, lang="en-us")
+        raw, rate = kokoro.create(text, voice=style, speed=speed / pitch, lang="en-gb")
         assert rate == RATE
         sig = trim_silence(np.asarray(raw, dtype=np.float64))
         sig = resample_pitch(sig, pitch)
-        # Commanding prison-hall low-mid authority + steel megaphone bite
-        sig = biquad_peak(sig, 180.0, 0.9, 3.8)
-        sig = biquad_peak(sig, 2400.0, 1.4, 3.6)
+        # v3.51.0 Natural commanding baritone warmth + smooth vocal articulation (zero megaphone distortion)
+        sig = biquad_peak(sig, 148.0, 0.85, 2.2)
+        sig = biquad_peak(sig, 2550.0, 0.85, 1.4)
+        sig = biquad_peak(sig, 4200.0, 1.15, -1.3)
         peak0 = max(1e-6, float(np.max(np.abs(sig))))
-        sig = np.tanh((sig / peak0) * 1.55) / math.tanh(1.55)
-        sig = hall_echo(sig, [(0.068, 0.28), (0.148, 0.17), (0.245, 0.10)])
-        sig = trim_silence(sig, 0.004, int(0.05 * RATE))
+        sig = np.tanh((sig / peak0) * 1.08) / math.tanh(1.08)
+        sig = hall_echo(sig, [(0.036, 0.08), (0.082, 0.04)])
+        sig = trim_silence(sig, 0.004, int(0.045 * RATE))
 
         peak = max(1e-6, float(np.max(np.abs(sig))))
-        pcm = np.clip(np.round((sig / peak) * 28200.0), -32767, 32767).astype(np.int16)
+        pcm = np.clip(np.round((sig / peak) * 27600.0), -32767, 32767).astype(np.int16)
         dest = out_dir / f"warden-{event}.wav"
         with wave.open(str(dest), "wb") as wf:
             wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(RATE)

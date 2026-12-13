@@ -10,8 +10,8 @@
     {
       "heavy": false,
       "legacy": false,
-      "subRms": 0.22456952489887352,
-      "snapRms": 0.19856273883064926,
+      "subRms": 0.21350182478563667,
+      "snapRms": 0.029579993434981043,
       "peak": 0.9100000262260437
     },
     {
@@ -24,9 +24,59 @@
     {
       "heavy": true,
       "legacy": false,
-      "subRms": 0.3351030923484113,
-      "snapRms": 0.14293797068667966,
+      "subRms": 0.2625979853420571,
+      "snapRms": 0.024361918412610258,
       "peak": 0.9100000262260437
+    }
+  ],
+  "played": [
+    {
+      "heavy": false,
+      "variant": 0,
+      "hitSnap": 0.10013637887564247,
+      "bodySnap": 0.029579993434981043,
+      "playedSnap": 0.10342413829148059,
+      "legacyBodySnap": 0.10045198379853014
+    },
+    {
+      "heavy": false,
+      "variant": 1,
+      "hitSnap": 0.08577522444107052,
+      "bodySnap": 0.029579993434981043,
+      "playedSnap": 0.08861571074663459,
+      "legacyBodySnap": 0.10045198379853014
+    },
+    {
+      "heavy": false,
+      "variant": 2,
+      "hitSnap": 0.08838327703395116,
+      "bodySnap": 0.029579993434981043,
+      "playedSnap": 0.09216085390087299,
+      "legacyBodySnap": 0.10045198379853014
+    },
+    {
+      "heavy": true,
+      "variant": 0,
+      "hitSnap": 0.09836883417243161,
+      "bodySnap": 0.024361918412610258,
+      "playedSnap": 0.1099413044354265,
+      "legacyBodySnap": 0.094130039229312
+    },
+    {
+      "heavy": true,
+      "variant": 1,
+      "hitSnap": 0.11818643396727906,
+      "bodySnap": 0.024361918412610258,
+      "playedSnap": 0.1287610124624347,
+      "legacyBodySnap": 0.094130039229312
+    },
+    {
+      "heavy": true,
+      "variant": 2,
+      "hitSnap": 0.12351355910581158,
+      "bodySnap": 0.024361918412610258,
+      "playedSnap": 0.1333833569526231,
+      "legacyBodySnap": 0.094130039229312
     }
   ]
 }

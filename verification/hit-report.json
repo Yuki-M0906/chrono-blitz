@@ -1,7 +1,7 @@
 {
-  "version": "3.49.0",
+  "version": "4.0.1",
   "distribution": {
-    "htmlBytes": 1501159,
+    "htmlBytes": 1676313,
     "packs": [
       {
         "name": "sprites-kagura",
@@ -41,7 +41,7 @@
       {
         "name": "voices",
         "kind": "voices",
-        "size": 14118960
+        "size": 14022208
       },
       {
         "name": "belt-backgrounds",
@@ -86,7 +86,7 @@
       {
         "name": "boss-climax",
         "kind": "beltArt",
-        "size": 4841171
+        "size": 26757820
       },
       {
         "name": "skyhook-art",
@@ -106,7 +106,7 @@
       {
         "name": "resort-actors",
         "kind": "beltArt",
-        "size": 32615055
+        "size": 36256307
       },
       {
         "name": "metro-backgrounds",
@@ -159,6 +159,21 @@
         "size": 14603799
       },
       {
+        "name": "eclipse-scenery",
+        "kind": "beltArt",
+        "size": 31110917
+      },
+      {
+        "name": "eclipse-guards",
+        "kind": "beltArt",
+        "size": 30968901
+      },
+      {
+        "name": "eclipse-throne",
+        "kind": "beltArt",
+        "size": 26687383
+      },
+      {
         "name": "sprites-transitions",
         "kind": "sprites",
         "size": 4082653
@@ -167,13 +182,13 @@
   },
   "boot": {
     "overlayGone": true,
-    "loaded": 511513164,
-    "total": 511513164,
+    "loaded": 625741405,
+    "total": 625741405,
     "failed": [],
     "sprites": null,
-    "belt": 299,
+    "belt": 335,
     "beltErrors": [],
-    "inline": 866430
+    "inline": 989488
   },
   "checks": {
     "Punch connects near the edge of the wider lane": true,

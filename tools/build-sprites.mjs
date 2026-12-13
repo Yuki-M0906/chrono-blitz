@@ -44,7 +44,7 @@ const packs = [
   // v3.36.0 The armed run sheets (v3360-holdrun-*) share this pack.
   {name: 'belt-v3350', kind: 'beltArt', data: art(id => id.startsWith('v3350-') || id.startsWith('v3360-'))},
   {name: 'street-mooks', kind: 'beltArt', data: art(id => id.startsWith('mook-'))},
-  {name: 'boss-climax', kind: 'beltArt', data: art(id => id.startsWith('v3370-'))},
+  {name: 'boss-climax', kind: 'beltArt', data: art(id => id.startsWith('v3370-') || id.startsWith('v3500-') || id.startsWith('v3511-'))},
   {name: 'skyhook-art', kind:'beltArt',data:art(id=>id.startsWith('ascent-')||id.startsWith('skyhook-'))},
   {name: 'skyhook-actors', kind:'beltArt',data:art(id=>id.startsWith('hoist-'))},
   {name: 'resort-backgrounds',kind:'beltArt',data:art(id=>id.startsWith('resort-'))},
@@ -62,6 +62,9 @@ const packs = [
   {name: 'belt-dash', kind: 'beltArt', data: art(id => id.startsWith('dash-'))},
   {name:'flight-scenery',kind:'beltArt',data:art(id=>id.startsWith('flight-')&&!/^flight-(crew|boss)-/.test(id))},
   {name:'flight-actors',kind:'beltArt',data:art(id=>/^flight-(crew|boss)-/.test(id))},
+  {name:'eclipse-scenery',kind:'beltArt',data:art(id=>id.startsWith('eclipse-scene-'))},
+  {name:'eclipse-guards',kind:'beltArt',data:art(id=>/^eclipse-(voss|maw|oswald|vesper|warden|drake|plates-)/.test(id))},
+  {name:'eclipse-throne',kind:'beltArt',data:art(id=>/^eclipse-(krauss-|twins-|trinity)/.test(id))},
   {name: 'sprites-transitions', kind: 'sprites', data: {
     landing: 'data:image/png;base64,' + b64('assets', 'sprites', 'design-v33', 'landing.png'),
     clinch: 'data:image/png;base64,' + b64('assets', 'sprites', 'design-v33', 'clinch.png')
@@ -164,6 +167,11 @@ const beltCode = beltBegin+'\nconst BELT_ART_SOURCES = CB_ASSETS.beltArt;\n'+
   fs.readFileSync(path.join(root,'assets/belt/flight-crew.js'),'utf8')+'\n'+
   fs.readFileSync(path.join(root,'assets/belt/flight-bosses.js'),'utf8')+'\n'+
   fs.readFileSync(path.join(root,'assets/belt/flight.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/belt/cinema.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/audio/eclipse.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/belt/krauss.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/belt/eclipse-twins.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/belt/eclipse.js'),'utf8')+'\n'+
   fs.readFileSync(path.join(root,'assets/belt/engine.js'),'utf8')+'\n'+beltEnd;
 if(find(html,beltBegin)>=0) html=cut(html,beltBegin,beltEnd,beltCode);
 else html=html.replace('const game = new Game();',()=>beltCode+'\n\nconst game = new Game();\ngame.scene = \'HUB\';');

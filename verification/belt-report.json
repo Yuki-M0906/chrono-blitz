@@ -25,8 +25,8 @@
       "kills": 33,
       "lives": 4,
       "hp": 98,
-      "ticks": 6142,
-      "score": 39861
+      "ticks": 6396,
+      "score": 39776
     },
     {
       "character": "volt",
@@ -35,7 +35,7 @@
       "kills": 33,
       "lives": 4,
       "hp": 95,
-      "ticks": 5893,
+      "ticks": 6095,
       "score": 39794
     },
     {
@@ -45,8 +45,8 @@
       "kills": 33,
       "lives": 4,
       "hp": 190,
-      "ticks": 6392,
-      "score": 39816
+      "ticks": 6333,
+      "score": 40129
     },
     {
       "character": "titan",
@@ -55,8 +55,8 @@
       "kills": 33,
       "lives": 4,
       "hp": 123,
-      "ticks": 6171,
-      "score": 39635
+      "ticks": 6384,
+      "score": 39685
     },
     {
       "character": "ayame",
@@ -64,9 +64,9 @@
       "area": 4,
       "kills": 33,
       "lives": 3,
-      "hp": 550,
-      "ticks": 6313,
-      "score": 38339
+      "hp": 595,
+      "ticks": 6651,
+      "score": 38237
     },
     {
       "character": "celine",
@@ -75,7 +75,7 @@
       "kills": 33,
       "lives": 4,
       "hp": 51,
-      "ticks": 6054,
+      "ticks": 6275,
       "score": 39609
     }
   ],

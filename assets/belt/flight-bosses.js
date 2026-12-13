@@ -80,7 +80,8 @@ const FlightBosses = {
         // The salute belongs to the entrance. Never signal an attack in idle.
         const tick = a.animTick | 0;
         if (tick < 27) return 0;
-        return (tick + (id === 'misha' ? 24 : 0)) % 142 < 19 ? 2 : 1;
+        // The twins have a dedicated idle cycle. Their low guard belongs to windup.
+        return id === 'drake' && tick % 142 < 19 ? 2 : 1;
       }
       default: return 1;
     }
@@ -94,6 +95,40 @@ const FlightBosses = {
     c.drawImage(img, pose % 5 * 448, Math.floor(pose / 5) * 320, 448, 320, -190, -297, 448, 320);
     c.restore();
     return true;
+  },
+  // The hip and the heel trail share the same anchor. The jump arc stays in world pixels.
+  twinKickHeight(f, cel) {
+    if (cel === 2) return (42 - f) * 10;
+    const t = (f - 27) / 16;
+    return (cel === 1 ? 89 : 99) * BeltArt.twinDetailScale + 41 * 4 * t * (1 - t) - Math.max(0, f - 37) * 3;
+  },
+  // v3.51.1 [TWINS-412] Painted inbetweens. Coordinates here are game
+  // pixels before the actor's facing flip. Physical z is already applied.
+  drawTwin(a, c, pose, dy, held) {
+    const id = a.flightBoss, f = a.f | 0, side = id === 'misha' ? 1 : 0;
+    if (pose !== 0 && BeltArt.twinRest(a,c)) return;
+    const risingKick = id === 'luka' && a.state === 'TWIN_ATTACK' && a.twinMode === 'spear';
+    if (risingKick && f >= 29 && f <= 42) {
+      // Keep the pelvis on a continuous arc as both boots leave the floor.
+      const cel = f < 32 ? 0 : f < 38 ? 1 : f < 40 ? 0 : 2;
+      // The extended pose has a higher hair arc than the tuck. The toe
+      // touches on 42, before the planted crouch absorbs the impact on 43.
+      const height = this.twinKickHeight(f, cel);
+      if (BeltArt.twinCel(a,c,'cabin',cel,cel === 1 ? 6 : 0,-height)) return;
+      if (pose === 17) dy -= 60/a.scale;
+    }
+    if (pose === 25) {
+      // The horizontal cel has its back at the sole pivot. Transfer that
+      // origin only as she touches down, preserving the airborne centre.
+      const lift = Math.min(48, Math.max(0, a.z || 0) * 1.1);
+      const age = f - (a.throwFlight ? 5 : 11);
+      if (age < 4 && BeltArt.twinCel(a,c,'cabin',3+side,0,-lift)) return;
+      dy -= lift / a.scale;
+    }
+    if (pose === 27) dy += 5 / a.scale;
+    const ref = pose === 0 ? 258 : pose >= 4 && pose <= 7 ? 252 : 251;
+    const height = 251 * BeltArt.twinScale(a,ref);
+    this.drawPose(c, id, pose, held ? -17 : 0, dy, height);
   },
   draw(a, c) {
     const id = a.flightBoss;
@@ -110,7 +145,8 @@ const FlightBosses = {
     if (a.flashTimer > 0) c.filter = 'brightness(1.8) contrast(1.1)';
     else if (a.blueBurnTicks > 0) c.filter = 'brightness(.8) saturate(.4) hue-rotate(170deg)';
     else if (a.burnTicks > 0) c.filter = 'brightness(.62) sepia(.6) saturate(2.7)';
-    this.drawPose(c, id, pose, held ? -17 : 0, dy, this.bodyHeight(id));
+    if (a.twin) this.drawTwin(a,c,pose,dy,held);
+    else this.drawPose(c, id, pose, held ? -17 : 0, dy, this.bodyHeight(id));
     c.restore();
     // Short coloured air wakes make the reach of the twins' long attacks
     // visible. The cast projectiles and contact effects belong to engine.js.
@@ -119,9 +155,20 @@ const FlightBosses = {
       const first = jab ? 12 : 16, second = jab ? 26 : spear ? 32 : 30;
       const beat = f < second ? f - first : f - second;
       if (beat >= 0 && beat < 6) {
-        const x = (spear ? 205 : jab ? 110 : 145) / 1.08;
-        const y = dy - (pose === 20 ? 70 : pose === 17 ? (id === 'luka' ? 57 : 143) : pose === 16 && id === 'luka' ? 141 : 109);
+        // Leave the face and the attacking limb clear. Match the arc to the
+        // new heel, including the last active frame at f36.
+        const airKick = spear && pose === 17 && id === 'luka';
+        const x = (spear ? 205 : jab ? 110 : 145) / a.scale;
+        const size = BeltArt.twinDetailScale;
+        const y = airKick ? -(this.twinKickHeight(f, 1) + 23 * size) / a.scale :
+          dy - size * (pose === 20 ? 70 : pose === 17 ? 148 : pose === 16 && id === 'luka' ? 145 : pose === 14 ? 92 : 115);
         c.translate(0, y); c.globalAlpha *= 1 - beat / 6;
+        if (pose === 14 && id === 'luka') {
+          c.translate(99 * size,0); c.scale(.45,.55);
+        } else if (airKick) {
+          const start = 64 * size;
+          c.translate(start,0); c.scale((x-start)/x,.74);
+        }
         c.fillStyle = this.ink[id];
         c.beginPath(); c.moveTo(42, -32); c.quadraticCurveTo(x - 9, -34, x, -2);
         c.quadraticCurveTo(x - 14, 28, 58, 26); c.quadraticCurveTo(x - 61, 18, x - 15, -2);

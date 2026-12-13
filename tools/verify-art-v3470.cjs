@@ -212,7 +212,8 @@ if(have.length!==46)fails.push('prison-v3470 holds '+have.length+' pictures, not
 if(unused.length)fails.push('delivered but not used: '+unused.join(', '));
 for(const n of ['prison-variants','prison-scenery']){if(!fs.existsSync('data/'+n+'.js'))fails.push('data/'+n+'.js is missing');if(!new RegExp('data/'+n+'\\.js\\?v=').test(doc))fails.push('the document does not load '+n);}
 const packs=(doc.match(/<script src="data\/[^"]+\.js\?v=/g)||[]).length;
-if(packs!==32 || ['sprites-transitions','flight-scenery','flight-actors'].some(id=>!doc.includes('data/'+id+'.js?v=')))fails.push('Expected 32 packs including the flight and transition art, got '+packs);
+// v4.0.1 [TEST-424] Later versions add packs (35 at v4.0.0), so the count is a floor; the three packs of this version must still be listed.
+if(packs<32 || ['sprites-transitions','flight-scenery','flight-actors'].some(id=>!doc.includes('data/'+id+'.js?v=')))fails.push('Expected at least 32 packs including the flight and transition art, got '+packs);
 if(errors.length)fails.push('page errors: '+errors.join(' | '));
 for(const [k,v] of Object.entries(r.shots))fs.writeFileSync(path.join(out,k+'.jpg'),Buffer.from(v,'base64'));
 fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({version:'3.47.0',pass:!fails.length,fails,measured:r.R,shots:Object.keys(r.shots)},null,1));

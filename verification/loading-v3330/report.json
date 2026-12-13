@@ -1,8 +1,8 @@
 {
-  "version": "3.49.0",
+  "version": "4.0.1",
   "checks": [
-    "E5 every pack is 45 MB or less (31.1 MB largest)",
-    "E5 the page loads all 32 packs",
+    "E5 every pack is 45 MB or less (34.6 MB largest)",
+    "E5 the page loads all 35 packs",
     "E5 the build refuses unassigned images, double assignment and oversized packs",
     "all pictures decoded",
     "E5 every image of the manifest reached the game",

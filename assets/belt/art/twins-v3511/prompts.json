@@ -1,0 +1,162 @@
+{
+  "version": "3.51.1",
+  "provider": "OpenAI built-in image_gen",
+  "notes": "Indices in source reading order, starting at 0. For the nonuniform atlases see BeltArt.twinCels. The incomplete top left cel in cabin.png is excluded. Misha's walk uses a costume pass followed by an alpha pass.",
+  "references": {
+    "pre-all.png": "v3.51.0 StreetActor render comparison. Columns luka / bg_luka / flightLuka / misha / bg_misha / flightMisha.",
+    "pre-s3-luka-life.jpg": "v3.51.0 rendered contact sheet from ../resort-v370/luka-life.png",
+    "pre-s3-misha-life.jpg": "v3.51.0 rendered contact sheet from ../resort-v370/misha-life.png",
+    "pre-ca-luka.jpg": "v3.51.0 rendered contact sheet from ../flight-v3490/boss-luka.png",
+    "pre-ca-misha.jpg": "v3.51.0 rendered contact sheet from ../flight-v3490/boss-misha.png"
+  },
+  "jobs": [
+    {
+      "file": "surf-guard.png",
+      "use": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "refs": [
+        "pre-all.png",
+        "pre-s3-luka-life.jpg",
+        "pre-s3-misha-life.jpg"
+      ],
+      "transparent_background": true,
+      "prompt": "Create four perfectly registered idle animation cels for our original arcade fighting game. Transparent sprite atlas, square canvas, exactly TWO columns x TWO rows. Reference 1 compares the same two adult twins in three outfits. Match the athletic silhouettes, head size, stance, assertive anime eyes and confident faces of the black-outfit versions in its second and fifth columns, but keep ONLY their beach sports costumes shown in columns 1 and 4. References 2 and 3 show the exact BEACH COSTUME, props, anatomy, warm blonde hair color and cel shading to preserve. Please replace ONLY the idle standing pose with a stronger athletic guard. Adult female professional athletes in their thirties with muscular athletic legs, realistic long limb proportions, focused fierce facial expressions, high tied flowing honey blonde ponytails, loose swept bangs, athletic 7 heads high bodies, detailed anime cel shading, sharply inked dark contours. Both look firmly towards the RIGHT, three-quarter side view as a side scrolling game, straight-on orthographic camera. \nLEFT column: Luka in an athletic bright red two piece swimsuit, polished gold cuff bracers and red flats. She holds a SHORT gold relay baton in each hand, both hands visible, in a confident relaxed guard. \nRIGHT column: Misha dressed in matching cobalt blue two-piece swimsuit with blue metallic forearm cuffs and blue flats. She holds a small silver metal throwing hoop in each hand, one higher near the waist and the other low by her side. \nTOP ROW: Both are standing at rest, shoulders square, torso upright knees slightly bent feet solidly planted apart at fighting stance width, eyes fixed on an opponent to our right. \nBOTTOM ROW: REPEAT the top row EXACTLY except for light breeze lifting the ponytails behind their heads to the left and subtle movement of their shoulders as they inhale. Same stance, same feet positions, same faces, same hands. EACH OF FOUR CELLS CONTAINS ONE COMPLETE PERSON IN THE SAME SCALE. No differences in body size. Entire figures from top of hair to feet must be inside each cell with clear space above, below and between. No shadows or glows. NO scenery. No captions, numbers, text labels, borders, grid lines, no background. Opaque characters against true alpha transparency."
+    },
+    {
+      "file": "luka-walk.png",
+      "use": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "refs": [
+        "../locomotion-v3210/luka.png",
+        "../twins-v3511/surf-guard.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Inpaint and precisely redraw this EXISTING TRANSPARENT sprite sheet, preserving layout, size of every existing figure, the exact poses and location of every foot in reference #1. This is a production SPRITE SHEET for a video game, 1536 x 1024 image, invisible grid of 6 columns, 4 rows, 256x256 cells. Reference #1 is the old walk and jog, action and registration should be exactly traced, but correct rough broken anatomy, arms and knees, making all the figures new sharp polished anime cels. Reference #2 is a small collection of the new standing pose drawings of these same characters. Only draw the red character from the LEFT of reference #2, match her exact head, body size, costume, clothing and polish. Adult professional athlete, 30 years of age, high flowing honey-blonde ponytail, bangs, intense focused eyes, strong but lean athletic seven-head proportions, red athletic two piece swimsuit, short metallic gold forearm cuffs, red flat shoes, carrying a short gold relay baton in each of her TWO hands. Arms clearly separated. Keep all faces right-facing. Detailed, crisp cel-shaded anime arcade game sprites with clean dark outlines. \nIMPORTANT replicate the irregular layout, EXACTLY 16 isolated transparent full-body drawings as follows:\nRow one: 6 sprites walk (right foot ahead, weight settles, passing, knee raised left, left ahead, weight settles)\nRow two: 2 sprites (passing, knee raised right), then 4 EMPTY slots on the right.\nRow three: 6 sprites jogging, slightly bent over, in same sequence as the reference.\nRow four: 2 sprites finishing jog, then four empty slots on the right.\nUniform character scale and form in every frame. Lock the position of torso, hips and head within each cell to match the references. Different leg poses in consecutive cels are essential, don't just duplicate the poses. All body parts fully visible in cell, do not overlap or crop. Content is sprites and nothing else: NO floor, no cast shadow, no labels or numbers or grid lines or text, effects, framing or scene background. True transparent canvas. Keep opaque characters."
+    },
+    {
+      "file": "intermediate:blue-pass",
+      "use": [],
+      "refs": [
+        "../twins-v3511/luka-walk.png",
+        "../twins-v3511/surf-guard.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Costume and hand props change only. Preserve reference 1's ACTUAL TRANSPARENCY. Reference 1 is a transparent RGBA sprite sheet of a 30 year old athlete. Make a matching sheet for her blue twin sister. Keep every one of the 16 sprites in EXACTLY the same position within the transparent sheet, all feet and hair and body sizes must precisely match the reference. Same poses exactly, same proportions, same facial design. Change ALL RED textiles to royal BLUE including her athletic two-piece beach outfit and flat shoes, all GOLD forearm bracers to polished cobalt blue forearm bracers, each short gold baton to a handheld round silver hoop just like the twin in the right column of reference #2. Two arms and two small silver hoops per figure. One silver hoop in each hand with enough space around it. Hair still light blonde in a high ponytail. Do not change anatomy, hair, pose or body at all. Reference 2 is costume and hoop design ONLY. Clean cel-shaded anime sprite art. Transparent PNG 1536x1024 of 6 cells across, 4 rows, 256px square cells, only rows one and three have 6 sprites and rows two and four have 2 figures at their leftmost end. Absolutely no fill, backgrounds, borders, shadows, text numbers or grid lines. Transparency essential."
+    },
+    {
+      "file": "misha-walk.png",
+      "use": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "refs": [
+        "intermediate:blue-pass"
+      ],
+      "transparent_background": true,
+      "prompt": "Background extraction. Remove the entire white-gray background and every trace of the shadows below and around the sprites. Leave 16 clean opaque full-body character cutouts on REAL 100% transparent background including the centers of the rings. Preserve the original artwork exactly, including shoes, faces, poses, blue clothing colors, spacing and locations. This is a sprite sheet, so preserve the empty transparent blocks. 1536 x 1024, six sprites on first row, two on the left of second row, six on third row, two on left of fourth row. No text, no border, no fill, no shadows, no other objects."
+    },
+    {
+      "file": "surf-fall.png",
+      "use": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "refs": [
+        "pre-all.png",
+        "pre-s3-luka-life.jpg",
+        "pre-s3-misha-life.jpg"
+      ],
+      "transparent_background": true,
+      "prompt": "Draw original replacement animation cels, true transparent game sprite sheet for the BEACH COSTUME of these same two adult female athletes, age 30. Reference 1 is a scale comparison across three outfits: we need ONLY the two beach fighters in column 1 and 4. References 2 and 3 are their precise existing beach artwork: use the same champion proportions and clothing. Preserve the detailed arcade anime ink lines, cel shading, warm skin shadows, light blonde high long ponytail. This is for continuity of knockdowns between levels of a side view action game. \nLandscape format. EXACTLY SIX individual isolated full-body sprites in a neat invisible grid of TWO equal columns and THREE rows. No overlap. Show BOTH ENTIRE FEET, all hair and open space around every pose. Staging as if viewed from the side with floor invisible. No realism. Opaque characters. Absolutely NO typography, grid lines, captions, shadows, scenery, markings, FX, background fill or props.\nLEFT column is Luka in her red athletic two-piece swimsuit, slim gold forearm cuffs and red flat beach shoes, right column is Misha in matching blue athletic two-piece swimsuit, blue metallic cuffs and blue flat beach shoes. No items in hands. Both are muscular and acrobatic in exactly the same scale, facial design, height and head size in all six cels, 7.5 head tall proportions. They are NOT mirrored: every head on the LEFT and feet pointing to the RIGHT within each frame. Keep limb lengths and the small heads and long legs of the references.\nTop row: mid tumble, just above landing, back close to invisible floor, head far LEFT, thrown backwards with shoulders slightly raised, knees bent, feet in air towards right. \nMiddle row: flat knockdown resting on back, head far LEFT, eyes shut, arms by sides, both legs relaxed extended to the RIGHT with one knee slightly bent. Low silhouette. \nBottom row: first recovery from the ground: pushed up on one elbow, shoulders raised looking toward RIGHT and knees being drawn up towards body. Side-on horizontal silhouette. No large forward perspective or foreshortening. Make the head size and exact same sprite scale consistent in ALL six images. Wide air gaps between each row at top and bottom of each figure. Crisp small details as in original game."
+    },
+    {
+      "file": "cabin-guard.png",
+      "use": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "refs": [
+        "pre-ca-luka.jpg",
+        "pre-ca-misha.jpg"
+      ],
+      "transparent_background": true,
+      "prompt": "Draw four production animation cels, TRUE TRANSPARENT game sprite sheet. SQUARE CANVAS neat TWO columns x TWO rows. Both references depict two very specific uniformed professional flight attendants who are also adult martial artists, 30 years old, in our own sidescrolling anime action game. Replace their idle boxing stances (SECOND SPRITE in each reference) with a perfectly registered subtle breathing cycle so the characters match in scale. Use exactly the same animation art style: dark ink linework, crisp anime cel-shading, fine details and highlights, angled eyebrows, confident faces like the originals, athletic long legs, 7 heads tall. All figures looking towards the RIGHT, 3/4 side view. Each in elegant BOXING GUARD with gloves up, elbows bent, legs apart, front boot towards the right, knees slightly bent, back straight. \nLEFT column: Luka from reference 1, blonde high ponytail, crimson red pillbox hat with gold insignia, red short-sleeved fitted flight attendant jacket with short peplum at hips, gold piping, yellow scarf, black gloves, deep plum opaque leggings, short red boots. \nRIGHT column: Misha from reference 2, blonde high ponytail, matching navy blue pillbox hat, blue short-sleeved fitted jacket with silver piping, short peplum, cyan scarf, white gloves, deep plum opaque leggings, short blue boots. \nTOP ROW: both in boxing guard facing RIGHT, focused glare, confident ready stance. \nBOTTOM ROW: the exact same two characters, EXACT SAME FOOT PLACEMENT and same silhouettes, taking a light breath, shoulders slightly higher, subtle wind tugging the ends of both scarves and ponytails behind them to the left.\nAll four figures MUST match one another in scale with head size constant. Each centered in own quadrant. Show whole bodies, top of hat, hair and both boots, fully inside their cells. Clear separation, margins, no clipping. Opaque figures on fully transparent canvas. No ground, no shadows or glow effects, no text, no numbers, no guides, borders or other objects."
+    },
+    {
+      "file": "cabin.png",
+      "use": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "refs": [
+        "pre-ca-luka.jpg",
+        "pre-ca-misha.jpg"
+      ],
+      "transparent_background": true,
+      "prompt": "Draw SIX individual new full-body animation sprites for a side-scrolling action game, a clean sprite sheet with true transparent background. Reference #1 is our lead LUKA (red uniform) and reference #2 is MISHA (blue uniform). They are adult athletes age 30. Study the game cels: exactly the SAME arcade anime linework, proportions, color, blonde high ponytail, matching pillbox hat, short-sleeved fitted flight attendant jacket with metal piping and peplum, opaque deep plum leggings, matching mid-calf boots, same tiny details down to gold scarf and black gloves for Luka, cyan scarf and white gloves for Misha. The art must fit as missing frames between these existing ones. High quality smooth CEL shading with firm dark outline. Full body in every frame. Lean, athletic, long legs, 7.5 heads tall. These are six DIFFERENT new animation drawings and must have consistent physical scale, including the head sizes. Cels all face to the RIGHT.\nSquare layout of 2 equal columns x 3 rows of sprites with generous transparent padding. TOP TWO ROWS show the RED character LUKA ONLY, in four separate phases of ONE energetic airborne kick to the right:\n1. top left: just leaving the ground with one knee up to chest height looking right and other leg beginning to tuck underneath, hands up in guard. \n2. top right: now fully airborne, both legs pulled up underneath, one knee moving to the right about to launch a kick, torso pivots. \n3. middle left: airborne at the apex, one leg kicks fully horizontal extended to the RIGHT, other leg tucked tightly under her hip. Fist extends forward. \n4. middle right: descending after kick, front leg retracting and rear foot dropping down underneath to land, hair flies up, left hand reaching down, right hand closed.\nBOTTOM ROW has 2 sprites, RED LUKA on the left, BLUE MISHA on the right, in the SAME action: flying backwards (to the left) in midair recoiling from a hit. Back angled diagonally about 45 degrees, head lower (toward the LEFT), both legs stretched at an angle to the RIGHT, hair streams behind. The inbetween from the 25th to the 26th image in each reference.\nImportant: isolate every sprite. Show whole silhouette with no cutoff, no overlapping. Absolutely no text, no numbers, no lines, no background, no floor, no shadows, no borders or extra effects."
+    },
+    {
+      "file": "recovery.png",
+      "use": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "refs": [
+        "pre-all.png",
+        "pre-ca-luka.jpg",
+        "pre-ca-misha.jpg"
+      ],
+      "transparent_background": true,
+      "prompt": "Eight individual fighting game character animation cels, wide landscape format with transparent background, 4 equally spaced columns and 2 rows. The TOP ROW uses the red and blue beach costume twins from reference #1 first and fourth columns. The BOTTOM ROW uses the red and blue uniformed flight attendants from reference #2 and #3. Same two original female martial artists age 30, same athletic 7 head tall figures and same blonde high ponytails, level of detail and cel-shaded anime game linework as in references. All face to the right. No props, no accessories in hands. Each pose must show the whole body, separated by TRANSPARENT gaps. Absolutely no clipping and no text, lines, FX or background. The goal is to create the two missing frames that link lying on their backs to standing up.\nFor BOTH rows: columns 1 and 2 are Luka in red. Columns 3 and 4 are Misha in blue. Columns 1 and 3 are the first recovery pose, columns 2 and 4 are the next recovery pose. \nPose A (first and third in each row): GETTING UP. The adult athlete sits low on the floor with her torso straight, angled slightly forward, legs drawn up toward her chest and bent knees, both feet to our RIGHT. Her arm is braced against the floor just behind her, straight arm, hair draped behind her. Her head slightly left of center. \nPose B (second and fourth in each row): weight has come forward, fighter now pushing up onto one knee with one hand touching floor for balance, head forward, other foot firmly on ground, legs tucked under her in a low kneeling position ready to spring back up. \nUpper row costumes: Luka's red athletic two-piece swimsuit, gold cuffs on both forearms and red flats. Misha in matching blue two-piece swimsuit, blue forearm cuffs and blue flats. Lower row: Luka in crimson short-sleeved flight attendant jacket, short peplum with gold trim, small red pillbox hat, yellow scarf, black gloves, opaque plum leggings, red ankle boots. Misha in navy blue uniform with matching pillbox hat, short jacket with silver piping, white gloves, blue scarf, dark plum leggings, short blue boots.\nSame camera angle and head size across all. All faces intent on their opponent to the right. Each body fully inside its own invisible grid cell. Clean opaque silhouettes, clear gaps, no floor shadows, no numbers or typography."
+    }
+  ]
+}

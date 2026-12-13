@@ -1,5 +1,5 @@
 {
-  "version": "3.49.0",
+  "version": "4.0.1",
   "rawPoses": 648,
   "cachedPoses": 648,
   "loaded": {
@@ -13,7 +13,7 @@
   "purity": {
     "unchanged": true,
     "randomCalls": 0,
-    "meanMs": 0.513333333366447
+    "meanMs": 0.6033333334657881
   },
   "alpha": [
     {

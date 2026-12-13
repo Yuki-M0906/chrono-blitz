@@ -1,4 +1,54 @@
-# NEON UPRISING — Stage 1〜7 ＋ Bonus / v3.49.0
+# NEON UPRISING — Stage 1〜8 ＋ Bonus / v4.0.1
+
+## v4.0.1 ECLIPSE CITADEL の小修正
+
+- 説明画面・ボス紹介・エンディングは、絵が読み込めていなくても暗い地に文字だけで進む（`eclipse.js` の `card()` と `ending()`）。
+- 第 1〜6 戦で、最後の残機で倒れた後にボスが倒れた場合は主人公が起き上がる（`engine.js` の update、`reviveForClear`）。残機がある場合の復帰は従来どおり。
+- ボス撃破後の GO は `eclipse.js` の 1 つだけ。残り時間の輪は 000 で空。ステージ 7 のボス紹介の見出しは「BOSS / CB-707」。クラウスの断末魔はポーズ解除で鳴り直さない。エンディングの案内は「ENTER / SPACE」。
+- 検査は `tools/verify-fixes-v401.cjs`。旧版（v4.0.0）の HTML を引数に渡すと 7 件すべてを不合格として検出する。
+
+## v4.0.0 日蝕要塞 ECLIPSE CITADEL
+
+ステージ7の着陸後に決定するか、ゲーム選択画面右下「ベルト開始」から STAGE 8 を選ぶ。最初の6戦は1戦120秒。倒したら回復し、右端へ進む。赤い予兆は上下に避け、床の衝撃波はジャンプ。足元が金色に光る間はボスの反撃に備える。最後の240秒はクラウス、ルカ、ミーシャを順不同で全員倒す。敗北後の再挑戦は第1戦から。
+
+- `engine.js` のステージ番号は7。共通の攻撃・被弾・投げ・残機・フィニッシュ処理に `eclipse.js` の7区画、ボスの行動、回復、危険範囲、専用HUD、夜明けの結末を接続した。
+- `EclipseStage.roster` は再戦6体とクラウスの体格・体力・技順、`arts` と `awaken` は技名と覚醒技。最終戦の双子は各216px。描画は `krauss.js` と `eclipse-twins.js`。原画と制作記録は `art/eclipse/`、登録は `art/manifest.json`、専用3曲と効果音は `../audio/eclipse.js`。
+- ルートで `node tools/build-sprites.mjs` を実行する。配布物は `ai_studio_code.html` と `data/` の全35パック。案内ページは `index.html`。HTML冒頭の [FINAL-416] 以降に個別仕様を記載した。
+- Chrome と Playwright で `node tools/verify-eclipse-v400.cjs` を実行すると、通常入力で6人の通しを確認できる。`node tools/verify-eclipse-art-v400.cjs` は検査用の状態を設定し、全7区画の攻撃、覚醒と最後の3人の撃破順6通りを確認する。画面を残す場合は順に `ECLIPSE_SHOTS` と `ECLIPSE_ART_SHOTS`、ブラウザの場所は `CHROME_BIN` で指定する。
+
+## v3.51.2 ルカとミーシャの表示サイズ
+
+3・6・7面で共通の基準身長を196pxから216pxへ拡大。足元を固定し、影・炎・機内の攻撃軌跡を体格に合わせた。`twinHeight` が現在の表示高で、`twinDetailScale` の分母の196は旧作画の計測基準。戦闘に使う倍率と間合いは変更していない。検証手順は下記と同じ。
+
+## v3.51.1 ルカとミーシャの衣装別の縮尺
+
+ステージ3・6・7で二人の基準身長を196pxに統一。身長は `art.js` の `BeltArt.twinHeight`、原画の切り出しと支点は `twinCels`、歩行は `twinWalkMarks`、機内の跳び蹴りと吹き飛びは `flight-bosses.js` の `drawTwin` を参照。投げの間合いにも使う `actor.scale` はそのままにして、原画ごとの立ち姿の寸法を `twinScale` に渡す。
+
+新規原画と作画時の指示は [art/twins-v3511](art/twins-v3511/) に保存。リポジトリのルートで `node tools/build-sprites.mjs` を実行後、`node tools/verify-twins-v3511.cjs` で再検査できる。画像の出力先は環境変数 `TWINS_SHOTS` で指定する。v3.51.0 の音響更新の記録は本体冒頭の [VOICE-407] ～ [BUILD-410] を参照。
+
+## v3.50.0 全ステージの接地と演出
+
+変更履歴は `../../ai_studio_code.html` 冒頭の [AUDIT-400] ～ [AUDIT-406] を参照。表内のファイルはこのディレクトリを基準に記載。
+
+| 編集対象 | 参照先 |
+| --- | --- |
+| 章の紹介、ボス登場、勝利、対戦の超必殺、決着時のカメラ | `cinema.js` の `StreetCinema`。対戦の呼び出し元は本体の `Game.drawSuperCutin` |
+| カットイン原画、生成時の指示 | `art/cinema-v3500/` のJPEG 7枚と `prompts.json`。画像IDは `art/manifest.json` の `v3500-` で始まる項目 |
+| 街と工場の継ぎ目、リゾートの水面、車窓と列車の扉、刑務所の前景 | `art.js`。乗車位置、シーンの切り替えと足元の影は `engine.js` |
+| 車体と退場、リフトと落雷、荷物・機体と飛行 | `breaker-yard.js`、`skyhook.js`、`flight.js` |
+| 対戦と共通の動作、投げと対戦背景 | `../sprites/renderer.js`、`../sprites/throws.js`、`../stages/renderer.js` |
+
+### 素材の差し替えと検査
+
+原画を変更するときは、`StreetCinema.cast`、`rivals`、`subway` の順でシート名・行番号・行数・目線の座標・左右反転・表示位置を確認する。座標は各行の左上基準。海辺の双子には二人の顔が一緒に収まる `mirage.jpg` を使用する。ステージ6と7はそれぞれの既存の専用画を使用する。
+
+ルートで `node tools/build-sprites.mjs` を実行する。今回は既存の `data/boss-climax.js` に画像を追加した。配布は本体と同じ版の `data/` 全体を揃える。
+
+ChromeとPlaywrightがある環境で下記を実行する。検査中はゲームを自動操作する。ゲームの進行検査と描画検査は目的が異なる。
+
+- `node tools/verify-cinema-v3500.cjs` で導入、超必殺、9組のボス、地下鉄、決着と波の画面被覆を確認。任意の `CINEMA_SHOTS` に画像を保存できる。
+- `node tools/verify-belt-art.cjs` で埋め込み元との同期、`node tools/verify-motion-v3480.cjs` で共通人物とステージ1〜6の進行を確認。後者は主要な動作を短時間で検査するため、体力維持と敵への直接ダメージを使用する。
+- `node tools/verify-flight-v3490.cjs` と `node tools/verify-breaker-yard.cjs` で主人公6人のステージ7と車破壊の進行を確認する。
 
 ## v3.49.0 MIDNIGHT EXPRESS
 
@@ -40,9 +90,9 @@
 - 弾・予告線・薬莢の位置は `STREET.prisonMuzzle`。絵の銃口を変えたら、ここも合わせる。
 - 小道具は `STREET.prisonProps`、双子の技名は `STREET.prisonTwinCalls`。大波はステージ 6 だけ `drawPrisonShockwave()` で描く（判定は海の波と同じ）。
 - エリアに入ると `areaPan` までカメラが自動で進み、着いてから敵が出る（ステージ 6 だけ）。
-- 物語: 締めの文 `STREET.epilogue` はステージ 6 のクリアで出る。ステージ 5 のクリアは `STREET.interlude`。
+- ステージ 7 の着陸後は `STREET.epilogue` で日蝕要塞へつなぎ、ステージ 8 の `EclipseStage.ending()` で物語を締めくくる。ステージ 5 のクリアは `STREET.interlude`、ステージ 6 は `STREET.manifestLead`。
 - ボーナス（`assets/belt/breaker-yard.js`）: 車の体力 2160。CRITICAL は弱点に合う攻撃だけ（▲ はジャンプ攻撃、◆ は地上のダッシュ攻撃か必殺技）。SS は CRITICAL 12 回以上、S は 5 回以上。結末は Enter / Space でいつでも、J / Z は持ち主の叫びの後で飛ばせる。
-- 検査は 49 本: `tools/verify-*.cjs` 46 本と `tools/verify-*.mjs` 3 本。ステージ 6 の通しは `tools/verify-stage6-run-v3470.cjs`、人物の動きは `tools/verify-motion-v3480.cjs`、ステージ 7 の通しは `tools/verify-flight-v3490.cjs`。1 本ずつ流す（読み込みに 16〜23 秒かかり、並列だと各検査の制限 30 秒を超える）。
+- 検査は `tools/verify-*.cjs` 51 本と `tools/verify-*.mjs` 3 本の計 54 本。双子の身長と接地は `tools/verify-twins-v3511.cjs`、カットインは `tools/verify-cinema-v3500.cjs`。ステージ 6 の通しは `tools/verify-stage6-run-v3470.cjs`、人物の動きは `tools/verify-motion-v3480.cjs`、ステージ 7 の通しは `tools/verify-flight-v3490.cjs`。1 本ずつ流す（全部で約 25〜30 分。読み込みに 13〜23 秒かかり、並列だと各検査の制限 30 秒を超える）。
 
 ## v3.39.0〜v3.39.1 効果音と声の作り直し、検査の整合
 

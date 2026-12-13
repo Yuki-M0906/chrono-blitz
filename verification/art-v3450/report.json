@@ -44,14 +44,14 @@
         "air": 174
       },
       "bg_luka": {
-        "stand": 191,
-        "lie": 183,
-        "air": 182
+        "stand": 214,
+        "lie": 204,
+        "air": 203
       },
       "bg_misha": {
-        "stand": 191,
-        "lie": 184,
-        "air": 193
+        "stand": 215,
+        "lie": 204,
+        "air": 214
       },
       "boss": {
         "stand": 271,

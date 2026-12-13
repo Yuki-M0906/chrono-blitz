@@ -20,7 +20,8 @@ const r=await p.evaluate(async()=>{
   const snap=(name,q=.85)=>{game.draw();shots[name]=canvas.toDataURL('image/jpeg',q).split(',')[1];};
   const start=()=>{input.keys={};input.just={};game.startStreet(0,5);const s=game.street;s.intro=0;s.storyBanner=null;s.enemies=[];s.props=[];return s;};
   let s=start();
-  check(/^3\.(4[4-9]|[5-9]\d)\./.test(STREET.version),'version 3.44.0 or later',STREET.version);
+  // v4.0.1 [TEST-424] Compared as numbers, so 4.x and later pass too.
+  {const [a,b]=STREET.version.split('.').map(Number);check(a>3||(a===3&&b>=44),'version 3.44.0 or later',STREET.version);}
   const kinds=['guard','enforcer','inmate','shanker','chainbrute','automaton','gunbot','heavybot','bg_luka','bg_misha','boss'];
   const body={guard:'guard',enforcer:'enforcer',inmate:'inmate',shanker:'shanker',chainbrute:'chainbrute',automaton:'robot',gunbot:'gunbot',heavybot:'heavybot',bg_luka:'luka',bg_misha:'misha',boss:'warden'};
   const es=Object.fromEntries(kinds.map((k,i)=>[k,s.spawnEnemy(k,s.camera+120+(i%6)*205,i<6?520:640)]));

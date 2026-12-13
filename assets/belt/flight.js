@@ -26,20 +26,26 @@ class Flight {
     const a=.13+.84*Math.max(0,Math.cos(t*.084))**10;
     this.glow(c,x,y,r,color,a);this.glow(c,x,y,r*1.9,color,a*.55,2);
   }
+  // The props atlas has different transparent borders on each cell. Align the
+  // visible wheels/feet with the support plane, including the conveyor belt.
   suitcase(c,n,x,y,height,shadow=true){
     const sheet=this.img('props');if(!sheet)return;
     const [l,t,w,h]=this.luggage[n],width=height*w/h;
+    const inset=[9,13,8,12,9,11,25,16,16][n]*height/h;
     if(shadow){
       c.save();c.fillStyle='rgba(0,5,21,.52)';c.beginPath();c.ellipse(x,y-3,width*.54,Math.max(5,width*.11),0,0,Math.PI*2);c.fill();c.restore();
     }
-    c.drawImage(sheet,l,t,w,h,x-width/2,y-height,width,height);
+    c.drawImage(sheet,l,t,w,h,x-width/2,y-height+inset,width,height);
   }
   drawProp(c,p){
     const n={suitcase:0,kiosk:5,cargo:2,trolley:1}[p.flightType]??0;
     const h=[80,112,127,0,0,144][n];
     c.save();c.translate(p.x,p.y);
-    if(p.hp<p.maxHp)c.rotate(-.074);
-    this.suitcase(c,n,0,0,h);
+    // Keep the contact patch level as a damaged prop tips onto its left foot.
+    const span=h*this.luggage[n][2]/this.luggage[n][3];
+    c.fillStyle='#00061975';c.beginPath();c.ellipse(0,-4,span*.54,span*.103,0,0,Math.PI*2);c.fill();
+    if(p.hp<p.maxHp){c.translate(0,-span*.024);c.rotate(-.074);}
+    this.suitcase(c,n,0,0,h,false);
     if(n===5)this.glow(c,6,-106,27,'#80deff',.14+.12*Math.cos(this.ambience*.065));
     // A traveling glint marks the breakable luggage without adding another HUD icon.
     const u=(this.ambience+Math.floor(p.x*.42))%170;
@@ -115,11 +121,7 @@ class Flight {
         }
         c.restore();
       }
-      c.save();c.beginPath();c.rect(0,292,w,75);c.clip();
-      for(let k=0;k<12;k++){
-        const x=(k*218+t*1.65)%2560-95;
-        this.suitcase(c,k%4?3:0,x,382,k%4?60:78,false);
-      }c.restore();
+      this.baggage(c,t,w);
       for(let k=0;k<=2;k++)this.beacon(c,101+1120*k,232,t+12*k,46);
     } else if(i===4){
       this.beacon(c,2180,44,t,27);this.beacon(c,1112,42,t+31,26);
@@ -139,8 +141,56 @@ class Flight {
     }
   }
 
-  cabin(s,c,i,t,w){
+  baggage(c,t,w){
+    // A separate return belt in front of the fixed sorting lanes. Leave the
+    // three striped piers and the rail above the moving silhouettes intact.
+    const img=this.img('area-3'),edge=Math.round(img.height*this.floor[3]);
+    c.save();c.beginPath();
+    for(const [l,r] of [[0,70],[144,1131],[1213,2284],[2348,w]])c.rect(l,269,r-l,165);
+    c.clip();
+    const belt=c.createLinearGradient(0,379,0,414);
+    for(const [u,color] of [[0,'#171728'],[.33,'#353549'],[.38,'#898690'],[.46,'#18182b'],[1,'#080f20']])belt.addColorStop(u,color);
+    c.fillStyle=belt;c.fillRect(0,379,w,35);
+    const d=(t*1.65)%2520;
+    c.strokeStyle='#716b6588';c.lineWidth=1;c.beginPath();
+    for(let x=d%30-30;x<w;x+=30){c.moveTo(x+3,381);c.lineTo(x,391);}
+    c.stroke();
+    for(let k=0;k<15;k++){
+      const x=(k*168+d)%2520-80;
+      const [n,h]=[[3,65],[0,84],[3,59],[3,69],[0,91]][k%5];
+      c.save();c.translate(x,390);if(k%2)c.scale(-1,1);
+      this.suitcase(c,n,0,0,h);c.restore();
+    }
+    // Cut the original guard rail out of the painting at its actual height.
+    c.beginPath();c.rect(0,356,w,8);c.rect(0,390,w,28);
+    for(const x of [146,257,333,432,552,666,772,899,1015,1130,1213,1311,1397,1492,1626,1738,1845,1962,2084,2199]){
+      c.rect(x-5,362,10,34);
+    }
+    c.clip();c.drawImage(img,0,0,img.width,edge,0,0,w,440);c.restore();
+  }
+
+  // Fade the cloud layer to zero just inside each window. A single narrow
+  // reusable strip is sufficient. The wing seats and first-class curtains
+  // stay in front of the view and the central flower stands remain opaque.
+  passengerGlass(i,w){
+    if(this.glass?.room===i)return this.glass;
+    const [centres,y,rx,ry]=i===6?[[404,690,985,1282,1585,1893,2198],266,80,34]
+      :i===8?[[580,720,969,1104,1356,1488,1737,1875],317,53,48]
+      :[[1241,1463,1691,1922,2154],237,71,77];
+    const mask=document.createElement('canvas'),strip=document.createElement('canvas');
+    mask.width=strip.width=w;mask.height=strip.height=2*ry;
+    const m=mask.getContext('2d');
+    for(const x of centres){
+      m.save();m.translate(x,ry);m.scale(rx,ry);
+      const fade=m.createRadialGradient(0,0,0,0,0,1);
+      fade.addColorStop(0,'#fff');fade.addColorStop(.59,'#fffe');fade.addColorStop(1,'#fff0');
+      m.fillStyle=fade;m.fillRect(-1,-1,2,2);m.restore();
+    }
+    return this.glass={room:i,top:y-ry,mask,strip,ctx:strip.getContext('2d')};
+  }
+  cabin(s,screen,i,t,w){
     const sky=this.img('skies'),phase=s.bossPhaseBlend||0;
+    let c=screen;
     if(i===7){
       for(let k=0;k<10;k++)this.beacon(c,[134,416,642,815,932,1082,1426,1687,2018,2247][k],84,t+k*8,29,k%2?'#ff3926':'#72dfff');
       for(let k=0;k<11;k++){
@@ -153,12 +203,24 @@ class Flight {
         this.glow(c,150+k*511,495,18,'#ff4924',.22*(.5+.5*Math.cos(.084*t+k)),59);
       }
       this.glow(c,w-43,286,314,'#ffbd65',.23+.08*Math.sin(t*.032));
+      // Sunlight and fine windblown fibres enter through the open rear hatch.
+      const beam=c.createLinearGradient(w-531,502,w-20,209);
+      beam.addColorStop(0,'#ffae4600');beam.addColorStop(.7,'#ffcc751e');beam.addColorStop(1,'#ffe7b64d');
+      c.save();c.globalCompositeOperation='lighter';c.fillStyle=beam;c.beginPath();
+      c.moveTo(w,137);c.lineTo(w-176,220);c.lineTo(w-706,585);c.lineTo(w-288,507);c.lineTo(w,308);
+      c.fill();
+      for(let k=0;k<35;k++){
+        const u=(t*(.004+k%5*.00068)+k*.618)%1;
+        c.globalAlpha=.7*Math.sin(Math.PI*u);c.fillStyle='#ffe7ad';
+        c.fillRect(w-595*u,186+(k*59)%125+178*u+Math.sin(t*.11+k)*11,1+k%4,1.8);
+      }
+      c.restore();
     }else if(sky){
       // Only the exterior passes behind the window frames. These apertures use the painters' coordinates.
+      const glass=i!==11?this.passengerGlass(i,w):null;
+      if(glass){c=glass.ctx;c.clearRect(0,0,w,glass.strip.height);}
       c.save();c.beginPath();
-      if(i===6) for(const x of [399,690,983,1281,1577,1871,2166])c.roundRect(x-69,234,138,58,[26,26,3,3]);
-      if(i===8) for(const x of [576,703,964,1097,1260,1398,1657,1786])c.roundRect(x-42,284,87,70,17);
-      if(i===10) for(let k=0;k<5;k++)c.roundRect(1174+k*222,161,138,151,60);
+      if(glass)c.translate(0,-glass.top);
       if(i===11){
         // windshield panes excluding the supporting bars and the raised instrument panels
         for(const pane of [
@@ -171,13 +233,17 @@ class Flight {
             pane.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
           }
       }
-      c.clip();
+      if(!glass)c.clip();
       // Scroll a cloud bank in two mirrored sections. Fade below its skyline to preserve the painted sun.
       const span=1330,offset=t*(i===11?.82:.46)%(span*2),cy= i===8?297:i===6?224:198;
-      c.globalAlpha=i===11?.26:.27;
+      c.globalAlpha=i===11?.26:.32;
       for(let n=0;n<4;n++){
-        c.save();c.translate(n*span-offset+(n%2?span:0),cy+Math.sin(t*.025)*7);c.scale(n%2?-1:1,1);
-        c.drawImage(sky,0,159,sky.width,464,0,-106,span+1,310);c.restore();
+        // Adjacent mirrored sections have the same edge. Snap the shared
+        // boundary only, preserving the subpixel pan within each section.
+        const left=n*span-offset;
+        c.save();c.beginPath();c.rect(Math.round(left),0,span,440);c.clip();
+        c.translate(left+(n%2?span:0),cy+Math.sin(t*.025)*7);c.scale(n%2?-1:1,1);
+        c.drawImage(sky,0,159,sky.width,464,-1,-106,span+2,310);c.restore();
       }
       if(i===11 && phase){
         // The jet banks into a dive during the second phase. Only the view outside the glass tilts.
@@ -191,6 +257,10 @@ class Flight {
       const shine=c.createLinearGradient(0,cy-96,0,cy+140);shine.addColorStop(0,'#435aa400');shine.addColorStop(.48,'#ffd19590');shine.addColorStop(1,'#ff965546');
       c.fillStyle=shine;c.fillRect(0,0,w,450);
       c.restore();
+      if(glass){
+        c.save();c.globalCompositeOperation='destination-in';c.drawImage(glass.mask,0,0);c.restore();
+        c=screen;c.drawImage(glass.strip,0,glass.top);
+      }
       if(i===11){
         for(let k=0;k<31;k++){
           const x=51+(k*53)%1510,y=270+(k*17)%62;this.beacon(c,x,y,t*1.8+k*63,9,k%4?'#00ecff':'#ffb234');
@@ -224,12 +294,19 @@ class Flight {
       [[2,59,156],[3,1489,98]],[[8,76,195],[7,1407,96]],[[3,42,80]],
       [[3,818,101]],[[1,45,164],[3,1586,90]],[[7,101,104],[7,2243,104]],
       [[2,57,166],[2,1430,122]],[[8,98,202],[7,1821,103]],[]][i];
+    const actors=[s.player,...s.enemies];
     for(const [n,px,h] of items){
       const sx=px+.12*(px-Math.round(s.camera)+x-640);
-      c.save();c.globalAlpha=[s.player,...s.enemies].some(a=>a.y>517&&Math.abs(a.x-x-sx)<h+43)?.18:.93;
+      let close=0;
+      for(const a of actors){
+        const coverX=this.ease((h+64-Math.abs(a.x-x-sx))/92);
+        const coverY=this.ease((a.y-a.z-(686-h)+66)/74);
+        close=Math.max(close,coverX*coverY);
+      }
+      c.save();c.globalAlpha=.93-.82*close;
       this.suitcase(c,n,sx,686,h,false);c.restore();
     }
-    const shade=c.createLinearGradient(0,602,0,642);shade.addColorStop(0,'#03091b00');shade.addColorStop(1,'#0609186e');c.fillStyle=shade;c.fillRect(0,602,2360,40);
+    const shade=c.createLinearGradient(0,602,0,642);shade.addColorStop(0,'#03091b00');shade.addColorStop(1,'#0609186e');c.fillStyle=shade;c.fillRect(0,602,s.areaData().right-x,40);
     c.restore();
   }
   // Short, overlapping bursts keep the sound behind combat without leaving a looping source on pause.
@@ -269,7 +346,7 @@ class Flight {
     const a=ac.createBufferSource(),filter=ac.createBiquadFilter();a.buffer=this.jetNoise;a.loop=true;
     filter.type='lowpass';filter.frequency.value=1850*rate;filter.frequency.linearRampToValueAtTime(1850*(rate+rise),t+seconds);
     a.connect(filter);filter.connect(envelope);a.start(t);a.stop(t+seconds+.02);
-    for(const [f,amp] of [[47,.39],[81,.19],[245,.07],[738,.035]]){
+    for(const [f,amp] of [[38,.46],[68,.24],[185,.09],[580,.032]]){
       const o=ac.createOscillator(),g=ac.createGain();g.gain.value=amp;
       o.frequency.setValueAtTime(f*rate,t);o.frequency.exponentialRampToValueAtTime(f*(rate+rise),t+seconds);
       o.connect(g);g.connect(envelope);o.start(t);o.stop(t+seconds);
@@ -317,6 +394,15 @@ class Flight {
     c.save();c.transform(1,0,-.31,1,0,0);
     const grad=c.createLinearGradient(0,0,W,H);grad.addColorStop(0,'#060e23');grad.addColorStop(.55,'#1b3550');grad.addColorStop(1,'#0d152e');
     c.fillStyle=grad;c.fillRect(tail,0,lead-tail,H);
+    // A passing window highlight and thin coach lines travel with the livery.
+    c.save();c.beginPath();c.rect(tail,0,lead-tail,H);c.clip();
+    const lx=1700*u-1090,shine=c.createLinearGradient(lx,0,lx+740,0);
+    shine.addColorStop(0,'#559fff00');shine.addColorStop(.73,'#b1ddff25');shine.addColorStop(1,'#8fbaff00');
+    c.fillStyle=shine;c.fillRect(lx,0,740,H);
+    for(const [y,h] of [[327,1],[336,5],[345,1],[388,1]]){
+      c.fillStyle='#ffd78655';c.fillRect(lx-785,y,1384,h);
+    }
+    c.restore();
     for(const [x,w,color] of [[lead,9,'#ffdc87'],[lead+12,20,'#b12038'],[tail-12,12,'#e1a446'],[tail+9,2,'#ffeaad']]){
       c.fillStyle=color;c.fillRect(x,0,w,H);
     }
@@ -352,12 +438,15 @@ class Flight {
       const z=day?1.09-.6*u:.34+.78*u;
       const x=day?480+565*u:184+515*u,y=day?285+156*u:494-u*217;
       c.save();c.translate(x,y);c.rotate(day?.27+.13*u:.1-.1*u);c.scale(z,z);
-      const glow=c.createLinearGradient(-691,0,-89,0);glow.addColorStop(0,'#abc3fc00');glow.addColorStop(1,'#edfbff7d');
+      // Vapour trails originate at the two swept wing tips, in aircraft space.
+      const glow=c.createLinearGradient(-1090,0,-302,0);glow.addColorStop(0,'#abc3fc00');glow.addColorStop(.78,'#edfbff4d');glow.addColorStop(1,'#ffffffa6');
       c.fillStyle=glow;
-      for(let k=0;k<2;k++){
-        c.beginPath();c.moveTo(-241,k*16+38);c.lineTo(-1380,k*16+405);c.lineTo(-1380,k*16+469);c.closePath();c.fill();
+      for(const [tx,ty] of [[-319,-217],[-300,207]]){
+        c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo(tx-335,ty+78,tx-1200,ty+360);
+        c.lineTo(tx-1200,ty+433);c.quadraticCurveTo(tx-335,ty+96,tx,ty+3);c.fill();
       }
-      c.drawImage(air,-449,-224,896,448);this.beacon(c,-312,-201,t,28,'#fbf4eb');
+      c.drawImage(air,-449,-224,896,448);this.beacon(c,-312,-213,t,27,'#fbf4eb');
+      this.beacon(c,-310,210,t+3,24,'#ff4b37');
       c.restore();
     }
     for(let k=0;k<7;k++)this.glow(c,1530-(k*427+t*7)%2250,514+(k*57)%170,390,'#a9c6ff',.2,56);
@@ -369,8 +458,9 @@ class Flight {
     const u=land?this.unit(t/220):this.unit(t/126);
     // Runway & scenery have different apparent speeds. The wheels are the rotation pivot.
     const dist=land?t*16-(age>0?Math.min(145,age)**2*8/145+Math.max(age-145,0)*16:0):t*6+.071*t*t;
-    const Y=597,px=land?272+432*(1-(1-u)**1.55):296+445*(u**1.28);
-    const height=land?(age<0?235*(1-t/touch)**1.35:0):228*air*air;
+    // The two runway paintings put the grass/asphalt boundary at 577 and 614.
+    const Y=land?608:635,px=land?272+432*(1-(1-u)**1.55):296+445*(u**1.28);
+    const height=land?(age<0?235*(1-t/touch)**1.35:0):266*air*air;
     const pitch=land?-.093*(1-this.ease(age/27)):-.162*this.ease((t-30)/65);
     const jolt=land&&age>=0?Math.cos(age*.71)*Math.exp(-age/12)*8:0;
     const w=land?837+134*u:1030-247*u;
@@ -379,33 +469,53 @@ class Flight {
       const h=Math.floor(bg.height/2)-3;
       this.fillFrame(c,bg,0,land?bg.height-h:0,bg.width,h,1.22,.09+.82*(dist/(land?2360:1884)),.42);
     }
-    for(let k=0;k<13;k++){
-      const q=k*122-(dist*.63%122);
-      this.glow(c,q,506,17,land?'#fff5c8':'#51c8ff',.89,7);
-      c.fillStyle=land?'#ece0bd':'#84d4ff';c.fillRect(q-4,506,8,3);
+    for(let k=0;k<10;k++){
+      const q=k*168-(dist*.93%168),y=Y-21;
+      this.glow(c,q,y,21,land?'#fff5c8':'#51c8ff',.89,7);
+      this.glow(c,q,y+21,8,land?'#ffe3a2':'#51bcff',.37,25);
+      c.fillStyle=land?'#ece0bd':'#84d4ff';c.fillRect(q-4,y,8,3);
     }
     c.fillStyle=land?'#fff9e2a1':'#daeaff94';
     for(let k=-1;k<=5;k++){
       const x=k*408-(dist*2.3%408);
-      c.beginPath();c.moveTo(x,628);c.lineTo(x+222,628);c.lineTo(x+227,638);c.lineTo(x-5,638);c.fill();
+      c.beginPath();c.moveTo(x,Y+22);c.lineTo(x+222,Y+22);c.lineTo(x+227,Y+32);c.lineTo(x-5,Y+32);c.fill();
     }
     c.save();c.globalAlpha=.55-.35*this.unit(height/205);c.fillStyle='#020819';
-    c.beginPath();c.ellipse(px+18,Y,w*.41,17,0,0,Math.PI*2);c.fill();c.restore();
+    c.beginPath();c.ellipse(px+w*.057,Y,w*.457,14+height*.04,0,0,Math.PI*2);c.fill();
+    // Wheel groups on the taxi cel span .388–.454, .484–.555 and .89–.924.
+    for(const [axle,r] of [[.42,.052],[.52,.052],[.907,.024]]){
+      const gap=height-Math.sin(pitch)*(axle-.394)*w;
+      c.globalAlpha=.83*(1-this.unit(gap/14));c.beginPath();
+      c.ellipse(px+(axle-.46)*w,Y,r*w,3.5,0,0,Math.PI*2);c.fill();
+    }
+    c.restore();
     if(jet){
-      c.save();c.translate(px,Y-height+jolt*.38);c.rotate(pitch);
       const jh=w*jet.height/jet.width;
-      c.drawImage(jet,-w*.46,-jh*.938,w,jh);
-      this.beacon(c,-w*.415,-jh*.845,t,22,'#ff2732');
-      this.glow(c,w*.453,-jh*.124,64,'#ffdd86',.8,12);
+      // Pitch about the aft-most loaded tyre. The camera absorbs the touchdown
+      // shock so even the first impact frame keeps the tyre on the tarmac.
+      c.save();c.translate(px-w*.066,Y-height);c.rotate(pitch);
+      c.drawImage(jet,-w*.394,-jh*.936,w,jh);
+      this.beacon(c,-w*.349,-jh*.845,t,22,'#ff2732');
+      this.glow(c,w*.519,-jh*.124,64,'#ffdd86',.8,12);
       c.restore();
     }
     if(land&&age>=0&&age<78){
       for(let k=0;k<33;k++){
         const b=age-(k%12)*1.6;if(b<0)continue;
-        this.glow(c,px-b*(4+k%7)-k*2,Y-b*(.27+(k%5)*.26),13+b*1.46,'#f1f1ff',.60*(1-this.unit(b/43)),9+b*.65);
+        const axle=k%2?.06:-.04,displacement=b*(9+k%7);
+        this.glow(c,px+w*axle-displacement,Y-b*(.27+(k%5)*.26),13+b*1.46,'#dbe4f4',.42*(1-this.unit(b/43)),8+b*.67);
       }
     }
     c.restore();
+  }
+  // A moving, warm lens flare bridges large camera angle changes without
+  // dimming dialogue or changing the exact length of either shot.
+  flare(c,age){
+    if(Math.abs(age)>=8)return;
+    const a=(1-Math.abs(age)/8)**2,x=860+age*67;
+    this.glow(c,x,351,1040,'#ffe0a1',.48*a,612);
+    this.glow(c,x,351,1050,'#ffbf61',a,8);
+    this.glow(c,x,351,291,'#fff7cc',a,90);
   }
   drawTransition(s,c,e){
     const board=e.from===5,flight=e.from===9;
@@ -426,6 +536,7 @@ class Flight {
       this.airShot(c,t,(t-204)/100,false);
       this.card(c,'CB-707    /    ABOVE THE CLOUDS','MIDNIGHT EXPRESS','機内を制圧し、逃走便を奪い返せ。',this.ease((t-204)/22));
     }
+    if(board){this.flare(c,t-78);this.flare(c,t-204);}
     this.bars(c);
     if(t<15)this.wipe(c,1+t/15);
     if(t>=end-16)this.wipe(c,1+(t-end)/16);
@@ -471,9 +582,9 @@ class Flight {
       this.runway(c,t-192,true);
       if(t>334)this.card(c,'CB-707    /    ARRIVED','MERIDIAN BAY','メリディアン湾国際空港に着陸。逃走便の奪還に成功した。',this.ease((t-334)/22));
     }
-    this.bars(c);
+    this.flare(c,t-232);this.bars(c);
     if(t<19){c.fillStyle='rgba(0,4,19,'+(1-t/19)+')';c.fillRect(0,0,W,H);}
-    const flash=Math.max(0,1-Math.abs(t-104)/8,1-Math.abs(t-192)/6,1-Math.abs(t-267)/6);
-    if(flash){c.fillStyle='rgba(255,229,193,'+flash*.47+')';c.fillRect(0,0,W,H);}
+    const flash=Math.max(0,1-Math.abs(t-104)/8,1-Math.abs(t-192)/6,.55*(1-Math.abs(t-267)/6));
+    if(flash){c.fillStyle='rgba(255,229,193,'+flash*.47+')';c.fillRect(0,40,W,H-80);}
   }
 }

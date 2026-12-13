@@ -10,7 +10,7 @@ const html = fs.readFileSync(path.join(root, 'ai_studio_code.html'), 'utf8');
 const code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(code);
 // v2.6.0: assets live in data/*.js packs, the HTML holds code only.
-const packed = require('./packs.cjs').readPacks().all;
+const packed = require('./packs.cjs').readPacks().assets;
 assert.equal((code.match(/data:(image|audio)\//g) || []).length, 0, 'HTML must not embed assets any more');
 // v3.6.1: expected counts follow the manifests (they were literals 37 / 126 and went stale at v3.4.2 / v3.5.0).
 const beltManifest = JSON.parse(fs.readFileSync(path.join(root, 'assets/belt/art/manifest.json'), 'utf8'));
@@ -19,8 +19,13 @@ const voiceManifest = JSON.parse(fs.readFileSync(path.join(root, 'assets/voices/
 const LOCOMOTION = fs.readdirSync(path.join(root, 'assets/sprites/design-v33')).filter(name => name.endsWith('-locomotion.png')).length;
 const PNG_TOTAL = 18 + LOCOMOTION + 2 + 4 + Object.keys(beltManifest.assets).length; // includes shared landing and clinch sheets
 const VOICE_TOTAL = Object.values(voiceManifest.profiles).reduce((n, p) => n + Object.keys(p.lines).length, 0);
-assert.equal((packed.match(/data:image\/(png|jpeg);base64,/g) || []).length, PNG_TOTAL); // v3.20.1: stage 5 has two JPEG aerial views
-assert.equal((packed.match(/data:audio\/wav;base64,/g) || []).length, VOICE_TOTAL);
+const images = [...Object.values(packed.sprites), ...packed.stages.map(s=>s.src),
+  ...Object.values(packed.beltArt).map(e=>e.src)];
+const audio = Object.values(packed.voices);
+assert.equal(images.length, PNG_TOTAL);
+assert.equal(audio.length, VOICE_TOTAL);
+assert(images.every(src=>/^data:image\/(png|jpeg);base64,/.test(src)));
+assert(audio.every(src=>src.startsWith('data:audio/wav;base64,')));
 const { chromium } = require('playwright');
 let browser;
 

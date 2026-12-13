@@ -25,10 +25,12 @@ const r=await p.evaluate(async()=>{
   const drawnText=()=>{const log=[],orig=STREET.text;STREET.text=function(c,t){log.push(String(t));return orig.apply(this,arguments);};try{game.draw();}finally{STREET.text=orig;}return log;};
 
   // 1. Story: stage 5 leads to prison, then to the flight.
-  check(STREET.story.length===7,'seven chapters',STREET.story.length);
+  // v4.0.1 [TEST-424] Stage 8 (v4.0.0) is the final chapter now; the plane is chapter 07.
+  check(STREET.story.length>=7,'seven chapters or more',STREET.story.length);
   check(!/FINAL/.test(STREET.story[4].chapter),'stage 5 is not the final chapter',STREET.story[4].chapter);
   check(/^CHAPTER 06/.test(STREET.story[5].chapter),'stage 6 leads to the airport',STREET.story[5].chapter);
-  check(/^FINAL CHAPTER/.test(STREET.story[6].chapter),'the plane is the final chapter',STREET.story[6].chapter);
+  check(/^CHAPTER 07/.test(STREET.story[6].chapter),'the plane is chapter 07',STREET.story[6].chapter);
+  check(STREET.story.filter(ch=>/FINAL/.test(ch.chapter)).length===1&&/^FINAL CHAPTER/.test(STREET.story[STREET.story.length-1].chapter),'only the last chapter is final',STREET.story.map(ch=>ch.chapter));
   check(!Object.values(STREET.story[4].quotes).some(q=>/最後|最終/.test(q))&&!/最終/.test(STREET.story[4].briefing),'stage 5 lines do not say "last"');
   {const s=start(4);s.finish(true);s.resultTick=60;const t=drawnText();check(t.includes(STREET.interlude)&&!t.includes(STREET.epilogue),'stage 5 clear text leads to the prison',t.filter(x=>x.length>20));}
   {const s=start(5);s.finish(true);s.resultTick=60;const t=drawnText();check(t.includes(STREET.manifestLead)&&!t.includes(STREET.epilogue),'stage 6 yields the airline ticket',t.filter(x=>x.length>20));snap('result-stage6');}

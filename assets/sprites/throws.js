@@ -111,7 +111,8 @@ const ThrowMotion = {
     if(state==='THROW_RECOVER')return frame<3?56:frame<6?57:frame<10?58:59;
     if(state==='HIT_AIR'&&f.throwFlight)return frame<5?64:frame<12?65:frame<19?66:67;
     if(f.throwLanding&&state==='KNOCKDOWN')return frame<5?68:69;
-    if(f.throwLanding&&state==='WAKEUP')return frame<6?70:71;
+    // Keep the settled pose through the two low-shadow ticks, then sit and kneel.
+    if(f.throwLanding&&state==='WAKEUP')return frame<2?69:frame<6?70:71;
     return null;
   }
 };

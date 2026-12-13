@@ -1,7 +1,7 @@
 {
-  "version": "3.49.0",
+  "version": "4.0.1",
   "loaded": {
-    "images": 299,
+    "images": 335,
     "districts": 5,
     "factory": 5,
     "monsterCells": 24,
@@ -315,11 +315,11 @@
       },
       {
         "id": "beach-luka-walk",
-        "ratio": 0.8800627390543619
+        "ratio": 0.8573786417643229
       },
       {
         "id": "beach-misha-walk",
-        "ratio": 0.8807557423909506
+        "ratio": 0.8526051839192709
       },
       {
         "id": "beach-warlord-walk",
@@ -862,7 +862,7 @@
     "randomCalls": 0,
     "fallback": true,
     "bossStates": true,
-    "meanRenderMs": 0.6241666667163372
+    "meanRenderMs": 0.5625
   },
   "browserErrors": []
 }

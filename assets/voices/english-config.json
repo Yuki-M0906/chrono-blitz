@@ -1,6 +1,6 @@
 {
-  "version": "3.39.0",
-  "engine": "Microsoft Edge Neural Voices + Theatrical 2-Stage Prosody, NCC-PSOLA Pitch Contouring & Studio Mastering",
+  "version": "3.51.0",
+  "engine": "Microsoft Edge Neural Voices + Natural Studio Prosody & Transparent Mastering",
   "language": "en-US",
   "sampleRate": 24000,
   "profiles": {

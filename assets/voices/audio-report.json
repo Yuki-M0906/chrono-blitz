@@ -1,1285 +1,1285 @@
 {
-  "version": "3.39.0",
-  "engine": "Kokoro-82M (Apache-2.0, local synthesis) + Theatrical 2-Stage Prosody, NCC-PSOLA Pitch Contouring & Studio Mastering",
+  "version": "3.51.0",
+  "engine": "Kokoro-82M (Apache-2.0, local synthesis) + Natural Studio Prosody & Transparent Mastering",
   "sampleRate": 24000,
   "clips": [
-    {
-      "id": "kagura-dash",
-      "voice": "am_fenrir",
-      "text": "Hah!",
-      "seconds": 0.433,
-      "peak": 29163,
-      "rms": 5737.09,
-      "sha256": "9594a969b7cc4c6652aeea8b98b170832237e4dce5cda47b2217537bbd8c6d4e"
-    },
-    {
-      "id": "kagura-throw_release",
-      "voice": "am_fenrir",
-      "text": "Oryah!",
-      "seconds": 0.657,
-      "peak": 29163,
-      "rms": 5976.39,
-      "sha256": "08be5601b41090a51c4f8811e9cff3efe23c610b47aa54ec848ee6b544a0f382"
-    },
-    {
-      "id": "volt-dash",
-      "voice": "am_puck",
-      "text": "Hup!",
-      "seconds": 0.361,
-      "peak": 29163,
-      "rms": 4771.43,
-      "sha256": "a9e1252dd1c2dbae195ddec51b64acc19bf3519ae8c04fb02039b3d12ef73fa8"
-    },
-    {
-      "id": "volt-throw_release",
-      "voice": "am_puck",
-      "text": "Horyah!",
-      "seconds": 0.715,
-      "peak": 29163,
-      "rms": 6697.01,
-      "sha256": "fc74818419ec75e06abc6b78c784ab1c0eae69f2dfe71c4b4ed6b64abde1669d"
-    },
-    {
-      "id": "freya-dash",
-      "voice": "af_bella",
-      "text": "Hah!",
-      "seconds": 0.379,
-      "peak": 26598,
-      "rms": 8027.91,
-      "sha256": "68f1af2839e38893301e3671d379d83435c72ae16068e1007298e54ab907ecf9"
-    },
-    {
-      "id": "freya-throw_release",
-      "voice": "af_bella",
-      "text": "Soryah!",
-      "seconds": 0.665,
-      "peak": 29163,
-      "rms": 6660.86,
-      "sha256": "3fc9ce9059eab3d04e19147b9032235df5b6340e6ff1cb07dfa1a58cf34ab3f4"
-    },
-    {
-      "id": "titan-dash",
-      "voice": "bm_george",
-      "text": "Huh!",
-      "seconds": 0.57,
-      "peak": 29163,
-      "rms": 7555.89,
-      "sha256": "f6d2be17e6735bcb0f28948af6877d69e03e15cb1448d310ecb318f82ce628a0"
-    },
-    {
-      "id": "titan-throw_release",
-      "voice": "bm_george",
-      "text": "Goryah!",
-      "seconds": 0.948,
-      "peak": 25354,
-      "rms": 8027.91,
-      "sha256": "f5f59fb90cf938307d26c82f01d334279251ab63197dd92d6552d648d1b7aa95"
-    },
-    {
-      "id": "ayame-dash",
-      "voice": "af_heart",
-      "text": "Yah!",
-      "seconds": 0.465,
-      "peak": 29163,
-      "rms": 7495.58,
-      "sha256": "6f7d074417c190b9e7f19cef3e3240d5523cb9afd81774ba03a36e31a5303420"
-    },
-    {
-      "id": "ayame-throw_release",
-      "voice": "af_heart",
-      "text": "Toryah!",
-      "seconds": 0.703,
-      "peak": 29163,
-      "rms": 7398.8,
-      "sha256": "72c5209dc832373940fee262bdfb6edb92b0e7fca51a76ba906839612a3b9f5d"
-    },
-    {
-      "id": "celine-dash",
-      "voice": "bf_emma",
-      "text": "Hup!",
-      "seconds": 0.358,
-      "peak": 29163,
-      "rms": 7921.7,
-      "sha256": "14219a023a15ee7dd4a72c9a534b1b56af08a9888e50e29398cd3b8e6c558794"
-    },
-    {
-      "id": "celine-throw_release",
-      "voice": "bf_emma",
-      "text": "Eiyah!",
-      "seconds": 0.782,
-      "peak": 29163,
-      "rms": 7241.43,
-      "sha256": "e242043d68e8ee40d747203198f30c94cfc84caf47300dfddb5d111328fbb92a"
-    },
     {
       "id": "kagura-light0",
       "voice": "am_fenrir",
       "text": "Hyah!",
-      "seconds": 0.43,
-      "peak": 29163,
-      "rms": 6084.17,
-      "sha256": "585aaa17b059c457e22b1a5a64d5da57842011cd3b090640197296c8c9590bed"
+      "seconds": 0.49,
+      "peak": 28835,
+      "rms": 5766.87,
+      "sha256": "b374b8eb0fa7dd8f1bd8d9e67575b75aaef087a72a62bdaacf96b6d11e77d1e9"
     },
     {
       "id": "kagura-light1",
       "voice": "am_fenrir",
       "text": "Hah!",
-      "seconds": 0.404,
-      "peak": 29163,
-      "rms": 5577.7,
-      "sha256": "883f31d7a60aa89ca7fe89d91cfe25fce57b397afaa1ca27bfe97c21c3c2376b"
+      "seconds": 0.449,
+      "peak": 28835,
+      "rms": 5596.64,
+      "sha256": "37559bda9472dd38a9739d609b991c2db0e51c666d8e04522706bd56eeac7cdf"
     },
     {
       "id": "kagura-heavy0",
       "voice": "am_fenrir",
       "text": "Cut deep!",
-      "seconds": 0.562,
-      "peak": 29163,
-      "rms": 5049.23,
-      "sha256": "01d9400ddaca1e42ef70c652238b961690fe0e233388291f11c6c877ac2ee89a"
+      "seconds": 0.621,
+      "peak": 28835,
+      "rms": 4811.22,
+      "sha256": "2d050d1ef63a8856418fb0b87c8b8ac3be9be6174189f6b3620c71c95c412630"
     },
     {
       "id": "kagura-heavy1",
       "voice": "am_fenrir",
       "text": "Strike true!",
-      "seconds": 0.739,
-      "peak": 29163,
-      "rms": 5005.26,
-      "sha256": "1a0aba5eae90f455b51466fa7ca4897137d3e343b165c746e283059863ffa82b"
+      "seconds": 0.823,
+      "peak": 28835,
+      "rms": 4444.29,
+      "sha256": "0532b687e39caa2a77eeb46c183e022c22c573bb7f59c60a017d429738609e21"
     },
     {
       "id": "kagura-jump",
       "voice": "am_fenrir",
       "text": "Hup!",
-      "seconds": 0.369,
-      "peak": 29163,
-      "rms": 4785.03,
-      "sha256": "5c5165381fb352572eafe8ec2f212e77abb26a06bce7e82c8f8fc16cd82fbd39"
+      "seconds": 0.405,
+      "peak": 28835,
+      "rms": 4261.17,
+      "sha256": "984943100cf97dcb1335452dba99b348d9cfee55bf21bea80bfff69795e54305"
+    },
+    {
+      "id": "kagura-dash",
+      "voice": "am_fenrir",
+      "text": "Hah!",
+      "seconds": 0.48,
+      "peak": 28835,
+      "rms": 5411.87,
+      "sha256": "f39944da8fe849d8fe22c61f2293bd74862315f51cfffb5131ab71b989c27eae"
     },
     {
       "id": "kagura-hurt0",
       "voice": "am_fenrir",
       "text": "Ack!",
-      "seconds": 0.381,
-      "peak": 29163,
-      "rms": 5701.8,
-      "sha256": "cf96a995b28d7a291b6a56900e498af61b6d1af85cd9b62c9c930442e1138acf"
+      "seconds": 0.428,
+      "peak": 28835,
+      "rms": 5062.79,
+      "sha256": "b21093def3be2c4660b2390e184a17949cc5920dbf67be6b07a8084f4f9700f3"
     },
     {
       "id": "kagura-hurt1",
       "voice": "am_fenrir",
       "text": "Ugh!",
-      "seconds": 0.403,
-      "peak": 29163,
-      "rms": 5117.15,
-      "sha256": "e8a4904b9d7e787db5109320a90869804b491d3fe39c6177d0048872e21b28a5"
+      "seconds": 0.435,
+      "peak": 28835,
+      "rms": 4752.28,
+      "sha256": "c37212ed360e5bf604cccf42e04e950e66566057166ed1d5cf43a3db67205358"
     },
     {
       "id": "kagura-throw",
       "voice": "am_fenrir",
       "text": "Got you!",
-      "seconds": 0.603,
-      "peak": 29163,
-      "rms": 6071.45,
-      "sha256": "ed781233cbe4f8ca1c829df9ac7a0fe4dc3c0b12925864d83dddcd3fb93f7593"
+      "seconds": 0.667,
+      "peak": 28835,
+      "rms": 5470.23,
+      "sha256": "33ca83cf69676a1e3b38cd5958459c6e8d6a710540f1de94488fa6a578a2df28"
     },
     {
       "id": "kagura-burst",
       "voice": "am_fenrir",
       "text": "Get back!",
-      "seconds": 0.556,
-      "peak": 29163,
-      "rms": 6683.57,
-      "sha256": "ccae4147932ce5420864acb723b3f3abd5ad77cff061f39ce859ab11f50f192a"
+      "seconds": 0.614,
+      "peak": 28835,
+      "rms": 5921.08,
+      "sha256": "e04ed122ec94d763f6ad762ce2fd2c989804c8fe589770cb848def9c1e2342e3"
     },
     {
       "id": "kagura-sp1",
       "voice": "am_fenrir",
       "text": "Crescent Edge!",
-      "seconds": 0.742,
-      "peak": 29163,
-      "rms": 5480.16,
-      "sha256": "0e0b3dacb7e82eacfe406ee8c9f98f2af7bfecdf092fcd50b4d438182155dd73"
+      "seconds": 0.811,
+      "peak": 28835,
+      "rms": 4624.21,
+      "sha256": "35d14132ed91750c97141ea717dd36845b47d6b5aa50b5f0e29bf38c48ddcad8"
     },
     {
       "id": "kagura-sp2",
       "voice": "am_fenrir",
       "text": "Flying Swallow!",
-      "seconds": 0.805,
-      "peak": 29163,
-      "rms": 5236.41,
-      "sha256": "5eeff90f20684c9be66a9f4eb744f5b0ff4b112b545cf223285ea74cc967275e"
+      "seconds": 0.913,
+      "peak": 28835,
+      "rms": 4560.95,
+      "sha256": "aff4f9fad44d089bd5e9e946f7bca0d1cb9b1db0fae4c143f115e95a85352846"
     },
     {
       "id": "kagura-sp3",
       "voice": "am_fenrir",
       "text": "Phantom... Sever!",
-      "seconds": 1.208,
-      "peak": 29163,
-      "rms": 6696.9,
-      "sha256": "2ab2e282352bd34d8f2b5fb2d949fe58206f78bca9f14c7644b6f86b0322e534"
+      "seconds": 1.219,
+      "peak": 28835,
+      "rms": 6145.47,
+      "sha256": "1ab0d386051f5e2f7a10ce5d2a2a8db35e28b5f89112daeb02e5465e5a1967c6"
     },
     {
       "id": "kagura-super",
       "voice": "am_fenrir",
       "text": "Witness my true flame... Inferno! Heaven Slash!",
-      "seconds": 2.646,
-      "peak": 29163,
-      "rms": 5109.18,
-      "sha256": "ea305edf392bc8452f1d42a0f04ee6de1e10913be760debfbebfd77aefa1afdb"
+      "seconds": 2.659,
+      "peak": 28835,
+      "rms": 4925.9,
+      "sha256": "a4aa3b0be2f52655d465d4ca4459257bc5dea809741152fe2b8e47a3cbf6ef65"
     },
     {
       "id": "kagura-select",
       "voice": "am_fenrir",
       "text": "Draw your steel! Let's see what you're made of!",
-      "seconds": 2.081,
-      "peak": 27852,
-      "rms": 4257.26,
-      "sha256": "113beee26edd0f1acb3bc3d427c78edef2de5fd67561bbe8bf314eaa4eb47278"
+      "seconds": 2.171,
+      "peak": 27524,
+      "rms": 3604.51,
+      "sha256": "e5ca57a93662e987925cf9d7986f9525380e94b0829a57635f587329c3b79e55"
     },
     {
       "id": "kagura-win",
       "voice": "am_fenrir",
       "text": "Hmph! A duel well fought!",
-      "seconds": 1.963,
-      "peak": 27852,
-      "rms": 4836.6,
-      "sha256": "7e0bc2f87157622343df3cb771060fbc8ed9f2b879d29bfc2cf3c2264b5938ff"
+      "seconds": 2.058,
+      "peak": 27524,
+      "rms": 4586.87,
+      "sha256": "056ba231c0de51c166d307024d4112c40c2ab4503afd98650e6ff3dee6e7f6e4"
     },
     {
       "id": "kagura-ko",
       "voice": "am_fenrir",
       "text": "No... my flame... fades...",
-      "seconds": 1.615,
+      "seconds": 1.528,
       "peak": 25558,
-      "rms": 3677.95,
-      "sha256": "fad8e7b85e7716230a822c2e060d75b8e7a30b14701f62ac94ff50f8e5952c28"
+      "rms": 3751.86,
+      "sha256": "637b7f59a4feb28b3096d4f6acc18b53396501ea90138d2fb7fa2f0b3bdd45cb"
     },
     {
       "id": "kagura-grabbed",
       "voice": "am_fenrir",
       "text": "What?!",
-      "seconds": 0.439,
-      "peak": 29163,
-      "rms": 5368.67,
-      "sha256": "cc772f2c3fe4e2109bbe7199871e69000766169536118cedc29dd590efc0e992"
+      "seconds": 0.494,
+      "peak": 28835,
+      "rms": 4909.71,
+      "sha256": "d14e4c86d9117493b238ec2ef6eac9410e4a10ede76d5b2312e7f63e16446014"
+    },
+    {
+      "id": "kagura-throw_release",
+      "voice": "am_fenrir",
+      "text": "Oryah!",
+      "seconds": 0.583,
+      "peak": 28835,
+      "rms": 6325.2,
+      "sha256": "c9857eaac78afe891b022866dc5f0fd33507be283c5a298507be34cb29afa196"
     },
     {
       "id": "kagura-thrown",
       "voice": "am_fenrir",
       "text": "Damn you!",
-      "seconds": 0.597,
-      "peak": 29163,
-      "rms": 6976.72,
-      "sha256": "0f92e355a626e8059224e67120839da0b4d9b79607e1a63db3a99f633b13d7a2"
+      "seconds": 0.652,
+      "peak": 28835,
+      "rms": 6672.0,
+      "sha256": "f07b5df5d808e13f33fd5055c9ff6f9726f4fb1e1a5b167dce40f54f27c0d624"
     },
     {
       "id": "kagura-throw_impact",
       "voice": "am_fenrir",
       "text": "Gah!",
-      "seconds": 0.419,
-      "peak": 29163,
-      "rms": 6762.44,
-      "sha256": "3b51f4baba26ae0a43e569c1a3931475852d5158bdbe79831fcf6cd4c7ad9e13"
+      "seconds": 0.471,
+      "peak": 28835,
+      "rms": 6585.14,
+      "sha256": "8d1c84568c6d68aab61f5ba5267d4b673c39097fea68c29a897c0c0e3b2e60c7"
     },
     {
       "id": "kagura-finish",
       "voice": "am_fenrir",
       "text": "Your wicked flame ends here... By my blade!",
-      "seconds": 2.368,
-      "peak": 29163,
-      "rms": 5138.32,
-      "sha256": "b864f9a5eafcbdf020eab1e0dc3eace8c92196272440ebd02e05368d3af8bc85"
+      "seconds": 2.327,
+      "peak": 28835,
+      "rms": 4970.98,
+      "sha256": "286854ea894aee48c6bf55db51c290f18676806305ee9aa43f90791cb8d7295b"
     },
     {
       "id": "volt-light0",
       "voice": "am_puck",
       "text": "Hah!",
-      "seconds": 0.415,
-      "peak": 29163,
-      "rms": 6707.38,
-      "sha256": "c13ae65f53492b99f36613594332eb02b03f8d302e1b2ecc1620041c3df5e10d"
+      "seconds": 0.474,
+      "peak": 28835,
+      "rms": 5787.08,
+      "sha256": "c55a65d0ca3d9cd10f92851ac0a96f3bb066d9b2529301f2585a0441d7213277"
     },
     {
       "id": "volt-light1",
       "voice": "am_puck",
       "text": "Bam!",
-      "seconds": 0.447,
-      "peak": 29163,
-      "rms": 7552.24,
-      "sha256": "5466e6439bfd6e099b8a66317fb3a54f1eef41f1c1da9788b0e56daa7e4c7a81"
+      "seconds": 0.516,
+      "peak": 28590,
+      "rms": 7044.91,
+      "sha256": "48690c699b2cf307508c4108490c7c35f081550e35341ccc11c1f9f147b150a5"
     },
     {
       "id": "volt-heavy0",
       "voice": "am_puck",
       "text": "Eat this!",
-      "seconds": 0.601,
-      "peak": 29163,
-      "rms": 6375.86,
-      "sha256": "43db6a08401cf69802949dbbd6082f0aae559070f1868189e41f7d7c7ab960f6"
+      "seconds": 0.689,
+      "peak": 28835,
+      "rms": 5825.21,
+      "sha256": "c9f4ee3ba4e74695b8e38349e5c640718297efd880f4371256a5c9ffbab7cf4d"
     },
     {
       "id": "volt-heavy1",
       "voice": "am_puck",
       "text": "Watch this, pal!",
-      "seconds": 0.862,
-      "peak": 29163,
-      "rms": 6037.19,
-      "sha256": "64b58b42d4da020d188739cc712e711ccbba88bdd603feca8a50122bac72402e"
+      "seconds": 0.972,
+      "peak": 28835,
+      "rms": 5385.47,
+      "sha256": "2cd3b373d4d5b16802933235f22bd34b6a90ee65d593e7f28ae421d62a4f1941"
     },
     {
       "id": "volt-jump",
       "voice": "am_puck",
       "text": "Hup!",
-      "seconds": 0.391,
-      "peak": 29163,
-      "rms": 5318.79,
-      "sha256": "6e2d0bfb1b4e44a1b2ebddcbb26a8d0843db394a517d31f929d97ed7dde5895e"
+      "seconds": 0.441,
+      "peak": 28835,
+      "rms": 4455.16,
+      "sha256": "e29451cbe9c1fd13140e7113fddc21567a7f68e9f5042cf0578cfaa1eefa62d9"
+    },
+    {
+      "id": "volt-dash",
+      "voice": "am_puck",
+      "text": "Hup!",
+      "seconds": 0.395,
+      "peak": 28835,
+      "rms": 4313.66,
+      "sha256": "dd56f0a36716418a2b9e3fb2cb2b4d703267518ef3ec6b650ebeb8908d5c72d8"
     },
     {
       "id": "volt-hurt0",
       "voice": "am_puck",
       "text": "Ack!",
-      "seconds": 0.408,
-      "peak": 29163,
-      "rms": 6445.53,
-      "sha256": "e7bac346b86e22bbac08eb065ff12a26d3690e2299eb594f37a6a6a24a8dbc98"
+      "seconds": 0.461,
+      "peak": 28835,
+      "rms": 5407.23,
+      "sha256": "d1e8750e55684c581bf55a729b8801d02f92816126faebeba81ac2b66b6580a3"
     },
     {
       "id": "volt-hurt1",
       "voice": "am_puck",
       "text": "Gah!",
-      "seconds": 0.455,
-      "peak": 29163,
-      "rms": 6863.51,
-      "sha256": "5d5fa22f08665b9e0498b7ffe20c267778999ccff817d6db98dbd78f77f92232"
+      "seconds": 0.495,
+      "peak": 28835,
+      "rms": 6344.7,
+      "sha256": "34c437199667b4009419e4ca85d49cfb18edcf309c7ad3ec1a7a8a62ec45e11c"
     },
     {
       "id": "volt-throw",
       "voice": "am_puck",
       "text": "Gotcha!",
-      "seconds": 0.587,
-      "peak": 29163,
-      "rms": 6380.19,
-      "sha256": "3ec80a777c34f6853f65e88a34dfadec9650b55e3ab9d61a55426abf49ea523b"
+      "seconds": 0.67,
+      "peak": 28835,
+      "rms": 5559.06,
+      "sha256": "ffbb24e2aaa7da55f86c45504cb3a1094931de3270bde5fa3e59d2f3c49ba998"
     },
     {
       "id": "volt-burst",
       "voice": "am_puck",
       "text": "Back off!",
-      "seconds": 0.552,
-      "peak": 29163,
-      "rms": 6175.35,
-      "sha256": "95960ca727f7ed436af193365355936326850f51c7de1986f6abd89579c9309b"
+      "seconds": 0.632,
+      "peak": 28835,
+      "rms": 5504.11,
+      "sha256": "023f42c7b645f03da668b43163155610b608ba93124ae9facbc21e7d53c20a8a"
     },
     {
       "id": "volt-sp1",
       "voice": "am_puck",
       "text": "Plasma Shot!",
-      "seconds": 0.761,
-      "peak": 29163,
-      "rms": 6500.94,
-      "sha256": "c83b2df1c7c726e0a329c646468e46be6538ff7e9d3eac73563cbc7bd3f42459"
+      "seconds": 0.859,
+      "peak": 28835,
+      "rms": 6093.44,
+      "sha256": "a90f8a10ce8d9348ce0ccd9c8b59adb646d4acc9dac6fe370b4e53a9c9848869"
     },
     {
       "id": "volt-sp2",
       "voice": "am_puck",
       "text": "Lightning Drive!",
-      "seconds": 0.799,
-      "peak": 29163,
-      "rms": 6597.71,
-      "sha256": "47eac756a3723628ae6a4e0eccb27f43602003af875581e59d08e0885b725a9f"
+      "seconds": 0.9,
+      "peak": 28835,
+      "rms": 6136.96,
+      "sha256": "f7eafb6cf751f30bb706f2d3c1b111e52a0d755fa6b8cc98bf088f9415ce7aaa"
     },
     {
       "id": "volt-sp3",
       "voice": "am_puck",
       "text": "Thunder... Somersault!",
-      "seconds": 1.383,
-      "peak": 29163,
-      "rms": 6259.8,
-      "sha256": "4b23c638d3cb26952cc86a7b7a5d38de520ed247301d59b3fbaaabb71a476b25"
+      "seconds": 1.444,
+      "peak": 28835,
+      "rms": 6267.58,
+      "sha256": "eef749d929cf958def2533bb52137d8068835b894d4cbc9a447439af1ab0209d"
     },
     {
       "id": "volt-super",
       "voice": "am_puck",
       "text": "Full throttle! Overdrive... Ragnarok!",
-      "seconds": 2.117,
-      "peak": 29163,
-      "rms": 6137.9,
-      "sha256": "f8ca39b9216aa61dd23c965f1ed6ea14df883b1565ca30bb5cc1baa2e4edc3e1"
+      "seconds": 2.209,
+      "peak": 28835,
+      "rms": 5830.51,
+      "sha256": "05cd1c3d76b3a89baf80c18e3eeb05a3e6b0bdf330f8566966a1ff139ef1b355"
     },
     {
       "id": "volt-select",
       "voice": "am_puck",
       "text": "Let's crank it up to max speed!",
-      "seconds": 1.628,
-      "peak": 27852,
-      "rms": 4943.42,
-      "sha256": "a5113cbd9b2daddce1eb364a43b5a5b447a03489c922d2cac0aa2a73a9d050e6"
+      "seconds": 1.73,
+      "peak": 27524,
+      "rms": 4399.61,
+      "sha256": "93b3675b5f415535274bbc2bb21ba5906a06fa102510d121a0280615b5f19db9"
     },
     {
       "id": "volt-win",
       "voice": "am_puck",
       "text": "Haha! Victory is mine, baby!",
-      "seconds": 1.709,
-      "peak": 27852,
-      "rms": 4504.71,
-      "sha256": "eb98876fefcca237a705bf2643924821e19d78d2d05354c7e700aa1f9efda39f"
+      "seconds": 1.826,
+      "peak": 27524,
+      "rms": 3823.82,
+      "sha256": "b9d86bf0499913e13442e4ca3609f46b3ed796da98babfe942996ad93ec2bffe"
     },
     {
       "id": "volt-ko",
       "voice": "am_puck",
       "text": "No way... Seriously?!",
-      "seconds": 1.337,
+      "seconds": 1.299,
       "peak": 25558,
-      "rms": 4423.12,
-      "sha256": "d96579c7449631dd46ae5f1f376319defb63d29117a314f8ffb8a85c54494aa8"
+      "rms": 4175.32,
+      "sha256": "9d40a1688cb662359df376a6cd64ee2bda588c8f1b888bc4230016b31359ddf0"
     },
     {
       "id": "volt-grabbed",
       "voice": "am_puck",
       "text": "Uh oh!",
-      "seconds": 0.515,
-      "peak": 29163,
-      "rms": 6724.91,
-      "sha256": "34837305c2921e2c88599644db5ab2daa1976baf6087ea480651263e5c0361a7"
+      "seconds": 0.588,
+      "peak": 28835,
+      "rms": 5693.23,
+      "sha256": "713b6fb29d07443b5b632a55958824cfa90109ca1fb56ba92e0e3b5419a0d076"
+    },
+    {
+      "id": "volt-throw_release",
+      "voice": "am_puck",
+      "text": "Horyah!",
+      "seconds": 0.681,
+      "peak": 28835,
+      "rms": 6165.1,
+      "sha256": "522b73038a33cccabb3d7cd73607df6c8c8f6a3bb0dfe9567340de46319e3550"
     },
     {
       "id": "volt-thrown",
       "voice": "am_puck",
       "text": "Whoa, hold on!",
-      "seconds": 0.779,
-      "peak": 29163,
-      "rms": 7385.1,
-      "sha256": "94172b2f092f09a9654047b94f99fbf9b927041551e2a488d76bc03a8b34afe7"
+      "seconds": 0.849,
+      "peak": 28835,
+      "rms": 6520.18,
+      "sha256": "21116a05e9bb4e5b28f02f1e4f12955d038e60ecc3da1b040925e7712285c131"
     },
     {
       "id": "volt-throw_impact",
       "voice": "am_puck",
       "text": "Oof!",
-      "seconds": 0.397,
-      "peak": 29163,
-      "rms": 6483.0,
-      "sha256": "719394f521cfe4c0d3ff110900598173746ff323a324fd117d111f276da7a2ce"
+      "seconds": 0.46,
+      "peak": 28835,
+      "rms": 6010.17,
+      "sha256": "d676115cf8c6136f5d6e26a2a2794085b628946576a22f79deb71d9ade06409f"
     },
     {
       "id": "volt-finish",
       "voice": "am_puck",
       "text": "Lights out, punk! We're taking this city back!",
-      "seconds": 2.182,
-      "peak": 29163,
-      "rms": 5877.03,
-      "sha256": "f8c9bfa31308818a0794b4b364d2e4237fead8df753065876b4d798631314db4"
+      "seconds": 2.244,
+      "peak": 28835,
+      "rms": 5056.96,
+      "sha256": "8c368b992854c6d401563aa628cf9327df00a1ad4391e499f809199360b276ac"
     },
     {
       "id": "freya-light0",
       "voice": "af_bella",
       "text": "Hah!",
-      "seconds": 0.415,
-      "peak": 23337,
-      "rms": 8027.92,
-      "sha256": "5d1395b31102d7e334cda94d3db4cf0f11945cb68d35ba70badfb2f845b08edb"
+      "seconds": 0.467,
+      "peak": 22541,
+      "rms": 7044.9,
+      "sha256": "dcccb7099c0fed6c702eb03c91662b2be5fc8af306eea84f2530df576fe93df7"
     },
     {
       "id": "freya-light1",
       "voice": "af_bella",
       "text": "Hyah!",
-      "seconds": 0.439,
-      "peak": 24997,
-      "rms": 8027.92,
-      "sha256": "9877e66fd9f33dc560e360c49d4395e04dcb13cb10f4986e948663c05f78d47b"
+      "seconds": 0.497,
+      "peak": 21107,
+      "rms": 7044.91,
+      "sha256": "5ac209d4edf9495d4d3c875e393d418b702fd83364ac0c67fb6fab2710d4dc1f"
     },
     {
       "id": "freya-heavy0",
       "voice": "af_bella",
       "text": "Freeze solid!",
-      "seconds": 0.749,
-      "peak": 29163,
-      "rms": 7562.06,
-      "sha256": "e6536e375dd52d58c6daeadc3dfb4599a4905bbda588e9c64f3a58e056cba75d"
+      "seconds": 0.811,
+      "peak": 28767,
+      "rms": 7044.91,
+      "sha256": "0e94ec0fb22883d4b923d9663e0e7cd0e35adf0c7ac7897d217e58139dfa4178"
     },
     {
       "id": "freya-heavy1",
       "voice": "af_bella",
       "text": "Pierce through!",
-      "seconds": 0.676,
-      "peak": 29163,
-      "rms": 7692.61,
-      "sha256": "85e5bb1ee6d6c06e0914f4ac09e4dee958bcc269abdcfd3c05196c9c1069a347"
+      "seconds": 0.741,
+      "peak": 28835,
+      "rms": 7023.29,
+      "sha256": "992566bae4e8c5bb5a94b3c2647732def9576f979e7f6bc945f4f32e05ca3843"
     },
     {
       "id": "freya-jump",
       "voice": "af_bella",
       "text": "Up!",
-      "seconds": 0.373,
-      "peak": 29163,
-      "rms": 6233.94,
-      "sha256": "41e577708aad5eaac29082acb29405dccdf100732f407b5b4733b2bd1540a818"
+      "seconds": 0.411,
+      "peak": 28835,
+      "rms": 6864.85,
+      "sha256": "9b63daea0a5bf1ec581f1397c389dfc5cdc59c31a251497985448e607e92fed8"
+    },
+    {
+      "id": "freya-dash",
+      "voice": "af_bella",
+      "text": "Hah!",
+      "seconds": 0.402,
+      "peak": 24465,
+      "rms": 7044.9,
+      "sha256": "a5ae8b673620cf805fd736efce4662b3f2240eca54ce891af833e6cb3b134a84"
     },
     {
       "id": "freya-hurt0",
       "voice": "af_bella",
       "text": "Ah!",
-      "seconds": 0.365,
-      "peak": 29163,
-      "rms": 6438.64,
-      "sha256": "7a728a3458cb224ac09efeeb09c04b31db38d721e39bdcc2a6b2c9727280fa1f"
+      "seconds": 0.404,
+      "peak": 28835,
+      "rms": 5911.59,
+      "sha256": "4c71787c3eaf1a177a548be6e75e99ebcdf3d9810c2f349d355e1a634138aa8e"
     },
     {
       "id": "freya-hurt1",
       "voice": "af_bella",
       "text": "Ugh!",
-      "seconds": 0.399,
-      "peak": 29163,
-      "rms": 6874.25,
-      "sha256": "c3117cca646849fc4a1230ad1d240eb984d2d1512d4d26070cf9dbcc2da15fa0"
+      "seconds": 0.421,
+      "peak": 28835,
+      "rms": 6573.24,
+      "sha256": "5ba940806869518775b2357f685f6a7425db81648e442536e8311dc598bea484"
     },
     {
       "id": "freya-throw",
       "voice": "af_bella",
       "text": "Right there!",
-      "seconds": 0.562,
-      "peak": 29163,
-      "rms": 5771.8,
-      "sha256": "80c4d9b7842690e928299ae1665e484a51ed231e95956f404b0a144bb360ff53"
+      "seconds": 0.64,
+      "peak": 28835,
+      "rms": 4648.62,
+      "sha256": "d2ce65c11f76ddd3b107def44d964ed59b174c62778fd995d765d45fc8bb91d4"
     },
     {
       "id": "freya-burst",
       "voice": "af_bella",
       "text": "Keep away from me!",
-      "seconds": 0.803,
-      "peak": 29163,
-      "rms": 6875.35,
-      "sha256": "cd980b3c8e3526f431e7d92079f0c979735a21186b7e51d5f2539f3add83912b"
+      "seconds": 0.886,
+      "peak": 28835,
+      "rms": 5987.01,
+      "sha256": "83ca38c808fcf5bf927e5c3297488bb9dfdb6cc39da4e0cae066d7b77eaac163"
     },
     {
       "id": "freya-sp1",
       "voice": "af_bella",
       "text": "Glacier Pillar!",
-      "seconds": 0.714,
-      "peak": 29163,
-      "rms": 6956.57,
-      "sha256": "021fc5f251fb4c01e2cb918ab0c5b2585d666c079ca9757182152002f73cff3f"
+      "seconds": 0.766,
+      "peak": 28835,
+      "rms": 6001.47,
+      "sha256": "5012b4ff50ea21bde79cbce3859ed9823be6e4cca2b5f81fe8babc113e761cf6"
     },
     {
       "id": "freya-sp2",
       "voice": "af_bella",
       "text": "Valkyrie Lance!",
-      "seconds": 0.821,
-      "peak": 29163,
-      "rms": 5555.86,
-      "sha256": "3a0c409ad94f1c1d9448495bd248eb2e0f5eb5c21619c923a028d5071d92acdb"
+      "seconds": 0.885,
+      "peak": 28835,
+      "rms": 4536.81,
+      "sha256": "99167ab2180827b82079ba122472c9f08c3fcab6f34d06ad35881b3c8a157302"
     },
     {
       "id": "freya-sp3",
       "voice": "af_bella",
       "text": "Frost... Nova!",
-      "seconds": 1.151,
-      "peak": 29163,
-      "rms": 7997.22,
-      "sha256": "63e3ae67bf1291dcf4940bba9fed03577ca01522644ec1005d4e8fd3cf525407"
+      "seconds": 1.127,
+      "peak": 27892,
+      "rms": 7044.9,
+      "sha256": "db44a4277f5340bd7376d29ec122d0cf5348b09386c51dec2c1013f0bbfdfe53"
     },
     {
       "id": "freya-super",
       "voice": "af_bella",
       "text": "Feel the eternal chill... Absolute Zero! Calibur!",
-      "seconds": 3.349,
-      "peak": 29163,
-      "rms": 5103.17,
-      "sha256": "44d41004ad53450ab5dc273aa5f43447ef84e11cc0f10c180070d3ff26480fe6"
+      "seconds": 3.255,
+      "peak": 28835,
+      "rms": 4952.99,
+      "sha256": "70614e71b0d5eb9ed216eb624d15bee7c9f27b027d8020f74c2ee3d86ed3302e"
     },
     {
       "id": "freya-select",
       "voice": "af_bella",
       "text": "May winter grant us... a silent finale.",
-      "seconds": 2.304,
-      "peak": 27852,
-      "rms": 4806.51,
-      "sha256": "96fcc044afb254127f2d09e26f0aa4def0571760c43a4128272fc0fe865dd1b6"
+      "seconds": 2.359,
+      "peak": 27524,
+      "rms": 5061.51,
+      "sha256": "808b794b406d1f83363bb10dce5f0a4015934f570caea8d2c98d2a9859e206ea"
     },
     {
       "id": "freya-win",
       "voice": "af_bella",
       "text": "Sleep softly... beneath the ice.",
-      "seconds": 1.944,
-      "peak": 27852,
-      "rms": 4398.66,
-      "sha256": "41629a95311bf8c026337153e1605574e90804455e39fac7ba8aa0543baef54a"
+      "seconds": 1.986,
+      "peak": 27524,
+      "rms": 4091.43,
+      "sha256": "a3ae242c231808a26867b57dda3a6fb338c2aee23f68f2554d2062fd961326bd"
     },
     {
       "id": "freya-ko",
       "voice": "af_bella",
       "text": "No... How could this happen...",
-      "seconds": 1.636,
+      "seconds": 1.591,
       "peak": 25558,
-      "rms": 5038.27,
-      "sha256": "a4b47f6395b13888e5ff5e1565784342493e0a06d1df4b85961ba3850e3f7183"
+      "rms": 4727.22,
+      "sha256": "089353dab2b3b6cd8465ad588bf2ff6c7f5f14cbaf2cccb5f4404aa391089ef8"
     },
     {
       "id": "freya-grabbed",
       "voice": "af_bella",
       "text": "What?!",
-      "seconds": 0.425,
-      "peak": 29070,
-      "rms": 8027.91,
-      "sha256": "adf4e78265d05faa411476bd92367f02bb7bd092e04a88afd9b758d7ed5540fe"
+      "seconds": 0.471,
+      "peak": 28835,
+      "rms": 7000.74,
+      "sha256": "3e84c20e7f99127b6c2f301da87376cc2bd49c061fe54682919a9d8abdb52d3b"
+    },
+    {
+      "id": "freya-throw_release",
+      "voice": "af_bella",
+      "text": "Soryah!",
+      "seconds": 0.59,
+      "peak": 27729,
+      "rms": 7044.91,
+      "sha256": "3cbaeb993dab3bd6917de2d5a7f601db6bc3b46609e27b1a9617bf6e51cf6355"
     },
     {
       "id": "freya-thrown",
       "voice": "af_bella",
       "text": "Let go of me!",
-      "seconds": 0.699,
-      "peak": 29163,
-      "rms": 8027.26,
-      "sha256": "04b87cd20f2d2781b46817973ee0d3a71c409287aba88e1aa36bed6d015dc71f"
+      "seconds": 0.738,
+      "peak": 27383,
+      "rms": 7044.9,
+      "sha256": "e29edc39ccc947d3ee69fec76b5e137b64c63aecad39776260b03b39040b0c3e"
     },
     {
       "id": "freya-throw_impact",
       "voice": "af_bella",
       "text": "Ah!",
-      "seconds": 0.365,
-      "peak": 29163,
-      "rms": 6438.64,
-      "sha256": "7a728a3458cb224ac09efeeb09c04b31db38d721e39bdcc2a6b2c9727280fa1f"
+      "seconds": 0.404,
+      "peak": 28835,
+      "rms": 5971.45,
+      "sha256": "f5f5a3e04378acf6b8b835d8e617f386e119ecfb2171f4db1a1e96bf3761fa9c"
     },
     {
       "id": "freya-finish",
       "voice": "af_bella",
       "text": "Your tyranny... shatters in ice tonight!",
-      "seconds": 2.081,
-      "peak": 29163,
-      "rms": 7026.28,
-      "sha256": "6c830887167aa2cd317460b387df4e51c43b3dbae9d129f18631923b4bd8ef03"
+      "seconds": 2.047,
+      "peak": 28835,
+      "rms": 6018.94,
+      "sha256": "c16d5740d77449f624c3ce7a64cc699a3a30ac17a154406ebd7c5623a87a0ac0"
     },
     {
       "id": "titan-light0",
       "voice": "bm_george",
       "text": "Hmph!",
-      "seconds": 1.189,
-      "peak": 27542,
-      "rms": 8027.92,
-      "sha256": "0949c5838e5d304afec4811feb9c4e54ecce4f07fee27dab7b0372608ed67aba"
+      "seconds": 1.335,
+      "peak": 24109,
+      "rms": 7044.91,
+      "sha256": "ae6dd544b14bf2a0b127828ed3c2bea602f7b2cf5c5d167d139504019708c9cf"
     },
     {
       "id": "titan-light1",
       "voice": "bm_george",
       "text": "Hah!",
-      "seconds": 0.659,
-      "peak": 29163,
-      "rms": 7600.51,
-      "sha256": "d60d3e90fba7971ead6d7eee8a1d3a23bdd750b55b923027477fd6fc3e949ae1"
+      "seconds": 0.71,
+      "peak": 28835,
+      "rms": 6588.88,
+      "sha256": "e46050c20f25e9f05dedace025d127b9a34a144066ed3021923113ef338ec6c5"
     },
     {
       "id": "titan-heavy0",
       "voice": "bm_george",
       "text": "Crush them!",
-      "seconds": 0.828,
-      "peak": 29163,
-      "rms": 7355.64,
-      "sha256": "53d89991e49f0c9ab397a3e968486937d9508a252dc31fc35ec670048b806d4b"
+      "seconds": 0.901,
+      "peak": 28835,
+      "rms": 6471.95,
+      "sha256": "0367d5bf9a085e2dcba1ac5d34b2c35d6957c2d65bf1b84ab480a3e5fba1a238"
     },
     {
       "id": "titan-heavy1",
       "voice": "bm_george",
       "text": "Shatter!",
-      "seconds": 0.799,
-      "peak": 29163,
-      "rms": 7555.47,
-      "sha256": "24d16f37565a4072b44056fd3cbfdfbe2cdd2dbcb38066d7a4b7c13815bbbb97"
+      "seconds": 0.839,
+      "peak": 27639,
+      "rms": 7044.9,
+      "sha256": "31c1d5311db1798fed8b6cd6bd7d7162554acf6841da2f40ab9cf57b6e41e6bb"
     },
     {
       "id": "titan-jump",
       "voice": "bm_george",
       "text": "Hup!",
-      "seconds": 0.783,
-      "peak": 29163,
-      "rms": 6220.1,
-      "sha256": "f78284e16d61fe24eb9d7f45f240b4e87739ea1c62e12212aa095f6047c7ea4d"
+      "seconds": 0.593,
+      "peak": 28835,
+      "rms": 7027.46,
+      "sha256": "757d719adf42ca849609e4850b17488c10ab068f8d57cafb781932d5378ae654"
+    },
+    {
+      "id": "titan-dash",
+      "voice": "bm_george",
+      "text": "Huh!",
+      "seconds": 0.56,
+      "peak": 28835,
+      "rms": 6854.42,
+      "sha256": "eaa5f18cba4e8dae668ae8cb8fd7bbdac77854562eeb02234c646874a787f66d"
     },
     {
       "id": "titan-hurt0",
       "voice": "bm_george",
       "text": "Ack!",
-      "seconds": 0.599,
-      "peak": 29163,
-      "rms": 8010.39,
-      "sha256": "c0b90e37dbdecf230c78b3985c2fac76b3b0bffe94cee35c5039a458e0124475"
+      "seconds": 0.64,
+      "peak": 28835,
+      "rms": 6665.55,
+      "sha256": "29e8585acc4dd1ef67b21a2d332d44b9fe7ff61fa5b071c185c807fb429d3b85"
     },
     {
       "id": "titan-hurt1",
       "voice": "bm_george",
       "text": "Gah!",
-      "seconds": 0.698,
-      "peak": 26564,
-      "rms": 8027.92,
-      "sha256": "ae4e4874619d59225f30a210707b44122dbf0c124a06931487aaf1b912e7fa26"
+      "seconds": 0.764,
+      "peak": 24834,
+      "rms": 7044.9,
+      "sha256": "1da61e3e44096c32c4a046adca161bdabf59133cdc1392166c1864cfd3b54b7e"
     },
     {
       "id": "titan-throw",
       "voice": "bm_george",
       "text": "Hold still!",
-      "seconds": 0.989,
-      "peak": 29163,
-      "rms": 7882.96,
-      "sha256": "87a4a1584b8c5d8a0ceeb2403636e8ec30caed4ca0d97f42c73ac27387860661"
+      "seconds": 1.072,
+      "peak": 28835,
+      "rms": 6850.14,
+      "sha256": "fb2939ac4772507d104d2eefcfd7e4c24e237b74d98a12c5ce44fa2a82e2a9af"
     },
     {
       "id": "titan-burst",
       "voice": "bm_george",
       "text": "Blow away!",
-      "seconds": 1.012,
-      "peak": 23627,
-      "rms": 8027.91,
-      "sha256": "0ec82914a2901606f62f69c118c5138ae80bf1de84d4a1dc07abda939d26aaef"
+      "seconds": 1.074,
+      "peak": 25732,
+      "rms": 7044.91,
+      "sha256": "b4d7996f441881cd20fb179b661f13aed5f9fa04f284f4bdc3de78f8f98982bc"
     },
     {
       "id": "titan-sp1",
       "voice": "bm_george",
       "text": "Quake Stomp! Earth Breaker!",
-      "seconds": 2.113,
-      "peak": 29163,
-      "rms": 7319.45,
-      "sha256": "49f5a980f4997e53031c594d1034d778923563777dc0489485a99fb9de552609"
+      "seconds": 2.138,
+      "peak": 28835,
+      "rms": 6715.98,
+      "sha256": "af0cd293121801f8c6742ef204006de25c1821871d8ae21ba8f5e18be8688e86"
     },
     {
       "id": "titan-sp2",
       "voice": "bm_george",
       "text": "Gigant Tackle!",
-      "seconds": 1.381,
-      "peak": 27021,
-      "rms": 8027.92,
-      "sha256": "dde258da5080494568371c46a604ca9d0ae63346b44fa78f1189ca86a8def6fc"
+      "seconds": 1.48,
+      "peak": 24829,
+      "rms": 7044.9,
+      "sha256": "2efd1bc1891ab62fb2483153d3f96680c4e00cb42785b6855f362ce0aa4d3417"
     },
     {
       "id": "titan-sp3",
       "voice": "bm_george",
       "text": "Gaia Buster!",
-      "seconds": 1.122,
-      "peak": 26889,
-      "rms": 8027.92,
-      "sha256": "50fbf2c3c993d85082d84b9f93b3fb1072cedc7698ad2f1529ee1b00eef160d4"
+      "seconds": 1.195,
+      "peak": 28835,
+      "rms": 7022.26,
+      "sha256": "142dbf5d4375d6f27b5ff5d601d19cbda16883d43a057d9b8e81026b19a5f376"
     },
     {
       "id": "titan-super",
       "voice": "bm_george",
       "text": "Feel the heavens fall... Meteor! Catastrophe!",
-      "seconds": 4.227,
-      "peak": 29163,
-      "rms": 7769.11,
-      "sha256": "01e7345272bdf72f6eacc7bb85d323d2d496f805515fe7b3c97d565258b1e769"
+      "seconds": 3.847,
+      "peak": 28835,
+      "rms": 6627.91,
+      "sha256": "d8e361df1e24b56c10632f0c2000c4d5a59c30054169c34394b0bae27b7c750b"
     },
     {
       "id": "titan-select",
       "voice": "bm_george",
       "text": "Bring it on! Give me everything you've got!",
-      "seconds": 2.914,
-      "peak": 26148,
-      "rms": 7044.91,
-      "sha256": "cfcb01a479cfe2baecf4b4c7443285b7f4612a7f336ae5725696b6f9dd1a95c1"
+      "seconds": 2.657,
+      "peak": 24693,
+      "rms": 6389.57,
+      "sha256": "e5912da6bf44114e77ba02098764ae38aa4e0fd1ca38b53fd91fcb4657fce538"
     },
     {
       "id": "titan-win",
       "voice": "bm_george",
       "text": "Not bad! Come back when you're stronger!",
-      "seconds": 2.644,
-      "peak": 27852,
-      "rms": 6869.55,
-      "sha256": "aa8242d3ca2060b3c84eeb506bdc879d75f045af2476acc57fa6076de9de874e"
+      "seconds": 2.524,
+      "peak": 27152,
+      "rms": 6389.56,
+      "sha256": "f2657c7aedc54e122891292aecec6a9ec7e4dcbae8671ae0b7810adaad84cf0b"
     },
     {
       "id": "titan-ko",
       "voice": "bm_george",
       "text": "Gah... A worthy... battle...",
-      "seconds": 2.652,
+      "seconds": 2.277,
       "peak": 25558,
-      "rms": 5797.98,
-      "sha256": "46922a2cc71dc2c55e79f2f51be528fdd8991f9454f9978b306840d207500e71"
+      "rms": 5437.69,
+      "sha256": "514f1e7b93333bf857acdb62545bcb52022e2a525d01fe579797cc07f138f1e9"
     },
     {
       "id": "titan-grabbed",
       "voice": "bm_george",
       "text": "What?!",
-      "seconds": 0.868,
-      "peak": 29163,
-      "rms": 7064.7,
-      "sha256": "5a6e653cfbe1c6cc5ac9ac64f112e630f2ea65ff7160accb2d2bb3ecc85a0374"
+      "seconds": 0.924,
+      "peak": 28349,
+      "rms": 7044.91,
+      "sha256": "362b3eddd70bb032330ed47f967408bcb45ef9cf7a5ff5aa436c4701be6df6a8"
+    },
+    {
+      "id": "titan-throw_release",
+      "voice": "bm_george",
+      "text": "Goryah!",
+      "seconds": 0.922,
+      "peak": 27329,
+      "rms": 7044.9,
+      "sha256": "024f7d725f75abb1c7d54c5fcaaefa3c53ae58f27222ea0001c4693049f99c1f"
     },
     {
       "id": "titan-thrown",
       "voice": "bm_george",
       "text": "Whoa! Curse you!",
-      "seconds": 1.197,
-      "peak": 28992,
-      "rms": 8027.92,
-      "sha256": "d35c9f8d1d5af2e52f12564566f304b251e958ca3b0e40c15eeb977d367e759d"
+      "seconds": 1.469,
+      "peak": 28835,
+      "rms": 6784.74,
+      "sha256": "8ccf770006d002dd4bbe68f4081e230598074be8e02ed68a33c342987cf6b832"
     },
     {
       "id": "titan-throw_impact",
       "voice": "bm_george",
       "text": "Oof!",
-      "seconds": 0.835,
-      "peak": 29163,
-      "rms": 6376.59,
-      "sha256": "97b240a3d45714986f73296019fa5320a2e36abe12fc47ae88e78bf70a08e662"
+      "seconds": 0.873,
+      "peak": 27907,
+      "rms": 7044.9,
+      "sha256": "8cb4b44d1b9a29643ce9192332dcea83eef7e0c7a1ff677501a4b8e5c206a1d0"
     },
     {
       "id": "titan-finish",
       "voice": "bm_george",
       "text": "True strength... exists to protect the weak!",
-      "seconds": 3.273,
-      "peak": 29163,
-      "rms": 7626.13,
-      "sha256": "d71cccc46f18f69a03b46b970349510a514ab5d27ca533f77fb3308f2c1abe04"
+      "seconds": 3.17,
+      "peak": 28835,
+      "rms": 6555.38,
+      "sha256": "04381e0490166649f9f63ef4ef1e47dde9d5de6e12d8a260169aa6b45447ba46"
     },
     {
       "id": "ayame-light0",
       "voice": "af_heart",
       "text": "Hah!",
-      "seconds": 0.481,
-      "peak": 28378,
-      "rms": 8027.91,
-      "sha256": "a66ceed98ad1930174b3ca0837fc1bf0daf8e2ffb9b81f0b173a23b706c28fa2"
+      "seconds": 0.535,
+      "peak": 27077,
+      "rms": 7044.9,
+      "sha256": "84c8dd04ae1b9a75e936d856dfcf62863d5fe01ec129a7a48f259c45650cd903"
     },
     {
       "id": "ayame-light1",
       "voice": "af_heart",
       "text": "Hyah!",
-      "seconds": 0.521,
-      "peak": 29163,
-      "rms": 7647.04,
-      "sha256": "9efa6676dbfcd221add900ba42b59edd85e14a291c25c1ee7cc924b01c3da417"
+      "seconds": 0.55,
+      "peak": 25581,
+      "rms": 7044.91,
+      "sha256": "85af04857c757cefd4096ff55cedb3b9a96bf9c5036ca0754890572579ba927a"
     },
     {
       "id": "ayame-heavy0",
       "voice": "af_heart",
       "text": "Right there!",
-      "seconds": 0.611,
-      "peak": 29163,
-      "rms": 6195.43,
-      "sha256": "93449f73676cc8650b883cb520103b04545a9cc01829c6b33088b65965b1ced3"
+      "seconds": 0.677,
+      "peak": 28835,
+      "rms": 5419.81,
+      "sha256": "6d81483b3fc86f9a38c003eaff175d011a0cd43090a58e960bbf7c3c9141fd06"
     },
     {
       "id": "ayame-heavy1",
       "voice": "af_heart",
       "text": "Dance for me!",
-      "seconds": 0.725,
-      "peak": 29163,
-      "rms": 5679.82,
-      "sha256": "654934d243e824eb42d2212b9525540a6a04da624071dd2bab90058352001cdd"
+      "seconds": 0.795,
+      "peak": 28835,
+      "rms": 6290.56,
+      "sha256": "099f310c3d5ab92f2072b84631434e95057a76d373820cb74dca8a070280afa0"
     },
     {
       "id": "ayame-jump",
       "voice": "af_heart",
       "text": "Hop!",
-      "seconds": 0.469,
-      "peak": 29163,
-      "rms": 6512.97,
-      "sha256": "179b2031d38544a43dd1c0f8c5b8d6d3ffabca67023037b5d31b5fd05b239f65"
+      "seconds": 0.529,
+      "peak": 28835,
+      "rms": 6751.98,
+      "sha256": "54d4e0b5d97a2475c03872d2cfd0cb8e829725d90139ee1c623505b02845498a"
+    },
+    {
+      "id": "ayame-dash",
+      "voice": "af_heart",
+      "text": "Yah!",
+      "seconds": 0.461,
+      "peak": 27432,
+      "rms": 7044.9,
+      "sha256": "206196bc45edcd48f240ed9d788d3f9b784ac8416a5f775e82cab4d9c586c185"
     },
     {
       "id": "ayame-hurt0",
       "voice": "af_heart",
       "text": "Ow!",
-      "seconds": 0.443,
-      "peak": 29163,
-      "rms": 7043.25,
-      "sha256": "46ec13f495fc68ecc5f313021065063c97cec012900750d3ee21adf30e5b1a32"
+      "seconds": 0.491,
+      "peak": 28835,
+      "rms": 6400.78,
+      "sha256": "200aaa170af7227c1b1beb27c6b9c963dca98863b926166d9232fa74d3962f50"
     },
     {
       "id": "ayame-hurt1",
       "voice": "af_heart",
       "text": "Oh! Ah!",
-      "seconds": 0.616,
-      "peak": 29163,
-      "rms": 6916.92,
-      "sha256": "0922f924374c9d947ce8ada013d73f9ea4678da73eefd34d15a182cfb8406c27"
+      "seconds": 0.654,
+      "peak": 28835,
+      "rms": 6671.45,
+      "sha256": "c21af90b8532e0ac8b24b1ebab2faf9c58cd4926e4ad70fcd95b0b6b1c310f27"
     },
     {
       "id": "ayame-throw",
       "voice": "af_heart",
       "text": "Caught you!",
-      "seconds": 0.589,
-      "peak": 29163,
-      "rms": 7797.47,
-      "sha256": "87be5cd95e8b2b19164a7cbafa1d2f0ba7aa48e240b83151c59892c6927cd05c"
+      "seconds": 0.668,
+      "peak": 28835,
+      "rms": 6874.42,
+      "sha256": "ffd10d7c23c3fbb2acfda99c31324086518fbfa5cddcbb8cab16cfbfe8ea9c30"
     },
     {
       "id": "ayame-burst",
       "voice": "af_heart",
       "text": "Step aside!",
-      "seconds": 0.747,
-      "peak": 29163,
-      "rms": 6292.08,
-      "sha256": "24f860ea56a5d72913da5063c530d614b4240f2a0b8138f9fe0e6b78a3b9d75f"
+      "seconds": 0.808,
+      "peak": 28835,
+      "rms": 5559.21,
+      "sha256": "92611bc58214ea10245245164cb32f72bb731332b0dd0ccaecfa527ac8509c9a"
     },
     {
       "id": "ayame-sp1",
       "voice": "af_heart",
       "text": "Violet Moon Fan!",
-      "seconds": 0.954,
-      "peak": 29163,
-      "rms": 6084.19,
-      "sha256": "fbf0882ba22e4636be901ecf523e2c2d6c00f4edd172dd31ff0ab06c4bffb66a"
+      "seconds": 1.046,
+      "peak": 28835,
+      "rms": 5193.01,
+      "sha256": "6aee936004d4b555bf145b339e230b01a70c40de47ae6387343a57a67f22014a"
     },
     {
       "id": "ayame-sp2",
       "voice": "af_heart",
       "text": "Swallow's Dance!",
-      "seconds": 0.863,
-      "peak": 29163,
-      "rms": 6205.28,
-      "sha256": "6ddeed89bf96aee6d11b0454e358aa28ccbff8deec3a929aad3d292f98f9eaa9"
+      "seconds": 0.935,
+      "peak": 28835,
+      "rms": 5632.56,
+      "sha256": "4e1e52e59575f3214b6cf291f44d73d2b6d8a33727c756eecddb0dc40f3deadb"
     },
     {
       "id": "ayame-sp3",
       "voice": "af_heart",
       "text": "Mist... Runner!",
-      "seconds": 1.163,
-      "peak": 29163,
-      "rms": 7436.99,
-      "sha256": "e0bb8ca3806ea651ff0c23c05777769a034a014ecf332efea93418e9a26b8e79"
+      "seconds": 1.19,
+      "peak": 28835,
+      "rms": 6527.18,
+      "sha256": "f86eb92a32f36b20b364d6620e0a9784673a0c84c3da2b312d49ab73dce50c50"
     },
     {
       "id": "ayame-super",
       "voice": "af_heart",
       "text": "Secret Art... Blooming Hundred Flowers!",
-      "seconds": 2.333,
-      "peak": 29163,
-      "rms": 7420.38,
-      "sha256": "d49dc65e634a0119b34aefb6b212c5bdb60094ffa65329565831ac3613a168f6"
+      "seconds": 2.316,
+      "peak": 28835,
+      "rms": 6720.5,
+      "sha256": "11e44b9bc3a11d4cc217a7e56097096be4914d45d057795bcf93e93ee45ddd1f"
     },
     {
       "id": "ayame-select",
       "voice": "af_heart",
       "text": "Haha! Think you can catch a shadow?",
-      "seconds": 1.851,
-      "peak": 27852,
-      "rms": 5722.37,
-      "sha256": "b2591eb70d312e8a47b2fa110d386570b8d850d7a9d2db61d13f1d7f3355fa18"
+      "seconds": 1.908,
+      "peak": 27524,
+      "rms": 5467.63,
+      "sha256": "566417597c983c26d8be362a5715713135e24b25cf58cdd503bfb54a2710af0a"
     },
     {
       "id": "ayame-win",
       "voice": "af_heart",
       "text": "The curtain falls... on our little dance.",
-      "seconds": 2.134,
-      "peak": 27852,
-      "rms": 4757.17,
-      "sha256": "9bafc92a6ab2d515ae6c4bb8d9080f58f7df967eb050366afb5fa2ab84fab603"
+      "seconds": 2.223,
+      "peak": 27524,
+      "rms": 4935.32,
+      "sha256": "d9f647b233bace93d27bd40f9685df96efac456196a346a276a745ec4ed854ae"
     },
     {
       "id": "ayame-ko",
       "voice": "af_heart",
       "text": "Ugh... How careless... of me...",
-      "seconds": 2.042,
+      "seconds": 2.01,
       "peak": 25558,
-      "rms": 3556.2,
-      "sha256": "ca7dfaa77e7c2bd80d67b08e88a781beff2cc2ee734555248847432e70e57bdd"
+      "rms": 4090.28,
+      "sha256": "70dc600dce2a93fdff83675f6043e74604666dc97d279ccf0a127938d678d758"
     },
     {
       "id": "ayame-grabbed",
       "voice": "af_heart",
       "text": "Whoa?!",
-      "seconds": 0.477,
-      "peak": 29163,
-      "rms": 7524.71,
-      "sha256": "8d8ad4d62ffcfdac418373a85df3befa721bae6a75ab670d584eae182fd4e420"
+      "seconds": 0.533,
+      "peak": 28835,
+      "rms": 6292.34,
+      "sha256": "7870ee3c7a554cb79943d3fd66a37d71c5205d4da4a669ea69272729e8520636"
+    },
+    {
+      "id": "ayame-throw_release",
+      "voice": "af_heart",
+      "text": "Toryah!",
+      "seconds": 0.635,
+      "peak": 26299,
+      "rms": 7044.91,
+      "sha256": "a35e45af2b2644fb82190fdf7d5ed4f091095c475e0fc32762678ca0b1a30120"
     },
     {
       "id": "ayame-thrown",
       "voice": "af_heart",
       "text": "Ah! Let go!",
-      "seconds": 0.768,
-      "peak": 29163,
-      "rms": 6903.41,
-      "sha256": "cb6db72ed15236e2c8c118059be3aa137949e4d70ada44c458a95fe7f9ade98c"
+      "seconds": 0.843,
+      "peak": 28835,
+      "rms": 7007.33,
+      "sha256": "2b8d20800f6a9b73e547974616b55342de8dae073fdc9cfde1514e376883aecf"
     },
     {
       "id": "ayame-throw_impact",
       "voice": "af_heart",
       "text": "Oof!",
-      "seconds": 0.442,
-      "peak": 29163,
-      "rms": 7831.71,
-      "sha256": "f3e218a9cca1bbfb5a3376950650233db97aa31beba0ecd3bc1672b61214b975"
+      "seconds": 0.493,
+      "peak": 28489,
+      "rms": 7044.91,
+      "sha256": "b265a4854e17e3390bd5d68cd766f74ef2d0e61a6ded5a9f22bc0c1fd42eaddd"
     },
     {
       "id": "ayame-finish",
       "voice": "af_heart",
       "text": "Wicked blossoms... scatter into nothingness!",
-      "seconds": 2.471,
-      "peak": 29163,
-      "rms": 5937.59,
-      "sha256": "f43b222b04665bc3b9be866151d1259bc482b050b8ce8291eb65eda44abd4f13"
+      "seconds": 2.466,
+      "peak": 28835,
+      "rms": 5584.07,
+      "sha256": "29afb0d6c1c9a3ce3bba5019aa02ba3b9d7d5638437ababf8a65ddc21b3a58b6"
     },
     {
       "id": "celine-light0",
       "voice": "bf_emma",
       "text": "Hah!",
-      "seconds": 0.735,
-      "peak": 29163,
-      "rms": 6524.01,
-      "sha256": "c5dbe2a9cf4858d828f3a49a97c2d620e83799e407c1f017f4718ddaeebb100d"
+      "seconds": 0.797,
+      "peak": 28835,
+      "rms": 6029.46,
+      "sha256": "3183e8cd22bb336e7718a715996920d8a4eb1ba1d8642d72cb82bf180f3b8f24"
     },
     {
       "id": "celine-light1",
       "voice": "bf_emma",
       "text": "Hyah!",
-      "seconds": 0.713,
-      "peak": 29163,
-      "rms": 6752.61,
-      "sha256": "215bccfcad7269e608ad1baa5768d2d0cd89ec1b06db244e56bb4a52d3edbd83"
+      "seconds": 0.765,
+      "peak": 28835,
+      "rms": 6556.39,
+      "sha256": "c17ecad027af1532e29a468e2ce6b332416bcf90e3a2c19ae6a4604353572190"
     },
     {
       "id": "celine-heavy0",
       "voice": "bf_emma",
       "text": "Right there!",
-      "seconds": 1.043,
-      "peak": 29163,
-      "rms": 6490.54,
-      "sha256": "7ff5aaa2bd169cb4dcb6df6dbfc9ed90dc0c88503a44f62bee820be0753126f9"
+      "seconds": 0.843,
+      "peak": 28835,
+      "rms": 6908.38,
+      "sha256": "76c3ffc9bc887a0fe57146119be5a366697b90abbaa551b26d6916809da2f336"
     },
     {
       "id": "celine-heavy1",
       "voice": "bf_emma",
       "text": "I pierce you!",
-      "seconds": 0.946,
-      "peak": 29163,
-      "rms": 6076.96,
-      "sha256": "6cbe81a89e49099f68d36cbe093ea2130f5650e549728b55fc07afb01b75604d"
+      "seconds": 1.048,
+      "peak": 28835,
+      "rms": 6678.04,
+      "sha256": "84489192ea5121a5bc5711c1c680bddac9af32b3b01051b970be9e40176dce49"
     },
     {
       "id": "celine-jump",
       "voice": "bf_emma",
       "text": "Hup!",
-      "seconds": 0.68,
-      "peak": 29163,
-      "rms": 5469.97,
-      "sha256": "c2e06047188d4bcccfe7467297f44f1f040c7bbed1216031476d04815c6328bb"
+      "seconds": 0.759,
+      "peak": 28835,
+      "rms": 5168.61,
+      "sha256": "05205662085b8fdfc84f9262a22b1307050020a3d55c0273cc00a511089d51bf"
+    },
+    {
+      "id": "celine-dash",
+      "voice": "bf_emma",
+      "text": "Hup!",
+      "seconds": 0.398,
+      "peak": 26394,
+      "rms": 7044.68,
+      "sha256": "84732f6282c4aa2c0479ca67743b47d8dda13c8f48c3da82b62293dcec0a4bdc"
     },
     {
       "id": "celine-hurt0",
       "voice": "bf_emma",
       "text": "Ah!",
-      "seconds": 0.661,
-      "peak": 29163,
-      "rms": 5209.53,
-      "sha256": "898224d8ad2336c807f1c57d30e7c4f1f2fb78086995e9854e29ea99cea803f0"
+      "seconds": 0.778,
+      "peak": 28835,
+      "rms": 5884.59,
+      "sha256": "e135c8865ef034e7690b07b65a03187db3a19121ede0256f387e680a2c959aa3"
     },
     {
       "id": "celine-hurt1",
       "voice": "bf_emma",
       "text": "No!",
-      "seconds": 0.727,
-      "peak": 29163,
-      "rms": 7640.76,
-      "sha256": "971ce62657382a1c264a8a2cbe5eb4df15300c47189d7ca3137b7fe7732cd9f7"
+      "seconds": 0.767,
+      "peak": 27555,
+      "rms": 7044.9,
+      "sha256": "6123984b5402ceb7f35c16aa59c45a82e2d0d9a4fa11f41f88e9098f69325507"
     },
     {
       "id": "celine-throw",
       "voice": "bf_emma",
       "text": "Got you!",
-      "seconds": 0.861,
-      "peak": 29163,
-      "rms": 6021.05,
-      "sha256": "7c7607aaeecac547a1922eccb9ab0f6040ed1e50cf11739497f9b713a0b2b2bf"
+      "seconds": 0.739,
+      "peak": 28835,
+      "rms": 6565.26,
+      "sha256": "973582fc840d38c9a6761b33a6af47f1902ae9863a4fa1871dac572aba4ebfd5"
     },
     {
       "id": "celine-burst",
       "voice": "bf_emma",
       "text": "Stand back!",
-      "seconds": 0.847,
-      "peak": 29163,
-      "rms": 6132.31,
-      "sha256": "47e85721b432e22d0af9285fd57867a8856461592e39fd07ee2cee43d2345b05"
+      "seconds": 0.942,
+      "peak": 28835,
+      "rms": 6089.79,
+      "sha256": "732463e1efa5cf926ac6338ed1e25223f6ee47960792d05cbe5c172e45a01716"
     },
     {
       "id": "celine-sp1",
       "voice": "bf_emma",
       "text": "Rose Eclair!",
-      "seconds": 0.954,
-      "peak": 29163,
-      "rms": 7222.86,
-      "sha256": "03899720187a8da1536acb08cdee3db3b90607d42f0f37baa76162acb361a3fc"
+      "seconds": 1.055,
+      "peak": 28835,
+      "rms": 6500.15,
+      "sha256": "2d3456d787eaa3a253eb8050561117cbd635d77264d80489f87b9d102393ea4f"
     },
     {
       "id": "celine-sp2",
       "voice": "bf_emma",
       "text": "Fleur Lunge!",
-      "seconds": 0.893,
-      "peak": 29163,
-      "rms": 7602.41,
-      "sha256": "9bb15cd2752778b691172062d67f366e12a546f4edb1a7e544c0a169588d1ac5"
+      "seconds": 0.968,
+      "peak": 28835,
+      "rms": 6838.84,
+      "sha256": "e21b9821b152f83b916a2d879131ba2ffee6950164079632b48ae0b456d186ac"
     },
     {
       "id": "celine-sp3",
       "voice": "bf_emma",
       "text": "Emerald Riposte!",
-      "seconds": 1.105,
-      "peak": 29163,
-      "rms": 5786.66,
-      "sha256": "00b4c2a0d3612d24d62818800e87faacbcf783c65cdbb4d19ac572d71fade877"
+      "seconds": 1.211,
+      "peak": 28835,
+      "rms": 5160.77,
+      "sha256": "3c4235f988a5f0ecb44e4282da3b3c20e9b82d51d9039bc0fb70eddf2247b71c"
     },
     {
       "id": "celine-super",
       "voice": "bf_emma",
       "text": "Star of twilight... Etoile du Soir!",
-      "seconds": 2.593,
-      "peak": 29163,
-      "rms": 5205.86,
-      "sha256": "22744d11952f72556ba61f1875e84941ac004dedf233d48e8b342a95f40daa2e"
+      "seconds": 2.532,
+      "peak": 28835,
+      "rms": 5554.33,
+      "sha256": "5b0cb4a1e54b86d981a692253eeb9a7f085c95d6296c76aa996914fb03765436"
     },
     {
       "id": "celine-select",
       "voice": "bf_emma",
       "text": "On guard! Shall we share a splendid battle?",
-      "seconds": 2.128,
-      "peak": 27852,
-      "rms": 6701.76,
-      "sha256": "616157e91daa9929965dca2ecb9d84a06e00290757ad8af616bb6c0088a5f1a4"
+      "seconds": 2.196,
+      "peak": 26905,
+      "rms": 6389.56,
+      "sha256": "5acc84e4f66a5dd5e9f82d3455adc0d59d8504f998f95828766c6f0a3c3b66b9"
     },
     {
       "id": "celine-win",
       "voice": "bf_emma",
       "text": "Magnificent! What a glorious match.",
-      "seconds": 1.938,
-      "peak": 27852,
-      "rms": 5553.87,
-      "sha256": "3d79c4744d3af1431b54e2c93b9a8e44012f2eb6fcd7e72cd2e31fece5f142ae"
+      "seconds": 1.995,
+      "peak": 27524,
+      "rms": 5265.18,
+      "sha256": "8be6041ba09a4b331f63c90e653f05a85029e1a55a8b88d6fa78aa06a4dda76d"
     },
     {
       "id": "celine-ko",
       "voice": "bf_emma",
       "text": "Ah... I concede... defeat...",
-      "seconds": 1.859,
+      "seconds": 1.757,
       "peak": 25558,
-      "rms": 5586.11,
-      "sha256": "e42cdff736615ee109b88cf01454e037a07a1ffcb7131fc825566c50a1b75745"
+      "rms": 5429.81,
+      "sha256": "561a474ae751599489988217e62953aec0e96399031634a379e0256e41bc7a68"
     },
     {
       "id": "celine-grabbed",
       "voice": "bf_emma",
       "text": "Oh?!",
-      "seconds": 0.734,
-      "peak": 29163,
-      "rms": 5418.25,
-      "sha256": "a570d2927b019899c5bc21eceb3ebd13a5caff59aa87c7d4b8e48f87107d482b"
+      "seconds": 0.795,
+      "peak": 28835,
+      "rms": 5939.23,
+      "sha256": "40447bb10e1a8c14fdd827edc1089bd92f53d220bccff07b451e6ec0e25e7900"
+    },
+    {
+      "id": "celine-throw_release",
+      "voice": "bf_emma",
+      "text": "Eiyah!",
+      "seconds": 0.715,
+      "peak": 26407,
+      "rms": 7044.91,
+      "sha256": "65e1f317536eb0c410e7d5ae34fc0277747e6a7ccc8680628cc6091c4bdc83b5"
     },
     {
       "id": "celine-thrown",
       "voice": "bf_emma",
       "text": "Unhand me!",
-      "seconds": 0.922,
-      "peak": 29163,
-      "rms": 6019.9,
-      "sha256": "e61903ada6754068162df7f58753f3c6e8681b282889e1befbb56c290ec0d0e1"
+      "seconds": 0.992,
+      "peak": 28835,
+      "rms": 5959.29,
+      "sha256": "39a82af80a542124374fe445ebe1af934fd0e435eab6793b4a0d40016b84cff0"
     },
     {
       "id": "celine-throw_impact",
       "voice": "bf_emma",
       "text": "Ugh!",
-      "seconds": 0.534,
-      "peak": 29163,
-      "rms": 5670.92,
-      "sha256": "841ced7ed58e21e104a1d699c93a8f709f70ea65c6100f5991e92e6509f15726"
+      "seconds": 0.575,
+      "peak": 28835,
+      "rms": 5502.68,
+      "sha256": "e35e640928c6c1e6c9d96f725996fa02448e0a53a1251740453f8aee0c9060a5"
     },
     {
       "id": "celine-finish",
       "voice": "bf_emma",
       "text": "Curtain call! Victory... belongs to me!",
-      "seconds": 2.554,
-      "peak": 29163,
-      "rms": 6322.36,
-      "sha256": "0096109f7eb54db15a203e403fea48da8ef81ffeaaa560132f506b2683a1a931"
+      "seconds": 2.559,
+      "peak": 28835,
+      "rms": 5617.0,
+      "sha256": "bb850a5cae9357151d28b8f7746264b72a32f44b9644694adf5c67ad049c12d4"
     },
     {
       "id": "voss-intro",
       "voice": "am_michael",
       "text": "This city belongs to me! Anyone who crosses my path gets crushed!",
-      "seconds": 4.353,
-      "peak": 29163,
-      "rms": 5977.37,
-      "sha256": "277b280bb008312211641eb026b29b42f547a6b8f29bc193d3c4ea65e87d3ca7"
+      "seconds": 3.993,
+      "peak": 28835,
+      "rms": 5587.31,
+      "sha256": "3a9d32d377d55c828c422c7c4bd52d22618256ed5b99af14297a59573cac558f"
     },
     {
       "id": "voss-defeat",
       "voice": "am_michael",
       "text": "No! My empire! Curse you... How could this happen?!",
-      "seconds": 3.681,
-      "peak": 29163,
-      "rms": 5708.42,
-      "sha256": "df6784eba3b2356239abadf4312fd1ce6967ea271011bb9e8d9917389d07f2c7"
+      "seconds": 3.145,
+      "peak": 28835,
+      "rms": 5393.56,
+      "sha256": "e6015e82b54ccfeca69328145162e2db6a6b8d8807901eab5894500032948bd1"
     },
     {
       "id": "maw-intro",
       "voice": "am_michael",
       "text": "Burn to ashes... Inside my eternal furnace!",
-      "seconds": 3.698,
-      "peak": 29163,
-      "rms": 6075.68,
-      "sha256": "ae0ee8810891d44c0873002cb60c9eef9ee5fcc04bdf0bec66168023da062e8c"
+      "seconds": 3.218,
+      "peak": 28835,
+      "rms": 5504.87,
+      "sha256": "01efba4626e19b91e58b6ef38f5bc22a1ebb324a23d644625d9c2f88b58b28fb"
     },
     {
       "id": "maw-defeat",
       "voice": "am_michael",
       "text": "Curse you! My furnace... burning out... No!",
-      "seconds": 4.087,
-      "peak": 29163,
-      "rms": 4599.31,
-      "sha256": "e1fff06673284a56af9c501650c08fac642f1abce1aa6707b916f120e18065ef"
+      "seconds": 3.357,
+      "peak": 28835,
+      "rms": 4832.73,
+      "sha256": "f1f2e127165a9907de971838047b6bd05842474ae7967bad7a399397547696c9"
     },
     {
       "id": "luka-intro",
       "voice": "af_sarah",
       "text": "This paradise is ours alone! You aren't taking one step further!",
-      "seconds": 3.541,
-      "peak": 29163,
-      "rms": 5979.39,
-      "sha256": "841e8a6b4de907082bce5b86bf895300afec5bc42f66f5a56f7a7ea1e1fee969"
+      "seconds": 3.633,
+      "peak": 28835,
+      "rms": 5481.27,
+      "sha256": "3cb4313aaedfb65ad3ff8ac3abb40a1783041860cd1a57ebd667b2efcc30c166"
     },
     {
       "id": "luka-combo",
       "voice": "af_sarah",
       "text": "Misha, strike now!",
-      "seconds": 1.188,
-      "peak": 29163,
-      "rms": 5858.18,
-      "sha256": "71620645d7407a73b9cae046bb86f90aaae5a5c92047c068b1b6e065cf593961"
+      "seconds": 1.304,
+      "peak": 28835,
+      "rms": 5004.59,
+      "sha256": "861b40b26c3ee52b1d67a505797d0cfd6ce966d38ac9d9253af468926d854b4f"
     },
     {
       "id": "luka-defeat",
       "voice": "af_sarah",
       "text": "Ah! Misha, run! Not like this!",
-      "seconds": 1.995,
-      "peak": 29163,
-      "rms": 5298.28,
-      "sha256": "c6024aa9f8b00e6abc8a92d76e73eda5cb99fc7a366cb03ae10273ed552488a1"
+      "seconds": 1.737,
+      "peak": 28835,
+      "rms": 5484.92,
+      "sha256": "b2d249a54e356696bdd37648376664c5c321a946d99ab69840fde211ee188dd6"
     },
     {
       "id": "misha-intro",
       "voice": "bf_isabella",
       "text": "Two against one! Let's see if you survive our deadly dance!",
-      "seconds": 3.275,
-      "peak": 29163,
-      "rms": 7549.21,
-      "sha256": "b532e0eb4f04198d5e036befd0de882b1262823f6ee548338e57c92fe2aee65d"
+      "seconds": 3.289,
+      "peak": 28569,
+      "rms": 7044.9,
+      "sha256": "2e104ea50316a380ee4b6253a074f843abab896c0654641ef00ccf17b0b17de0"
     },
     {
       "id": "misha-combo",
       "voice": "bf_isabella",
       "text": "Right behind you! Crush them now!",
-      "seconds": 2.017,
-      "peak": 27399,
-      "rms": 8027.91,
-      "sha256": "05aa609a570c6af4429fd198f3aac4d917b2ff3cc17e8659ea6a575b1eb2f159"
+      "seconds": 2.262,
+      "peak": 26918,
+      "rms": 7044.9,
+      "sha256": "3ee89f950fa60fa81216dce91ee6a5439ecc8aff4368d82ad2fd7cfa1f4de4d3"
     },
     {
       "id": "misha-defeat",
       "voice": "bf_isabella",
       "text": "No! Luka... forgive me!",
-      "seconds": 2.053,
-      "peak": 29163,
-      "rms": 7278.86,
-      "sha256": "6578066d35dca83c14547ea63f177c71c3182ac6f778a78f12128270a7321c7a"
+      "seconds": 1.794,
+      "peak": 26936,
+      "rms": 7044.91,
+      "sha256": "aa52ba5f784785f755f27d09ccc53873b990fa5e65f291c9e9fc9a37c56d337d"
     }
   ]
 }

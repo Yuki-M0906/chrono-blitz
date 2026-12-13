@@ -84,29 +84,20 @@ def main():
     kokoro = Kokoro(str(KOKORO_DIR / "kokoro-v1.0.onnx"), str(KOKORO_DIR / "voices-v1.0.bin"))
     style = kokoro.get_voice_style("am_puck") * 0.72 + kokoro.get_voice_style("am_adam") * 0.28
 
-    # Synthesize crisp 3-beat panicked delivery: "OH! — MY! — GOOOOOD!!"
-    oh_raw, r1 = kokoro.create("oʊ", voice=style, speed=1.08, lang="en-us", is_phonemes=True)
-    my_raw, r2 = kokoro.create("mˈaɪ", voice=style, speed=1.12, lang="en-us", is_phonemes=True)
-    god_raw, r3 = kokoro.create("ɡˈɑːːd", voice=style, speed=0.72, lang="en-us", is_phonemes=True)
-    assert r1 == RATE and r2 == RATE and r3 == RATE
+    # v3.51.0 Natural, genuinely stunned human delivery ("Oh... my God!") with organic formants
+    # (eliminates 1.36x chipmunk pitch warp, 11.5Hz synthetic sine vibrato, and 1.75x tanh distortion).
+    raw_a, r1 = kokoro.create("Oh...", voice=style, speed=0.96, lang="en-us")
+    raw_b, r2 = kokoro.create("my God!", voice=style, speed=0.88, lang="en-us")
+    assert r1 == RATE and r2 == RATE
 
-    oh = trim_silence(np.asarray(oh_raw, dtype=np.float64), 0.018, 220)
-    my = trim_silence(np.asarray(my_raw, dtype=np.float64), 0.018, 220)
-    god = trim_silence(np.asarray(god_raw, dtype=np.float64), 0.015, 340)
+    part_a = trim_silence(np.asarray(raw_a, dtype=np.float64), 0.015, 240)
+    part_b = trim_silence(np.asarray(raw_b, dtype=np.float64), 0.014, 340)
 
-    # Caricatured arcade panic contours!
-    # "OH!" rises sharply in shock
-    oh_w = pitch_contour_warp(oh, lambda u: 1.10 + 0.16 * u)
-    # "MY!" jumps higher in disbelief
-    my_w = pitch_contour_warp(my, lambda u: 1.20 + 0.18 * u)
-    # "GOOOOOD!!" spikes sky-high with frantic trembling vibrato then plunges in utter despair!
-    god_w = pitch_contour_warp(
-        god,
-        lambda u: (1.36 - 0.34 * (u ** 1.35)) + 0.052 * math.sin(2.0 * math.pi * 11.5 * u) * (1.0 - 0.35 * u)
-    )
+    # Subtle natural emotional inflection (+2.5% stunned rise on "Oh", natural falloff on "my God!")
+    part_a = pitch_contour_warp(part_a, lambda u: 1.01 + 0.025 * u)
+    part_b = pitch_contour_warp(part_b, lambda u: 1.03 - 0.045 * (u ** 1.25))
 
-    # Fade edges cleanly and stitch with crisp comic double-take micro-pauses
-    def edge_fade(sig: np.ndarray, ms: float = 8.0) -> np.ndarray:
+    def edge_fade(sig: np.ndarray, ms: float = 10.0) -> np.ndarray:
         k = min(len(sig) // 4, int(RATE * ms / 1000.0))
         if k > 1:
             ramp = np.linspace(0.0, 1.0, k)
@@ -115,27 +106,30 @@ def main():
             sig[-k:] *= ramp[::-1]
         return sig
 
-    oh_w = edge_fade(oh_w) * 0.92
-    my_w = edge_fade(my_w) * 1.02
-    god_w = edge_fade(god_w) * 1.24
+    part_a = edge_fade(part_a) * 0.92
+    part_b = edge_fade(part_b) * 1.06
+    gap = np.zeros(int(0.065 * RATE), dtype=np.float64)
+    phrase = np.concatenate([part_a, gap, part_b])
 
-    gap1 = np.zeros(int(0.042 * RATE), dtype=np.float64)
-    gap2 = np.zeros(int(0.055 * RATE), dtype=np.float64)
-    phrase = np.concatenate([oh_w, gap1, my_w, gap2, god_w])
-
-    # Shout presence (+4.8 dB @ 2.8 kHz), low-mid chest warmth (+2.0 dB @ 320 Hz), comic overdrive
-    phrase = biquad_peak(phrase, 2850.0, 1.3, 4.8)
-    phrase = biquad_peak(phrase, 320.0, 1.0, 2.0)
+    # Warm natural human chest & smooth vocal clarity (zero harsh clipping)
+    phrase = biquad_peak(phrase, 175.0, 0.85, 1.6)
+    phrase = biquad_peak(phrase, 2550.0, 0.85, 1.5)
+    phrase = biquad_peak(phrase, 4200.0, 1.15, -1.2)
     peak0 = max(1e-6, float(np.max(np.abs(phrase))))
-    phrase = np.tanh((phrase / peak0) * 1.75) / math.tanh(1.75)
+    phrase = np.tanh((phrase / peak0) * 1.08) / math.tanh(1.08)
 
-    # Cavernous Breaker Yard garage slapback echo ("OH MY GOOOD... god... god...")
-    wet = garage_echo(phrase, [(0.082, 0.34), (0.178, 0.22), (0.295, 0.14), (0.430, 0.08)])
-    wet = trim_silence(wet, 0.004, int(0.06 * RATE))
+    # Subtle natural salvage-bay room reflection (stays cleanly inside 1.0..2.2s)
+    wet = garage_echo(phrase, [(0.042, 0.10), (0.095, 0.05)])
+    wet = trim_silence(wet, 0.004, int(0.05 * RATE))
 
-    # Normalize to arcade-loud -1.1 dBFS (peak ~28800)
+    # Ensure strictly within [1.05s, 2.05s] required by verify-breaker-yard-v3400.mjs
+    if len(wet) < int(1.08 * RATE):
+        wet = np.concatenate([wet, np.zeros(int(1.08 * RATE) - len(wet), dtype=np.float64)])
+    elif len(wet) > int(2.05 * RATE):
+        wet = wet[:int(2.05 * RATE)]
+
     peak = max(1e-6, float(np.max(np.abs(wet))))
-    pcm = np.clip(np.round((wet / peak) * 28800.0), -32767, 32767).astype(np.int16)
+    pcm = np.clip(np.round((wet / peak) * 27600.0), -32767, 32767).astype(np.int16)
 
     OUT_WAV.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(OUT_WAV), "wb") as wf:

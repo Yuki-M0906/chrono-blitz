@@ -221,11 +221,31 @@ const FighterSprites = {
     return true;
   },
 
+  // The jump drawings have tucked feet already 30–55 screen pixels above the
+  // standing pivot. Near the ground, adding that entire offset to the physics
+  // step caused a second, abrupt jump at take-off and before the landing cel.
+  // Ease into the authored tuck as altitude increases. Preserve the apex, the
+  // original proportions, and the combat coordinates. A ghost uses its own y.
+  liftCorrection(id, frame, motion, state, f) {
+    const height = motion.z ?? (GROUND_Y - motion.y);
+    if (!(height > 0)) return 0;
+    if ((state === 'JUMP' || state === 'DASH_B') && (frame === 37 || frame === 41))
+      return Math.round(Math.min(height, f === 0 ? 10 : 3));
+    if (frame !== 7 && frame !== 38 && frame !== 13) return 0;
+    const pose = this.marks.get(id + this.suffixOf(frame))?.[frame % 24];
+    if (!pose) return 0;
+    const gap = Math.max(0, (6 - pose.bottom) * this.scaleFor(id));
+    const t = Math.max(0, Math.min(1, (126 - height) / 88));
+    return Math.round(Math.min(frame === 13 ? 15 : 36, .82 * gap) * t * t * (3 - 2 * t));
+  },
+
   frame(id, state, f, tick, blocking, vy = 0) {
     if (blocking && !state.startsWith('HIT')) return state === 'CROUCH' ? 6 : (tick < 3 ? 42 : 21);
     // VOLT 11 is a raised knee. TITAN 41 is a ground smash, not a normal crouch.
     const recover = id === 'volt' ? 0 : 11, low = id === 'titan' ? 37 : 41;
-    const phase = (windup, end, active, follow = 35) => f < Math.ceil(windup / 2) ? 34 : f < windup ? 8 :
+    // CELINE's 34 is a fully extended thrust and 35 is a neutral guard.
+    const load = id === 'celine' ? 32 : 34;
+    const phase = (windup, end, active, follow = 35) => f < Math.ceil(windup / 2) ? load : f < windup ? 8 :
       f <= end ? (f < windup + 4 ? active : follow) : f < end + 5 ? 36 : recover;
     switch (state) {
       // Independently painted idle cells vary in anatomy; cycling them makes the whole body pulse.
@@ -237,32 +257,40 @@ const FighterSprites = {
       case 'JUMP': return f < 2 && vy < 0 ? (id === 'celine' ? 41 : 37) : vy > 2 ? 38 : 7;
       case 'CROUCH': return f < 3 ? low : 6;
       case 'ATK_L': return f < 1 ? 32 : f < 3 ? 8 : f < 6 ? 9 : f <= 7 ? 33 : f < 11 ? 36 : recover;
-      case 'ATK_H': return phase(6, 13, 10, id === 'volt' ? 10 : 35);
-      case 'ATK_F_H': return phase(8, 15, 10, id === 'volt' ? 10 : 35);
+      case 'ATK_H':
+      case 'ATK_F_H': {
+        const start = state === 'ATK_H' ? 6 : 8, end = start + 7;
+        // VOLT chambers the kicking leg on both sides of contact, never as an idle.
+        if (id === 'volt') return f < start - 3 ? 32 : f < start ? 11 : f <= end ? 10 :
+          f < end + 4 ? 11 : f < end + 7 ? 36 : 0;
+        return phase(start, end, 10, id === 'celine' ? 34 : 35);
+      }
       case 'ATK_C_L': return f < 3 ? 6 : f <= 7 ? 12 : f < 11 ? low : 6;
       case 'ATK_C_H': return f < 4 ? low : f < 7 ? 6 : f <= 14 ? 12 : f < 20 ? low : 6;
       case 'ATK_J_L': return f < 3 ? 7 : f <= 10 ? 13 : vy > 2 ? 38 : 7;
       case 'ATK_J_H': return f < 5 ? 7 : f <= 14 ? 13 : vy > 2 ? 38 : 7;
       case 'THROW': return phase(5, 13, 22, 22);
-      case 'SP_1': return f < 5 ? 8 : f < 11 ? 44 : f <= 22 ? 14 : f < 27 ? 36 : recover;
+      // 14 includes a painted flash/projectile. Release it promptly once the
+      // simulation's projectile has left the hand instead of leaving a second one.
+      case 'SP_1': return f < 5 ? 8 : f < 11 ? 44 : f < 14 ? 14 : f < 22 ? 36 : recover;
       case 'SP_2':
-        if (id === 'kagura' || id === 'ayame') return f > 20 ? 38 : phase(5, 20, 15, 15);
+        if (id === 'kagura' || id === 'ayame') return f > 20 ? (vy > 2 ? 38 : 7) : phase(5, 20, 15, 15);
         // Advance the rush from its own start. VOLT's three contacts are on 5, 9 and 15.
         if (f >= 5 && f <= 20) return id === 'volt'
           ? (f < 9 ? 39 : f < 15 ? 40 : 16) : (f < 9 ? 39 : f < 13 ? 16 : 40);
         return phase(5, 20, 16);
       case 'SP_3':
-        if (id === 'volt' && f > 19) return 38;
+        if (id === 'volt' && f > 19) return vy > 2 ? 38 : 7;
         return phase(id === 'titan' ? 7 : 6, 19,
         { kagura: 16, volt: 15, freya: 17, titan: 22, ayame: 16, celine: 17 }[id],
         { kagura: 40, volt: 15, freya: 46, titan: 22, ayame: 40, celine: 46 }[id]);
-      case 'SUPER': return f < 3 ? 45 : f < 5 ? 8 : f < 12 ? 17 : f < 18 ? 35 :
+      case 'SUPER': return f < 3 ? 45 : f < 5 ? 8 : f < 12 ? 17 : f < 18 ? (id === 'celine' ? 9 : 35) :
         f < 24 ? 10 : f <= 30 ? 46 : f < 37 ? 36 : recover;
       case 'BURST': return f < 3 ? low : f < 6 ? 45 : f < 14 ? 17 : f < 20 ? 46 : 21;
       case 'HIT_STAND': return f < 6 ? 18 : 43;
       case 'HIT_AIR': return 19;
       case 'KNOCKDOWN': return 20;
-      case 'WAKEUP': return f < 2 ? 20 : f < 6 ? 70 : f < 10 ? 47 : recover;
+      case 'WAKEUP': return f < 2 ? 20 : f < 6 ? 70 : f < 11 ? 47 : recover;
       case 'VICTORY': return 23;
       default: return 0;
     }
@@ -301,7 +329,12 @@ const FighterSprites = {
     if (fighter.streetPalette && fighter.streetPalette.remap) frame = fighter.streetPalette.remap(frame);
     if (fighter.streetPalette && (!silhouette || fighter.streetPalette.remap)) sheet = fighter.streetPalette.get(this.suffixOf(frame)) || sheet;
     const metroId = !silhouette && fighter.metroHue !== undefined ? id + this.suffixOf(frame) : null;
-    const nudge = this.nudge(fighter.streetPalette?.mook || id, frame);
+    const body = fighter.streetPalette?.mook || id;
+    const nudge = this.nudge(body, frame);
+    const lift = this.liftCorrection(body, frame, motion, state, f);
+    // These two shoulder-lift drawings were authored with the head on the
+    // opposite side. Correct only this cel, not the character's actual facing.
+    const reverseLift = frame === 63 && (body === 'freya' || body === 'celine');
     frame %= 24;
     const tick = fighter.animTick;
     const cell = this.cell;
@@ -310,7 +343,7 @@ const FighterSprites = {
     const { pivotX, pivotY } = this;
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
-    ctx.scale(facing, 1);
+    ctx.scale(reverseLift ? -facing : facing, 1);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     // In a clinch both silhouettes overlap. Fading the foreground fighter made the
@@ -330,7 +363,7 @@ const FighterSprites = {
       ctx.restore();
       return true;
     }
-    if (nudge) ctx.translate(Math.round(nudge.x * scale), Math.round(nudge.y * scale));
+    if (nudge) ctx.translate(Math.round(nudge.x * scale), Math.round(nudge.y * scale) + lift);
     if (metroCell) ctx.drawImage(metroCell, 0, 0, cell, cell,
       -Math.round(pivotX * scale), -Math.round(pivotY * scale), Math.round(cell * scale), Math.round(cell * scale));
     else ctx.drawImage(silhouette ? sheet.ghost : sheet.atlas,

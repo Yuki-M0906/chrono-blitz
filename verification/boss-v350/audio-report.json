@@ -1,114 +1,114 @@
 {
   "metrics": [
     {
-      "lowRms": 0.13436843536044504,
-      "peak": 0.678153395652771
+      "lowRms": 0.15519310348279686,
+      "peak": 0.7581247091293335
     },
     {
-      "lowRms": 0.1865330877983283,
-      "peak": 0.8002071380615234
+      "lowRms": 0.19945262449686374,
+      "peak": 0.807543158531189
     },
     {
-      "lowRms": 0.1565937031047315,
-      "peak": 0.6976933479309082
+      "lowRms": 0.15161920176670315,
+      "peak": 0.7168737053871155
     },
     {
-      "lowRms": 0.24745297992529644,
-      "peak": 0.8034981489181519
+      "lowRms": 0.21974576331618603,
+      "peak": 0.8031134009361267
     }
   ],
   "weightGain": {
-    "min": 1.2712000086464461,
+    "min": 1.212089254039243,
     "cases": [
       {
         "key": "punch0",
         "rate": 0.96,
-        "ratio": 1.2712000086464461
+        "ratio": 1.212089254039243
       },
       {
         "key": "punch0",
         "rate": 1.005,
-        "ratio": 1.3686443409666857
+        "ratio": 1.2742339043520188
       },
       {
         "key": "punch0",
         "rate": 1.05,
-        "ratio": 1.409808152366306
+        "ratio": 1.4208997001116341
       },
       {
         "key": "punch1",
         "rate": 0.96,
-        "ratio": 1.2743465896067836
+        "ratio": 1.451829952169065
       },
       {
         "key": "punch1",
         "rate": 1.005,
-        "ratio": 1.4040563669638189
+        "ratio": 1.7444162665606286
       },
       {
         "key": "punch1",
         "rate": 1.05,
-        "ratio": 1.482669328636761
+        "ratio": 1.6328746416921287
       },
       {
         "key": "punch2",
         "rate": 0.96,
-        "ratio": 1.2800245879937218
+        "ratio": 1.7966775617662558
       },
       {
         "key": "punch2",
         "rate": 1.005,
-        "ratio": 1.406041622070233
+        "ratio": 1.7297420759779623
       },
       {
         "key": "punch2",
         "rate": 1.05,
-        "ratio": 1.489498163290432
+        "ratio": 1.9684266008189062
       },
       {
         "key": "heavy0",
         "rate": 0.96,
-        "ratio": 1.4827906316341617
+        "ratio": 1.3330845357877354
       },
       {
         "key": "heavy0",
         "rate": 1.005,
-        "ratio": 1.5613107046743844
+        "ratio": 1.4741717122797007
       },
       {
         "key": "heavy0",
         "rate": 1.05,
-        "ratio": 1.6288422647608969
+        "ratio": 1.5149845542626144
       },
       {
         "key": "heavy1",
         "rate": 0.96,
-        "ratio": 1.4276476874666242
+        "ratio": 1.4682941032903158
       },
       {
         "key": "heavy1",
         "rate": 1.005,
-        "ratio": 1.4723514126545445
+        "ratio": 1.472009406431406
       },
       {
         "key": "heavy1",
         "rate": 1.05,
-        "ratio": 1.4658752149445846
+        "ratio": 1.3975214594714584
       },
       {
         "key": "heavy2",
         "rate": 0.96,
-        "ratio": 1.3952276183931702
+        "ratio": 1.4110226112261726
       },
       {
         "key": "heavy2",
         "rate": 1.005,
-        "ratio": 1.3507286951453548
+        "ratio": 1.4875576236448589
       },
       {
         "key": "heavy2",
         "rate": 1.05,
-        "ratio": 1.3207227239021164
+        "ratio": 1.5005432475386524
       }
     ]
   },
@@ -118,49 +118,49 @@
         "key": "voss-intro",
         "accepted": true,
         "active": "voss-intro",
-        "signal": 0.35121679306030273
+        "signal": 0.21626372635364532
       },
       {
         "key": "voss-defeat",
         "accepted": true,
         "active": "voss-defeat",
-        "signal": 0.4562649428844452
+        "signal": 0.4949023127555847
       },
       {
         "key": "kagura-finish",
         "accepted": true,
         "active": "kagura-finish",
-        "signal": 0.18774020671844482
+        "signal": 0.39631232619285583
       },
       {
         "key": "volt-finish",
         "accepted": true,
         "active": "volt-finish",
-        "signal": 0.5003072023391724
+        "signal": 0.44939619302749634
       },
       {
         "key": "freya-finish",
         "accepted": true,
         "active": "freya-finish",
-        "signal": 0.3520733714103699
+        "signal": 0.34674137830734253
       },
       {
         "key": "titan-finish",
         "accepted": true,
         "active": "titan-finish",
-        "signal": 0.38107484579086304
+        "signal": 0.27368617057800293
       },
       {
         "key": "ayame-finish",
         "accepted": true,
         "active": "ayame-finish",
-        "signal": 0.0677468329668045
+        "signal": 0.16373616456985474
       },
       {
         "key": "celine-finish",
         "accepted": true,
         "active": "celine-finish",
-        "signal": 0.4838944673538208
+        "signal": 0.4785710275173187
       }
     ],
     "zero": false,

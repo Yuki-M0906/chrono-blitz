@@ -1,5 +1,5 @@
 {
-  "version": "3.49.0",
+  "version": "4.0.1",
   "checks": [
     "stage 1 has its containers",
     "known container and loot: crate / food",
@@ -502,7 +502,7 @@
     "1UP at 20,000 / 80,000 / 160,000 / 250,000, then no more",
     "lives stop at nine",
     "combo ranks D / C / B / A / S / SS at 3 / 5 / 9 / 14 / 20 hits",
-    "seven chapters",
+    "eight chapters",
     "chapter 1 has a briefing",
     "chapter 1 has a line for each of the six heroes",
     "chapter 1 radio lines fit the banner",
@@ -524,6 +524,9 @@
     "chapter 7 has a briefing",
     "chapter 7 has a line for each of the six heroes",
     "chapter 7 radio lines fit the banner",
+    "chapter 8 has a briefing",
+    "chapter 8 has a line for each of the six heroes",
+    "chapter 8 radio lines fit the banner",
     "radio line: stage 1 area 2",
     "radio line: stage 1 area 3",
     "radio line: stage 1 area 4",

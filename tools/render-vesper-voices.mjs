@@ -17,27 +17,27 @@ for(const [index,[event,[length,jaw,pitches,air]]] of Object.entries(calls).entr
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
     const noise=seed/2147483648-1;
     slip+=.0035*(noise-slip);breath+=.15*(noise-breath);
-    const onset=Math.min(1,u/.19),release=Math.max(0,(u-.27)/.73);
-    const pitch=(pitches[0]+(pitches[1]-pitches[0])*onset+(pitches[2]-pitches[1])*release)*
-      (1+slip*.77+.025*Math.sin(tau*17*t));
-    phase=(phase+pitch/rate)%1;sub=(sub+pitch*.481/rate)%1;
-    const fold=p=>Math.exp(-10*p)-Math.exp(-38*p);
-    const throat=(fold(phase)+.65*fold(sub))*(1+slip*2);
-    const excitation=(throat-last)*6.4+(noise-breath)*(.11+air*.16)*(.25+throat);last=throat;
-    const open=jaw*(.35+.65*Math.sin(Math.PI*Math.min(1,u/.9)));
+    const onset=Math.min(1,u/.21),release=Math.max(0,(u-.28)/.72);
+    // v3.51.0 Organic biological creature vocal-tract drift (no synthetic 17Hz sine LFO or hard clipping)
+    const pitch=(pitches[0]+(pitches[1]-pitches[0])*onset+(pitches[2]-pitches[1])*release)*(1+slip*.65);
+    phase=(phase+pitch/rate)%1;sub=(sub+pitch*.50/rate)%1;
+    const fold=p=>Math.exp(-8.5*p)-Math.exp(-32*p);
+    const throat=(fold(phase)+.52*fold(sub))*(1+slip*1.4);
+    const excitation=(throat-last)*4.8+(noise-breath)*(.12+air*.15)*(.28+throat);last=throat;
+    const open=jaw*(.38+.62*Math.sin(Math.PI*Math.min(1,u/.92)));
     if(i%32===0){
-      const formants=[224+310*open,625+390*open,1310+465*open,2430-330*open];
+      const formants=[185+280*open,560+360*open,1240+420*open,2280-280*open];
       modes.forEach((m,k)=>m.a=2*m.r*Math.cos(tau*formants[k]/rate));
     }
     let voice=0;
     modes.forEach((m,k)=>{
       const y=excitation*(1-m.r)+m.a*m.y-m.r*m.r*m.z;m.z=m.y;m.y=y;
-      voice+=y*[2.4,2.1,1.35,.82][k];
+      voice+=y*[2.8,2.1,1.2,.68][k];
     });
-    const env=Math.min(1,t/.07)*Math.min(1,(length-t)/(.14+length*.13));
-    const rasp=(throat-.26)*.48+breath*.14;
-    body[i]=Math.tanh(3.1*(voice+rasp))*env;
-    const echo=(i>2251?body[i-2251]*.16:0)+(i>3653?body[i-3653]*.09:0);
+    const env=Math.min(1,t/.065)*Math.min(1,(length-t)/(.15+length*.14));
+    const rasp=(throat-.22)*.34+breath*.12;
+    body[i]=Math.tanh(1.55*(voice+rasp))*env;
+    const echo=(i>1680?body[i-1680]*.10:0)+(i>3120?body[i-3120]*.05:0);
     data[i]=(body[i]+echo)*Math.min(1,(count-i)/800);peak=Math.max(peak,Math.abs(data[i]));
   }
   const wav=Buffer.alloc(44+count*2);

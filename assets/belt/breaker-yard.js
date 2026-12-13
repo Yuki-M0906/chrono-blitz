@@ -327,18 +327,24 @@ class BreakerYard {
     // Phase 1 (finish 22..66): Hero holds victory pose proudly
     if(this.finish<68){
       ep.phase='victory';
+      hero.f++;hero.animTick++;
       return;
     }
     // Phase 2 (finish 68..118): Hero coolly turns right and strides OFF-SCREEN!
     if(this.finish<120){
       ep.phase='hero_exit';
-      if(hero.x<W+130){
-        hero.facing=1;
-        const ny=hero.y+(562-hero.y)*0.08;
-        hero.walkTo(hero.x+7.4,ny,true);
-        hero.x+=7.4;
-        hero.y=ny;
-        hero.animTick++;
+      if(!ep.heroExitStarted){
+        // The old exit advanced x twice per walk step, then cut away even
+        // with the hero still in view after a finish on the left flank.
+        ep.heroExitStarted=true;
+        ep.exitPace=Math.max(9,(W+146-hero.x)/49);
+        ep.exitLane=hero.y<547?Math.min(505,hero.y):Math.max(582,hero.y);
+        hero.facing=1;hero.settle();hero.pose('STREET_DASH');
+      }
+      if(hero.x<W+146){
+        const step=ep.exitPace*Math.min(1,(this.finish-67)/7);
+        hero.runTo(hero.x+step,hero.y+(ep.exitLane-hero.y)*.31);
+        hero.f++;hero.animTick++;
       }
       return;
     }
@@ -351,7 +357,8 @@ class BreakerYard {
       ep.phase='owner_walk';
       const targetX=318;
       if(ep.ownerX<targetX){
-        const step=Math.min(8.8,targetX-ep.ownerX);
+        // Settle into the key-click pose over the last six steps.
+        const step=Math.min(9.5,targetX-ep.ownerX)*(this.finish<158?1:(165-this.finish)/7);
         ep.ownerX+=step;
         ep.gait+=step/2.45;
       }
@@ -386,7 +393,10 @@ class BreakerYard {
     // Phase 5 (finish 180..196): Double-take freeze! Coffee cup, takeout bag & keys fly into the air!
     if(this.finish<196){
       ep.phase='double_take';
-      if(owner){owner.x=ep.ownerX;owner.y=ep.ownerY;owner.z=0;owner.facing=1;owner.state='IDLE';owner.animTick++;}
+      if(owner){
+        owner.x=ep.ownerX;owner.y=ep.ownerY;owner.z=0;owner.facing=1;
+        owner.state=this.finish<191?'HIT_STAND':'CROUCH';owner.f=2;owner.animTick++;
+      }
       if(this.finish===180){
         ep.droppedProps.push(
           {part:'coffee',x:ep.ownerX+26,groundY:ep.ownerY+8,z:84,vx:-2.4,vz:10.5,angle:0,spin:-0.26},
@@ -411,13 +421,19 @@ class BreakerYard {
         }
       }
       ep.ownerZ=Math.max(0,ep.ownerZ+ep.ownerVZ);
-      if(ep.ownerZ>0||ep.ownerVZ>0){
-        ep.ownerVZ-=0.76;
-        if(ep.ownerZ<=0){ep.ownerZ=0;ep.ownerVZ=0;}
-      }
+      ep.ownerVZ=ep.ownerZ>0?ep.ownerVZ-.76:0;
       if(owner){
+        // RAZOR has complete upright shock, airborne recoil and fall art.
+        // Reserve the horizontal collapse for the end of the scream.
+        const f=this.finish;
         owner.x=ep.ownerX;owner.y=ep.ownerY;owner.z=ep.ownerZ;owner.facing=1;
-        owner.state='HIT_STAND';owner.f=2;owner.animTick++;
+        if(ep.ownerZ>0||f>=246){
+          owner.state='GRABBED';
+          owner.throwFrame=f<200?61:f<209?62:f<220?66:f<228?62:f<237?61:f<250?60:f<254?67:68;
+        }else{
+          owner.state=f<237?'CROUCH':'HIT_STAND';owner.f=2;owner.throwFrame=null;
+        }
+        owner.animTick++;
       }
       if(this.finish%4===0){
         ep.tears.push({x:ep.ownerX+14,y:ep.ownerY-ep.ownerZ-128,vx:-2.5-Math.random()*2.5,vy:-3-Math.random()*2.5,age:0});
@@ -430,8 +446,8 @@ class BreakerYard {
     ep.phase='despair';
     ep.ownerZ=0;
     if(owner){
-      owner.x=ep.ownerX+12;owner.y=ep.ownerY+4;owner.z=0;owner.facing=1;
-      owner.state='KNOCKDOWN';owner.f=12;owner.animTick++;
+      owner.x=ep.ownerX;owner.y=ep.ownerY;owner.z=0;owner.facing=1;
+      owner.throwFrame=null;owner.throwLanding=true;owner.state='KNOCKDOWN';owner.f=12;owner.animTick++;
     }
     if(this.finish%8===0){
       ep.tears.push({x:ep.ownerX-6,y:ep.ownerY-34,vx:(Math.random()-.5)*4.5,vy:-4.2-Math.random()*2,age:0});
@@ -537,7 +553,14 @@ class BreakerYard {
     if(this.finish){
       this.finish++;
       const hero=street.player;
-      if(this.finish<22&&hero.z>0){hero.z=Math.max(0,hero.z+hero.vz);hero.vz-=.72;if(hero.z===0)hero.vz=0;}
+      if(this.finish<22&&hero.z>0){
+        // Complete an airborne finisher before the existing victory cue. Use
+        // the current velocity and a constant acceleration to reach z=0.
+        const remaining=22-this.finish;
+        hero.vz-=Math.max(.72,2*(hero.z+remaining*hero.vz)/(remaining*(remaining+1)));
+        hero.z=Math.max(0,hero.z+hero.vz);hero.vy=-hero.vz;hero.animTick++;hero.f++;
+        if(hero.z<.001)hero.land();
+      }
       if(this.finish===7||this.finish===15){
         const x=this.finish===7?524:754;
         this.scatter(x,490,32,'#ffc47b',0,this.finish===15);
@@ -549,7 +572,7 @@ class BreakerYard {
         StreetPrep.prepare(4);
         street.result='perfect';
         street.saveBest();
-        hero.pose('VICTORY');hero.z=0;hero.vz=0;
+        hero.settle();hero.pose('VICTORY');
         hero.speak('win',100);
         sound.playBGM(7);sound.playCue('clear');
         this.initEpilogue();
@@ -580,19 +603,23 @@ class BreakerYard {
 
     // Camera impact shake + subtle dramatic micro-zoom during owner scream!
     const ep=this.epilogue;
-    const epZoom=(ep&&ep.phase==='scream')?1.045:1;
+    const punch=ep&&ep.phase==='scream'?Math.min(1,(this.finish-195)/6,(258-this.finish)/10):0;
+    const epZoom=1+.055*Math.max(0,punch);
     const shakeMag=street.shake+(ep?ep.screamShake*0.4:0);
     if(shakeMag>.2||epZoom>1){
       const sx=shakeMag>.2?Math.sin(street.tick*2.1)*shakeMag:0;
       const sy=shakeMag>.2?Math.cos(street.tick*2.8)*shakeMag*.48:0;
       const z=Math.max(epZoom,1+Math.min(.048,shakeMag*.0032));
       const cx=ep&&ep.phase==='scream'?460:W/2;
-      ctx.translate(cx+sx,340+sy);ctx.scale(z,z);ctx.translate(-cx,-340);
+      // Use only the overscan available on each side of the focal point.
+      ctx.translate(cx+STREET.clamp(sx,-(W-cx)*(z-1),cx*(z-1)),340+STREET.clamp(sy,-301*(z-1),340*(z-1)));
+      ctx.scale(z,z);ctx.translate(-cx,-340);
     }
 
     const yard=BeltArt.factoryBoards.get(0);
     if(yard)ctx.drawImage(yard,0,0,1280,641,0,0,1280,641);
     ctx.fillStyle='rgba(7,17,28,.34)';ctx.fillRect(0,0,W,641);
+    this.drawBayLighting(ctx,street.tick);
 
     // Overhead Bay Sign mounted cleanly high on the steel girder (hides cleanly during compact epilogue banner!)
     if(this.finish<118){
@@ -612,10 +639,11 @@ class BreakerYard {
     if(street.player.y<547&&street.player.x<W+130)street.player.render(ctx);
 
     // Physically accurate 3/4 car ground shadow + suspension-driven car body + live effects!
-    this.drawCar(ctx,street.tick);
+    const pose=this.carPose();
+    this.drawCar(ctx,street.tick,pose);
 
     // Weak-point target reticle pulsing on active car side(s) during gameplay
-    if(!this.finish&&!street.intro)this.drawWeakPoints(ctx,street.tick);
+    if(!this.finish&&!street.intro)this.drawWeakPoints(ctx,street.tick,pose);
 
     // Settled floor debris in front of car
     for(const item of this.settled)if(item.groundY>=546)this.drawSalvageItem(ctx,item.part,item.x,item.groundY,0,item.angle,1,item.size,item.color,item.glassy);
@@ -781,6 +809,44 @@ class BreakerYard {
     if(street.owner.paused)street.overlay(ctx,'PAUSED','BREAKER YARD','ESC：再開　 Q：ゲーム選択');
     ctx.restore();
   }
+  drawBayLighting(ctx,tick){
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    // Overhead work lights. Reuse
+    // the crane's damped impulse so it reacts to real impacts and hit stop.
+    const sway=STREET.clamp(this.craneAngle,-.36,.36);
+    const lampX=76-210*Math.sin(sway),lampY=112;
+    const warm=ctx.createLinearGradient(0,lampY,0,576);
+    warm.addColorStop(0,'#ffbc5842');warm.addColorStop(.39,'#ffac4011');warm.addColorStop(1,'#ffa14d00');
+    ctx.fillStyle=warm;ctx.beginPath();ctx.moveTo(57,lampY);ctx.lineTo(95,lampY);
+    ctx.lineTo(lampX+427,562);ctx.lineTo(lampX-17,562);ctx.fill();
+    for(let k=0;k<39;k++){
+      const u=(k*.618+tick*(.0013+k%4*.00041))%1;
+      const x=75+u*(k*113%354+lampX-75)+Math.sin(.034*tick+k)*5;
+      ctx.globalAlpha=.44*Math.sin(u*Math.PI);
+      ctx.fillStyle='#ffdca4';ctx.fillRect(x,121+362*u,1+k%2,1.4);
+    }
+    for(const x of [565,956]){
+      const pulse=.63+.17*Math.sin(tick*.06+x)+.2*this.alarmPulse;
+      ctx.globalAlpha=pulse;
+      const beam=ctx.createRadialGradient(x,302,2,x,302,81);
+      beam.addColorStop(0,'#8ddcffb2');beam.addColorStop(.36,'#35a6ff32');beam.addColorStop(1,'#118aff00');
+      ctx.fillStyle=beam;ctx.fillRect(x-81,221,162,162);
+      ctx.save();ctx.translate(x,491);ctx.scale(.68,1.7);ctx.fillStyle=beam;
+      ctx.globalAlpha*=.46;ctx.translate(-x,-302);ctx.fillRect(x-81,268,162,115);ctx.restore();
+    }
+    // A fracture throws a bounce of light over the concrete before the
+    // pieces leave the chassis. Keep the weak-point text above this layer.
+    for(const blast of this.blasts){
+      const u=blast.age/30;
+      ctx.save();ctx.globalAlpha=.72*(1-u)**2;
+      ctx.translate(blast.x,549);ctx.scale(1,.31);
+      const r=blast.size*2.6;
+      const g=ctx.createRadialGradient(0,0,0,0,0,r);
+      g.addColorStop(0,blast.color||'#ffc278');g.addColorStop(1,'#ff814200');
+      ctx.fillStyle=g;ctx.fillRect(-r,-r,r*2,r*2);ctx.restore();
+    }
+    ctx.restore();
+  }
   drawGarageFloor(ctx,tick){
     ctx.save();
     // True perspective-matched concrete bay markings (vanishing point aligned to factory-0 floor!)
@@ -846,12 +912,12 @@ class BreakerYard {
     }
     ctx.restore();
   }
-  drawWeakPoints(ctx,tick){
+  drawWeakPoints(ctx,tick,pose=this.carPose()){
     const pulse=0.65+0.35*Math.sin(tick*0.18);
     for(let side=0;side<2;side++){
       if(!this.integrity[side])continue;
       const t=BreakerYard.targets[side][Math.min(5,this.stages[side])];
-      const cx=640+t.x+this.bodyShiftX*0.5, cy=554+t.y+this.bodySquash*42;
+      const cx=640+pose.x+pose.a*t.x+pose.c*t.y,cy=554+pose.y+pose.b*t.x+pose.d*t.y;
       const col=side?'#79f3ff':'#ffd666';
       ctx.save();ctx.translate(cx,cy);
       ctx.strokeStyle=col;ctx.globalAlpha=0.45+0.4*pulse;ctx.lineWidth=2.2;
@@ -986,7 +1052,7 @@ class BreakerYard {
     if(ep.phase==='scream'){
       const t=Math.min(1,(this.finish-195)/7);
       const jx=Math.sin(tick*3.4)*4.5, jy=Math.cos(tick*4.1)*3.2;
-      const bx=ep.ownerX+175+jx, by=ep.ownerY-ep.ownerZ-235+jy;
+      const bx=ep.ownerX+193+jx, by=Math.max(263,ep.ownerY-ep.ownerZ-235+jy);
       ctx.save();ctx.translate(bx,by);ctx.scale(0.4+0.6*t,0.4+0.6*t);
       // Jagged burst comic balloon
       ctx.beginPath();
@@ -1225,23 +1291,29 @@ class BreakerYard {
     ctx.beginPath();ctx.ellipse(-182,-11,48,8.5,0.06,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
-  drawCar(ctx,tick){
+  // One chassis transform drives both the painted body and the reticles.
+  // Keep the lowest loaded tyre on its own contact plane. A hard hit may
+  // unload the opposite wheel, but can never tip a tyre through the floor.
+  carPose(){
+    const flat=this.stages[0]===6&&this.stages[1]===6;
+    const drop=flat?8:this.stages[1]>=5?5:0;
+    const angle=(flat?.024:.065)*Math.tanh(this.bodyTilt*8);
+    const sy=1-STREET.clamp(this.bodySquash*.24,-.06,.12),sx=1+STREET.clamp(this.bodySquash*.1,-.03,.06);
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    const a=sx*cos,b=sx*sin,c=-sy*sin,d=sy*cos;
+    const sink=Math.max(-182*b-11*(d-1),148*b-8*(d-1),226*b-63*(d-1));
+    return {a,b,c,d,x:this.bodyShiftX,y:drop-sink};
+  }
+  drawCar(ctx,tick,pose=this.carPose()){
     ctx.save();ctx.translate(640,554);ctx.lineJoin='round';
 
     // Physically grounded 3/4 shadow stays LOCKED to the concrete floor!
-    this.drawCarShadow(ctx);
+    ctx.save();ctx.translate(pose.x,0);this.drawCarShadow(ctx);ctx.restore();
 
     const atlas=BeltArt.images.get('yard-gt');
     if(atlas){
-      // Real suspension physics: chassis drops slightly as wheels break, squashes & tilts around ground pivot!
-      const flatDrop=(this.stages[0]===6&&this.stages[1]===6)?8:(this.stages[1]>=5?5:0);
-      const scaleY=1-STREET.clamp(this.bodySquash*0.24,-0.06,0.12);
-      const scaleX=1+STREET.clamp(this.bodySquash*0.10,-0.03,0.06);
-
       ctx.save();
-      ctx.translate(this.bodyShiftX,flatDrop);
-      ctx.rotate(this.bodyTilt);
-      ctx.scale(scaleX,scaleY);
+      ctx.transform(pose.a,pose.b,pose.c,pose.d,pose.x,pose.y);
       ctx.drawImage(this.damagedBody(atlas),-256,-276,512,316);
 
       // Live glowing headlights (stages 0-1) & flickering amber alarm blinkers

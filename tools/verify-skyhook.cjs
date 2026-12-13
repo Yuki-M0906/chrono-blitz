@@ -103,10 +103,12 @@ const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('n
       // v3.41.1 [TEST-329] Stage 5 is no longer the ending: clearing it leads on to stage 6 (BLACKGATE), score kept.
       const carried=street.score;street.resultTick=50;input.just={Enter:true};game.update();check(game.scene!=='HUB'&&game.street!==street&&game.street.stageIndex===5&&game.street.score===carried,'stage 5 leads to stage 6');
       // v3.49.0 [TEST-399] Stage 6 is no longer the ending either: it leads on to stage 7 (MIDNIGHT EXPRESS), score kept.
-      // Stage 7 shows no result until CB-707 has landed (flightLanding -> flightLanded), then returns to the hub.
+      // Stage 7 shows no result until CB-707 has landed (flightLanding -> flightLanded).
+      // v4.0.1 [TEST-424] Since v4.0.0 stage 7 leads on to stage 8 (ECLIPSE CITADEL), score kept; the hub comes after stage 8.
       const prison=game.street;prison.finish(true);const kept=prison.score;prison.resultTick=50;input.just={Enter:true};game.update();check(game.scene!=='HUB'&&game.street!==prison&&game.street.stageIndex===6&&game.street.score===kept,'stage 6 leads to stage 7');
       const jet=game.street;jet.finish(true);check(jet.flightLanding&&!jet.result,'stage 7 lands before the result');jet.flightLanding=false;jet.flightLanded=true;jet.finish(true);check(jet.result==='clear','stage 7 result after landing');
-      jet.resultTick=50;input.just={Enter:true};game.update();check(game.scene==='HUB','ending after stage 7');
+      const flown=jet.score;jet.resultTick=50;input.just={Enter:true};game.update();check(game.scene!=='HUB'&&game.street!==jet&&game.street.stageIndex===7&&!!game.street.eclipse&&game.street.score===flown,'stage 7 leads to stage 8');
+      const citadel=game.street;citadel.finish(true);check(citadel.result==='clear','stage 8 result');citadel.resultTick=50;input.just={Enter:true};game.update();check(game.scene==='HUB','ending after stage 8');
       game.startStreet(2,4);game.street.finish(false);game.street.resultTick=50;input.just={Enter:true};game.update();
       check(game.street.lift&&game.street.intro===98,'retry');return shots;
     });

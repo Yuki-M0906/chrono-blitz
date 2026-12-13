@@ -1,0 +1,894 @@
+{
+  "version": "4.0.0",
+  "stage": "ECLIPSE CITADEL",
+  "generator": "OpenAI image_gen",
+  "transparent_background": true,
+  "layout": {
+    "cols": 5,
+    "rows": 6,
+    "width": 416,
+    "height": 320,
+    "x": 180,
+    "y": 306,
+    "standing": 270,
+    "display": 216,
+    "alphaThreshold": 128,
+    "facing": "right"
+  },
+  "notes": "Every source pose comes from a generated transparent drawing. Atlas packing isolates each connected sprite and fits its painted equivalent standing stature around the measured pivot. Heights in calibration are in game pixels for the actual pose including equipment. The actor's scale is cancelled only in rendering.",
+  "poses": [
+    "high guard",
+    "braced guard",
+    "head recoil",
+    "body recoil",
+    "walk contact A",
+    "walk load A",
+    "walk passing A",
+    "walk swing A",
+    "walk contact B",
+    "walk load B",
+    "walk passing B",
+    "walk swing B",
+    "channel",
+    "forward strike",
+    "turn",
+    "crouch",
+    "rise",
+    "dive",
+    "rush",
+    "lunge",
+    "kick",
+    "stagger",
+    "launched",
+    "bounce",
+    "down",
+    "elbow",
+    "kneel",
+    "guard I",
+    "guard II",
+    "awaken"
+  ],
+  "prompts": {
+    "luka": {
+      "reference": "../prison-v3440/idle-luka.png",
+      "sheets": [
+        {
+          "id": "lukaa",
+          "source": "exec-cc418021-c18c-4f5b-9d6f-243a6af1757c.png",
+          "reference": "reference",
+          "prompt": "Create a NEW hand-inked 2D game production sprite atlas for the exact ADULT 28yo woman from my uploaded game image. Preserve her exact mature face, golden blonde high ponytail, fit muscular build, long legs and black line anime cel-shaded illustration style. She has ascended to her ultimate boss form, a ferocious ECLIPSE ROYAL GUARD. Replace only her clothing with the following regal futuristic battle uniform. LUKA wears a deep scarlet and glossy obsidian black fitted suit with a scarlet gold-edged armored breastplate, raised golden crescent emblem at sternum, small spiky red and gold epaulets, long black gloves with red and gold gauntlets, short forked crimson gold-lined coattails, tall scarlet armored boots, black tights and a small gold coronet at the base of her ponytail. She always has her small scarlet energy crystal blades on both gauntlets as in my image, compact. Rich RED BLACK GOLD. Do NOT give her a helmet. Sharp mature feminine face with dangerous smirk. Rich, deeply shaded bold colors, crisp black outlines. No halos or effects beyond what she holds. All figures face towards screen RIGHT, classic 3/4 side view, in-game fighting stance. \nTransparent background PNG. Exactly TWELVE distinct full-body sprites, neatly separated in a SQUARE atlas 4 columns by 3 rows with even margins. One complete head-to-boots woman per slot. Same size, same exact outfit, face, ponytail and gear EVERY TIME. Each figure has air above, below and beside her, none touching any other pose. 100% empty space between cells. Draw each of these 12 different poses:\nRow 1: [1] idle fierce confident battle guard, legs apart; [2] same battle guard slightly deeper knees, ponytail bouncing; [3] sudden pain recoil head knocked back, arms out; [4] hurt hunched over stomach.\nRow 2: 4 consecutive purposeful WALK-TO-RIGHT frames. [1] near foot far forward heel strike, far foot far behind; [2] weight shifts forward, rear foot lifting; [3] far knee passing in front, feet nearly crossed; [4] far leg swinging forwards.\nRow 3: continue WALKING to right with OPPOSITE LEGS. [1] far boot contacts ahead, near boot extended behind, [2] back near foot lifting behind; [3] near bent knee in front, feet passing close; [4] near leg extending in advance for contact.\nDo not draw numbers, text, panels, labels, grid, borders, background scenery, shadows, colored floor or ground. Never crop a body part or let silhouettes touch. Please make this high-resolution and large."
+        },
+        {
+          "id": "lukab",
+          "source": "exec-1913fc95-3c02-42a5-9fef-2c5ea9c1abf7.png",
+          "reference": "lukaa",
+          "prompt": "Draw a NEW same-series action combat sprite atlas of the exact same ADULT 28yo woman in my attached game art. Use the attached image for the character's design and drawing style ONLY. Preserve her exact mature face, athletic adult proportions, muscular long legs, golden blonde high ponytail, colors, gear, and armor in EVERY single pose. Stay faithful to the detailed sharp 2D stylized anime cel shading with strong linework. All sprites are dynamic keyframes of a fighting game viewed 3/4 from the side facing RIGHT. \nNEW layout: transparent PNG game sprite sheet showing EXACTLY NINE complete figures of her in 3 columns × 3 rows equal cells, generous transparent gutters around EVERY body and object. WIDE 3:2 landscape canvas to allow full extension of dynamic combat poses. All isolated full-body, ponytail and boots and hands visible fully, one figure in each cell. SILHOUETTES NEVER TOUCH. Same body scale everywhere. \nNine distinct action poses facing RIGHT:\nTop row: (1) Preparing for a fierce attack, brings both red crystal blades crossed in front of her face, knees bent. (2) Explosive lunge to screen RIGHT, fully extended straight leading arm with red blade horizontally forward, the other arm pulled back, angry shout. (3) Recover pivoted, arm swung across her chest, lifting her other fist for follow-up.\nMiddle row: (1) low deep crouch with both bladed fists down and back. (2) Explosive high leaping rising uppercut, one bladed fist high, knee raised and back foot in air. (3) Decisive descending strike leaning forward, BOTH bladed fists extended, down to RIGHT. \nBottom row: (1) Vigorous sprint driving forward torso sharply tilted to the right, legs spread. (2) Extreme long low lunge to RIGHT, leading leg bent, back leg stretched back LEFT, powerful double red blade attack, BOTH fists thrust straight horizontally to screen RIGHT. (3) Horizontal high side kick extending a single leg fully to RIGHT.\nAll dynamic action, expressive power in face and muscles, clean weighty arcade animation. NO text, no grid lines, no labels, no shadows, no background, no energy trails, no long swooshes or motion blur. Absolutely no overlap between characters and no cropping!"
+        },
+        {
+          "id": "lukac",
+          "source": "exec-e2f5365e-d627-49e3-a64a-832f7dd8f45c.png",
+          "reference": "lukaa",
+          "prompt": "Create a NEW production transparent-background game sprite sheet of exactly SIX dramatic poses for a knockback and recovery animation of the SAME ADULT 28-year-old fighter, side view facing RIGHT. Use the supplied art as precise DESIGN and STYLE reference ONLY. Preserve her golden blonde high ponytail, fit adult proportions and long legs, fierce mature face, intricate dress armor and colors in EVERY pose. Same exquisite crisp hand-inked cel-shaded 2D fighting game art. She has NO gear in her hands in any of these poses, only gauntlets. No effects.\nCOMPLETELY NEW LAYOUT: landscape 3:2 aspect ratio 3 columns by 2 rows of equal cells, just SIX total full-body poses. Each figure fully visible in her cell with transparent air around her on all four sides, same scale. One woman per cell. \nTop row from left to right: \n1. Limp exhausted standing, head hanging forward, arms slack, knees buckling.\n2. THROWN IN MID-AIR, back arched and chest up, arms flung out left, face grimace eyes shut, hips forward, knees raised, two legs kicked up toward RIGHT. Her body sits at a 45 degree diagonal with hair trailing LEFT. \n3. Impact bounce onto her back, shoulders on ground on LEFT, two feet still in air pointing up toward RIGHT, hair flung left, one knee bent.\nBottom row from left to right:\n4. KNOCKED DOWN completely FLAT on her back, lying horizontally, face up and eyes closed; head resting on ground at LEFT, hair fanned out, both legs extended flat and feet resting at far RIGHT.\n5. Starts to get up, leaning on her elbows, seated on the ground, head lifted up on left and looks RIGHT, knees bent, feet to the RIGHT.\n6. Deep kneel on one knee facing RIGHT, both fists touching ground, getting back up, furious expression. \nStrictly full body, NEVER crop limbs, NEVER let adjacent poses touch. Transparent background PNG with absolutely no glow, particles, floor shadows, text, labels or borders. Careful anatomy and consistent outfit. Keep ponytail and whole boots inside the frame."
+        }
+      ]
+    },
+    "misha": {
+      "reference": "../prison-v3440/idle-misha.png",
+      "sheets": [
+        {
+          "id": "mishaa",
+          "source": "exec-ec866e75-30c1-4179-835a-5d20a4b59691.png",
+          "reference": "reference",
+          "prompt": "Create a NEW hand-inked 2D game production sprite atlas for the exact ADULT 28yo woman from my uploaded game image. Preserve her exact mature face, golden blonde high ponytail, fit muscular build, long legs and black line anime cel-shaded illustration style. She has ascended to her ultimate boss form, a ferocious ECLIPSE ROYAL GUARD. Replace only her clothing with the following regal futuristic battle uniform. MISHA wears a brilliant pearl white, silver and royal blue-violet battle suit with sapphire and silver breastplate, silver crescent emblem at sternum, small angular silver epaulets, silver gauntlets, forked short blue-violet and white coattails, tall white armored boots, deep royal purple tights and a small silver coronet at the base of her ponytail. She always carries her two small violet glowing energy ring discs as in the reference, one in each hand. Rich WHITE SILVER BLUE PURPLE. Do NOT give her a helmet. Sharp mature feminine face with dangerous smirk. Rich, deeply shaded bold colors, crisp black outlines. No halos or effects beyond what she holds. All figures face towards screen RIGHT, classic 3/4 side view, in-game fighting stance. \nTransparent background PNG. Exactly TWELVE distinct full-body sprites, neatly separated in a SQUARE atlas 4 columns by 3 rows with even margins. One complete head-to-boots woman per slot. Same size, same exact outfit, face, ponytail and gear EVERY TIME. Each figure has air above, below and beside her, none touching any other pose. 100% empty space between cells. Draw each of these 12 different poses:\nRow 1: [1] idle fierce confident battle guard, legs apart; [2] same battle guard slightly deeper knees, ponytail bouncing; [3] sudden pain recoil head knocked back, arms out; [4] hurt hunched over stomach.\nRow 2: 4 consecutive purposeful WALK-TO-RIGHT frames. [1] near foot far forward heel strike, far foot far behind; [2] weight shifts forward, rear foot lifting; [3] far knee passing in front, feet nearly crossed; [4] far leg swinging forwards.\nRow 3: continue WALKING to right with OPPOSITE LEGS. [1] far boot contacts ahead, near boot extended behind, [2] back near foot lifting behind; [3] near bent knee in front, feet passing close; [4] near leg extending in advance for contact.\nDo not draw numbers, text, panels, labels, grid, borders, background scenery, shadows, colored floor or ground. Never crop a body part or let silhouettes touch. Please make this high-resolution and large."
+        },
+        {
+          "id": "mishab",
+          "source": "exec-d9575451-d4f1-4dc6-9120-63cdc24ba1ad.png",
+          "reference": "mishaa",
+          "prompt": "Draw a NEW same-series action combat sprite atlas of the exact same ADULT 28yo woman in my attached game art. Use the attached image for the character's design and drawing style ONLY. Preserve her exact mature face, athletic adult proportions, muscular long legs, golden blonde high ponytail, colors, gear, and armor in EVERY single pose. Stay faithful to the detailed sharp 2D stylized anime cel shading with strong linework. All sprites are dynamic keyframes of a fighting game viewed 3/4 from the side facing RIGHT. \nNEW layout: transparent PNG game sprite sheet showing EXACTLY NINE complete figures of her in 3 columns × 3 rows equal cells, generous transparent gutters around EVERY body and object. WIDE 3:2 landscape canvas to allow full extension of dynamic combat poses. All isolated full-body, ponytail and boots and hands visible fully, one figure in each cell. SILHOUETTES NEVER TOUCH. Same body scale everywhere. \nNine distinct action poses facing RIGHT:\nTop row: (1) Raises one purple glowing ring above head, other ring out in front, legs apart, charging. (2) Throwing gesture towards RIGHT with one arm extended horizontal at shoulder height, one violet ring in other hand, angry shout. (3) Goes low, one ring tucked near hip, other ring pulled high and back for next attack.\nMiddle row: (1) low deep crouch with a ring in each hand pulled back to LEFT. (2) Explosive high leaping uppercut with one ring high overhead, knee raised and back foot in air. (3) Decisive descending strike leaning forward, BOTH rings outstretched, down to RIGHT. \nBottom row: (1) Vigorous sprint driving forward torso sharply tilted to screen right, legs spread. (2) Extreme long low lunge to RIGHT, leading leg bent, back leg stretched back LEFT, one ring swung straight horizontally to RIGHT, one behind. (3) Horizontal high side kick extending a single leg fully to RIGHT.\nAll dynamic action, expressive power in face and muscles, clean weighty arcade animation. NO text, no grid lines, no labels, no shadows, no background, no energy trails, no long swooshes or motion blur. Absolutely no overlap between characters and no cropping!"
+        },
+        {
+          "id": "mishac",
+          "source": "exec-0476dd34-3090-42e1-871f-a00a61b05428.png",
+          "reference": "mishaa",
+          "prompt": "Create a NEW production transparent-background game sprite sheet of exactly SIX dramatic poses for a knockback and recovery animation of the SAME ADULT 28-year-old fighter, side view facing RIGHT. Use the supplied art as precise DESIGN and STYLE reference ONLY. Preserve her golden blonde high ponytail, fit adult proportions and long legs, fierce mature face, intricate dress armor and colors in EVERY pose. Same exquisite crisp hand-inked cel-shaded 2D fighting game art. She has NO gear in her hands in any of these poses, only gauntlets. No effects.\nCOMPLETELY NEW LAYOUT: landscape 3:2 aspect ratio 3 columns by 2 rows of equal cells, just SIX total full-body poses. Each figure fully visible in her cell with transparent air around her on all four sides, same scale. One woman per cell. \nTop row from left to right: \n1. Limp exhausted standing, head hanging forward, arms slack, knees buckling.\n2. THROWN IN MID-AIR, back arched and chest up, arms flung out left, face grimace eyes shut, hips forward, knees raised, two legs kicked up toward RIGHT. Her body sits at a 45 degree diagonal with hair trailing LEFT. \n3. Impact bounce onto her back, shoulders on ground on LEFT, two feet still in air pointing up toward RIGHT, hair flung left, one knee bent.\nBottom row from left to right:\n4. KNOCKED DOWN completely FLAT on her back, lying horizontally, face up and eyes closed; head resting on ground at LEFT, hair fanned out, both legs extended flat and feet resting at far RIGHT.\n5. Starts to get up, leaning on her elbows, seated on the ground, head lifted up on left and looks RIGHT, knees bent, feet to the RIGHT.\n6. Deep kneel on one knee facing RIGHT, both fists touching ground, getting back up, furious expression. \nStrictly full body, NEVER crop limbs, NEVER let adjacent poses touch. Transparent background PNG with absolutely no glow, particles, floor shadows, text, labels or borders. Careful anatomy and consistent outfit. Keep ponytail and whole boots inside the frame."
+        }
+      ]
+    },
+    "shared": {
+      "reference": [
+        "lukaa",
+        "mishaa"
+      ],
+      "id": "bothc",
+      "source": "exec-78525802-4247-4706-a9fa-3e5f8df791d4.png",
+      "prompt": "A new 2D video game animation sprite sheet to extend my existing game art, transparent background, landscape 3:2 format. Show SIX separate full-body sprites in a grid of 3 COLUMNS by 2 ROWS with generous margins. For the TOP row use the exact design, proportions and clothes of the red-armored ADULT woman from the FIRST reference image, refer to the TOP LEFT sprite's exact guard stance. For the BOTTOM row use the white silver purple-armored ADULT woman from my SECOND reference, matching that image's TOP LEFT pose. They are identical adult twin women 28yo with athletic figures, mature expressive anime faces, gorgeous high golden ponytails, same height and long legs. All face RIGHT, 3/4 side camera. Sharp hand-inked Japanese anime game cel shading with bold blacks, brilliant color, metallic highlights. \nEach row has the exact SAME 3 poses (top red woman with red crystal arm blades, bottom silver and violet woman holding violet energy rings).\nColumn 1 – Fierce battle-ready standing idle guard as in each reference's top left sprite. Legs wide apart in V-stance front knee slightly bent, rear arm and weapon up, front arm extended diagonally downwards, confident smirk, long ponytail arches up and then falls down behind.\nColumn 2 – ANIMATION FRAME of 1. Exact same standing guard pose, feet firmly in identical placement as column 1, only subtle changes: inhales, lifts shoulders slightly, ponytail tip rises in breeze to left, both hands a little higher. \nColumn 3 – RAGE power-up, arms high out to the sides at shoulder level with gear visible, face looking up shouting furiously, golden ponytail whipped back, feet planted far apart as before.\nNo overlap, one complete woman per cell fully inside the frame, generous transparent gutters. No shadows, halos, effects, text, grid lines, numbers, labels or backgrounds."
+    }
+  },
+  "calibration": {
+    "luka": [
+      {
+        "frame": 0,
+        "sheet": "lukaa",
+        "cell": 0,
+        "sourceRect": [
+          42,
+          15,
+          232,
+          374
+        ],
+        "pivot": 156,
+        "height": 216
+      },
+      {
+        "frame": 1,
+        "sheet": "lukaa",
+        "cell": 1,
+        "sourceRect": [
+          356,
+          19,
+          238,
+          370
+        ],
+        "pivot": 475,
+        "height": 209
+      },
+      {
+        "frame": 2,
+        "sheet": "lukaa",
+        "cell": 2,
+        "sourceRect": [
+          647,
+          21,
+          257,
+          370
+        ],
+        "pivot": 790,
+        "height": 208
+      },
+      {
+        "frame": 3,
+        "sheet": "lukaa",
+        "cell": 3,
+        "sourceRect": [
+          990,
+          36,
+          210,
+          355
+        ],
+        "pivot": 1090,
+        "height": 188
+      },
+      {
+        "frame": 4,
+        "sheet": "lukaa",
+        "cell": 4,
+        "sourceRect": [
+          35,
+          419,
+          270,
+          390
+        ],
+        "pivot": 157,
+        "height": 212
+      },
+      {
+        "frame": 5,
+        "sheet": "lukaa",
+        "cell": 5,
+        "sourceRect": [
+          375,
+          421,
+          204,
+          389
+        ],
+        "pivot": 479,
+        "height": 212
+      },
+      {
+        "frame": 6,
+        "sheet": "lukaa",
+        "cell": 6,
+        "sourceRect": [
+          709,
+          420,
+          175,
+          391
+        ],
+        "pivot": 790,
+        "height": 215
+      },
+      {
+        "frame": 7,
+        "sheet": "lukaa",
+        "cell": 7,
+        "sourceRect": [
+          1018,
+          420,
+          176,
+          390
+        ],
+        "pivot": 1113,
+        "height": 215
+      },
+      {
+        "frame": 8,
+        "sheet": "lukaa",
+        "cell": 8,
+        "sourceRect": [
+          45,
+          837,
+          257,
+          398
+        ],
+        "pivot": 158,
+        "height": 212
+      },
+      {
+        "frame": 9,
+        "sheet": "lukaa",
+        "cell": 9,
+        "sourceRect": [
+          387,
+          838,
+          177,
+          397
+        ],
+        "pivot": 472,
+        "height": 212
+      },
+      {
+        "frame": 10,
+        "sheet": "lukaa",
+        "cell": 10,
+        "sourceRect": [
+          705,
+          839,
+          175,
+          397
+        ],
+        "pivot": 783,
+        "height": 215
+      },
+      {
+        "frame": 11,
+        "sheet": "lukaa",
+        "cell": 11,
+        "sourceRect": [
+          1014,
+          839,
+          228,
+          398
+        ],
+        "pivot": 1104,
+        "height": 215
+      },
+      {
+        "frame": 12,
+        "sheet": "lukab",
+        "cell": 0,
+        "sourceRect": [
+          141,
+          0,
+          262,
+          334
+        ],
+        "pivot": 269,
+        "height": 190
+      },
+      {
+        "frame": 13,
+        "sheet": "lukab",
+        "cell": 1,
+        "sourceRect": [
+          553,
+          0,
+          454,
+          328
+        ],
+        "pivot": 735,
+        "height": 178
+      },
+      {
+        "frame": 14,
+        "sheet": "lukab",
+        "cell": 2,
+        "sourceRect": [
+          1112,
+          0,
+          326,
+          328
+        ],
+        "pivot": 1262,
+        "height": 181
+      },
+      {
+        "frame": 15,
+        "sheet": "lukab",
+        "cell": 3,
+        "sourceRect": [
+          104,
+          395,
+          289,
+          267
+        ],
+        "pivot": 230,
+        "height": 140
+      },
+      {
+        "frame": 16,
+        "sheet": "lukab",
+        "cell": 4,
+        "sourceRect": [
+          656,
+          330,
+          227,
+          347
+        ],
+        "pivot": 738,
+        "height": 231
+      },
+      {
+        "frame": 17,
+        "sheet": "lukab",
+        "cell": 5,
+        "sourceRect": [
+          1139,
+          350,
+          317,
+          311
+        ],
+        "pivot": 1240,
+        "height": 180
+      },
+      {
+        "frame": 18,
+        "sheet": "lukab",
+        "cell": 6,
+        "sourceRect": [
+          79,
+          695,
+          338,
+          323
+        ],
+        "pivot": 222,
+        "height": 176
+      },
+      {
+        "frame": 19,
+        "sheet": "lukab",
+        "cell": 7,
+        "sourceRect": [
+          529,
+          714,
+          439,
+          293
+        ],
+        "pivot": 699,
+        "height": 166
+      },
+      {
+        "frame": 20,
+        "sheet": "lukab",
+        "cell": 8,
+        "sourceRect": [
+          1106,
+          673,
+          388,
+          346
+        ],
+        "pivot": 1227,
+        "height": 196
+      },
+      {
+        "frame": 21,
+        "sheet": "lukac",
+        "cell": 0,
+        "sourceRect": [
+          147,
+          29,
+          217,
+          500
+        ],
+        "pivot": 254,
+        "height": 195
+      },
+      {
+        "frame": 22,
+        "sheet": "lukac",
+        "cell": 1,
+        "sourceRect": [
+          512,
+          81,
+          529,
+          401
+        ],
+        "pivot": 785,
+        "height": 153
+      },
+      {
+        "frame": 23,
+        "sheet": "lukac",
+        "cell": 2,
+        "sourceRect": [
+          1011,
+          170,
+          509,
+          356
+        ],
+        "pivot": 1281,
+        "height": 137
+      },
+      {
+        "frame": 24,
+        "sheet": "lukac",
+        "cell": 3,
+        "sourceRect": [
+          0,
+          802,
+          528,
+          121
+        ],
+        "pivot": 264,
+        "height": 53
+      },
+      {
+        "frame": 25,
+        "sheet": "lukac",
+        "cell": 4,
+        "sourceRect": [
+          553,
+          685,
+          440,
+          242
+        ],
+        "pivot": 780,
+        "height": 98
+      },
+      {
+        "frame": 26,
+        "sheet": "lukac",
+        "cell": 5,
+        "sourceRect": [
+          1108,
+          627,
+          372,
+          303
+        ],
+        "pivot": 1280,
+        "height": 123
+      },
+      {
+        "frame": 27,
+        "sheet": "bothc",
+        "cell": 0,
+        "sourceRect": [
+          130,
+          9,
+          315,
+          487
+        ],
+        "pivot": 289,
+        "height": 216
+      },
+      {
+        "frame": 28,
+        "sheet": "bothc",
+        "cell": 1,
+        "sourceRect": [
+          618,
+          8,
+          313,
+          487
+        ],
+        "pivot": 776,
+        "height": 216
+      },
+      {
+        "frame": 29,
+        "sheet": "bothc",
+        "cell": 2,
+        "sourceRect": [
+          1083,
+          9,
+          369,
+          486
+        ],
+        "pivot": 1277,
+        "height": 216
+      }
+    ],
+    "misha": [
+      {
+        "frame": 0,
+        "sheet": "mishaa",
+        "cell": 0,
+        "sourceRect": [
+          32,
+          9,
+          256,
+          375
+        ],
+        "pivot": 157,
+        "height": 216
+      },
+      {
+        "frame": 1,
+        "sheet": "mishaa",
+        "cell": 1,
+        "sourceRect": [
+          343,
+          42,
+          254,
+          342
+        ],
+        "pivot": 465,
+        "height": 195
+      },
+      {
+        "frame": 2,
+        "sheet": "mishaa",
+        "cell": 2,
+        "sourceRect": [
+          643,
+          28,
+          273,
+          355
+        ],
+        "pivot": 782,
+        "height": 206
+      },
+      {
+        "frame": 3,
+        "sheet": "mishaa",
+        "cell": 3,
+        "sourceRect": [
+          980,
+          38,
+          220,
+          343
+        ],
+        "pivot": 1074,
+        "height": 185
+      },
+      {
+        "frame": 4,
+        "sheet": "mishaa",
+        "cell": 4,
+        "sourceRect": [
+          48,
+          425,
+          257,
+          361
+        ],
+        "pivot": 165,
+        "height": 212
+      },
+      {
+        "frame": 5,
+        "sheet": "mishaa",
+        "cell": 5,
+        "sourceRect": [
+          369,
+          426,
+          224,
+          359
+        ],
+        "pivot": 480,
+        "height": 212
+      },
+      {
+        "frame": 6,
+        "sheet": "mishaa",
+        "cell": 6,
+        "sourceRect": [
+          677,
+          423,
+          208,
+          363
+        ],
+        "pivot": 785,
+        "height": 215
+      },
+      {
+        "frame": 7,
+        "sheet": "mishaa",
+        "cell": 7,
+        "sourceRect": [
+          990,
+          423,
+          232,
+          364
+        ],
+        "pivot": 1109,
+        "height": 215
+      },
+      {
+        "frame": 8,
+        "sheet": "mishaa",
+        "cell": 8,
+        "sourceRect": [
+          50,
+          842,
+          239,
+          362
+        ],
+        "pivot": 159,
+        "height": 212
+      },
+      {
+        "frame": 9,
+        "sheet": "mishaa",
+        "cell": 9,
+        "sourceRect": [
+          366,
+          842,
+          213,
+          364
+        ],
+        "pivot": 465,
+        "height": 212
+      },
+      {
+        "frame": 10,
+        "sheet": "mishaa",
+        "cell": 10,
+        "sourceRect": [
+          676,
+          841,
+          210,
+          365
+        ],
+        "pivot": 782,
+        "height": 215
+      },
+      {
+        "frame": 11,
+        "sheet": "mishaa",
+        "cell": 11,
+        "sourceRect": [
+          990,
+          843,
+          242,
+          360
+        ],
+        "pivot": 1104,
+        "height": 215
+      },
+      {
+        "frame": 12,
+        "sheet": "mishab",
+        "cell": 0,
+        "sourceRect": [
+          157,
+          0,
+          267,
+          344
+        ],
+        "pivot": 276,
+        "height": 230
+      },
+      {
+        "frame": 13,
+        "sheet": "mishab",
+        "cell": 1,
+        "sourceRect": [
+          640,
+          31,
+          284,
+          311
+        ],
+        "pivot": 762,
+        "height": 205
+      },
+      {
+        "frame": 14,
+        "sheet": "mishab",
+        "cell": 2,
+        "sourceRect": [
+          1138,
+          32,
+          265,
+          309
+        ],
+        "pivot": 1261,
+        "height": 185
+      },
+      {
+        "frame": 15,
+        "sheet": "mishab",
+        "cell": 3,
+        "sourceRect": [
+          145,
+          433,
+          252,
+          237
+        ],
+        "pivot": 264,
+        "height": 136
+      },
+      {
+        "frame": 16,
+        "sheet": "mishab",
+        "cell": 4,
+        "sourceRect": [
+          636,
+          338,
+          220,
+          347
+        ],
+        "pivot": 725,
+        "height": 230
+      },
+      {
+        "frame": 17,
+        "sheet": "mishab",
+        "cell": 5,
+        "sourceRect": [
+          1116,
+          370,
+          311,
+          291
+        ],
+        "pivot": 1229,
+        "height": 181
+      },
+      {
+        "frame": 18,
+        "sheet": "mishab",
+        "cell": 6,
+        "sourceRect": [
+          107,
+          720,
+          310,
+          293
+        ],
+        "pivot": 241,
+        "height": 178
+      },
+      {
+        "frame": 19,
+        "sheet": "mishab",
+        "cell": 7,
+        "sourceRect": [
+          530,
+          755,
+          430,
+          253
+        ],
+        "pivot": 700,
+        "height": 152
+      },
+      {
+        "frame": 20,
+        "sheet": "mishab",
+        "cell": 8,
+        "sourceRect": [
+          1114,
+          682,
+          360,
+          330
+        ],
+        "pivot": 1228,
+        "height": 203
+      },
+      {
+        "frame": 21,
+        "sheet": "mishac",
+        "cell": 0,
+        "sourceRect": [
+          112,
+          25,
+          229,
+          488
+        ],
+        "pivot": 213,
+        "height": 195
+      },
+      {
+        "frame": 22,
+        "sheet": "mishac",
+        "cell": 1,
+        "sourceRect": [
+          457,
+          85,
+          556,
+          343
+        ],
+        "pivot": 751,
+        "height": 135
+      },
+      {
+        "frame": 23,
+        "sheet": "mishac",
+        "cell": 2,
+        "sourceRect": [
+          1013,
+          168,
+          490,
+          338
+        ],
+        "pivot": 1260,
+        "height": 134
+      },
+      {
+        "frame": 24,
+        "sheet": "mishac",
+        "cell": 3,
+        "sourceRect": [
+          11,
+          759,
+          566,
+          135
+        ],
+        "pivot": 299,
+        "height": 55
+      },
+      {
+        "frame": 25,
+        "sheet": "mishac",
+        "cell": 4,
+        "sourceRect": [
+          585,
+          652,
+          445,
+          258
+        ],
+        "pivot": 812,
+        "height": 105
+      },
+      {
+        "frame": 26,
+        "sheet": "mishac",
+        "cell": 5,
+        "sourceRect": [
+          1087,
+          614,
+          434,
+          309
+        ],
+        "pivot": 1281,
+        "height": 125
+      },
+      {
+        "frame": 27,
+        "sheet": "bothc",
+        "cell": 3,
+        "sourceRect": [
+          122,
+          516,
+          340,
+          491
+        ],
+        "pivot": 290,
+        "height": 216
+      },
+      {
+        "frame": 28,
+        "sheet": "bothc",
+        "cell": 4,
+        "sourceRect": [
+          613,
+          518,
+          328,
+          489
+        ],
+        "pivot": 777,
+        "height": 216
+      },
+      {
+        "frame": 29,
+        "sheet": "bothc",
+        "cell": 5,
+        "sourceRect": [
+          1074,
+          522,
+          410,
+          486
+        ],
+        "pivot": 1277,
+        "height": 216
+      }
+    ]
+  }
+}

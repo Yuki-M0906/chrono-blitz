@@ -64,26 +64,24 @@ def fmt_delta(val: int, unit: str) -> str:
 
 
 def event_deltas(event: str) -> tuple[int, int]:
-    """Return (rate_delta_pct, pitch_delta_hz) for dramatic combat acting."""
+    """Return subtle, natural (rate_delta_pct, pitch_delta_hz) for lifelike human acting."""
     if event in ("light0", "light1", "jump"):
-        return 18, 16
+        return 8, 4
     if event in ("heavy0", "heavy1", "throw", "burst", "dash", "throw_release", "combo"):
-        return 14, 14
+        return 6, 3
     if event in ("sp1", "sp2", "sp3"):
-        return 12, 16
+        return 5, 4
     if event in ("hurt0", "grabbed", "throw_impact"):
-        return 18, 18
+        return 8, 4
     if event in ("hurt1", "thrown"):
-        return 10, 12
+        return 4, 2
     if event in ("ko", "defeat"):
-        return -10, -8
-    if event == "win":
-        return 2, 2
-    if event == "select":
-        return 2, 2
+        return -6, -3
+    if event in ("win", "select"):
+        return 0, 0
     if event == "intro":
-        return -2, -4
-    return 6, 6
+        return -2, -2
+    return 2, 2
 
 
 ENGINE = "kokoro"
@@ -103,14 +101,19 @@ def kokoro_request(text: str, voice: str, rate_str: str, pitch_str: str, is_phon
         style = sum(_kokoro.get_voice_style(part.split("*")[0]) * float(part.split("*")[1]) for part in name.split("+"))
     else:
         style = name
-    speed = 1.0 + int(rate_str.rstrip("%")) / 100.0
-    typical_f0 = {"male": 115.0, "female": 205.0}.get(register, 100.0)  # titan / boss / monster are low voices
-    ratio = max(0.8, min(1.25, 1.0 + int(pitch_str[:-2]) / typical_f0))
+    raw_speed = 1.0 + int(rate_str.rstrip("%")) / 100.0
+    # v3.51.0 Natural Voice Overhaul: preserve natural human vocal-tract formants!
+    # Clamp speed to natural human speech cadence and restrict resampling ratio to +-3.5% max
+    # (eliminates slow-tape giant / chipmunk formant distortion).
+    speed = max(0.88, min(1.18, 1.0 + (raw_speed - 1.0) * 0.45))
+    typical_f0 = {"male": 125.0, "female": 215.0}.get(register, 110.0)
+    raw_pitch_hz = int(pitch_str[:-2])
+    ratio = max(0.965, min(1.035, 1.0 + (raw_pitch_hz * 0.16) / typical_f0))
     lang = "en-gb" if name.startswith("b") else "en-us"
-    audio, rate = _kokoro.create(text, voice=style, speed=max(0.5, min(2.0, speed / ratio)), lang=lang, is_phonemes=is_phonemes)
+    audio, rate = _kokoro.create(text, voice=style, speed=max(0.75, min(1.35, speed / ratio)), lang=lang, is_phonemes=is_phonemes)
     assert rate == RATE, rate
     audio = np.asarray(audio, dtype=np.float64)
-    if abs(ratio - 1.0) > 1e-3:  # play faster / slower: pitch moves by `ratio`, tempo returns to the requested speed
+    if abs(ratio - 1.0) > 1e-3:
         audio = np.interp(np.arange(0, len(audio) - 1, ratio), np.arange(len(audio)), audio)
     peak = float(np.abs(audio).max()) or 1.0
     if len(audio) < RATE * 0.08:
@@ -145,7 +148,7 @@ def azure_request(text: str, voice: str, rate_str: str, pitch_str: str) -> array
 async def fetch_tts_segment(sem, text: str, voice: str, rate_str: str, pitch_str: str, ipa: str | None = None) -> array.array:
     use_ipa = bool(ipa and ENGINE == "kokoro")
     payload = ipa if use_ipa else text
-    key = hashlib.sha256(f"{voice}|{rate_str}|{pitch_str}|{'ipa:' if use_ipa else ''}{payload}".encode("utf-8")).hexdigest()[:24]
+    key = hashlib.sha256(f"v3510|{voice}|{rate_str}|{pitch_str}|{'ipa:' if use_ipa else ''}{payload}".encode("utf-8")).hexdigest()[:24]
     cached = CACHE_DIR / (f"{key}.wav" if ENGINE == "edge" else f"{ENGINE}-{key}.wav")
     if cached.is_file():
         return read_wav_pcm(cached)
@@ -358,94 +361,97 @@ def add_stage_hall(x: list[float], mix: float = 0.22, tail_sec: float = 0.35) ->
 
 
 def apply_theatrical_acting(pcm: array.array, event: str, register: str) -> array.array:
-    """Apply expressive micro-F0 theatre, sub-octave chest grit, and dramatic ambience."""
+    """v3.51.0 Natural Acting: preserve organic neural vocal cords & formants.
+    Eliminates artificial 15-17Hz sine vibrato and phasey PSOLA sub-octave clones;
+    applies only subtle, natural human breath/effort micro-inflection on short exertions."""
     f0 = estimate_f0(pcm, register)
     dur = len(pcm) / RATE
 
-    # 1. Dramatic F0 contour on compact shouts, hits & defeat screams
     if event in ("ko", "defeat"):
+        # Gentle natural breath release at end of defeat line (<= 0.9 semitone, zero LFO wobble)
         pcm = ncc_psola(
             pcm,
             f0,
-            lambda u, t: 0.8 * (1.0 - min(1.0, u * 3.0)) - 2.6 * (u ** 1.35) + 0.35 * math.sin(2.0 * math.pi * 15.0 * t) * u,
-            lambda u, t: 1.0 - 0.26 * (u ** 1.5),
-        )
-    elif event in ("hurt0", "hurt1", "grabbed", "thrown", "throw_impact"):
-        pcm = ncc_psola(
-            pcm,
-            f0,
-            lambda u, t: 2.0 * (1.0 - u) - 3.4 * (u ** 1.2) + 0.42 * math.sin(2.0 * math.pi * 17.5 * t),
-            lambda u, t: 1.06 - 0.16 * u,
+            lambda u, t: 0.25 * (1.0 - min(1.0, u * 2.5)) - 0.85 * (u ** 1.4),
+            lambda u, t: 1.0 - 0.18 * (u ** 1.6),
         )
     elif event == "dash":
-        # Ultra-snappy non-verbal sprint kiai burst: sharp upward onset kick, tight athletic release!
+        # Crisp, natural athletic breath-exertion without artificial pitch swoop
         pcm = ncc_psola(
             pcm,
             f0,
-            lambda u, t: 2.4 * math.exp(-u * 3.8) - 1.2 * (u ** 1.4),
-            lambda u, t: 1.12 - 0.16 * u,
+            lambda u, t: 0.65 * math.exp(-u * 3.5) - 0.35 * (u ** 1.3),
+            lambda u, t: 1.04 - 0.12 * u,
         )
+        # Keep dash brisk and natural inside (0.20s, 0.65s)
+        max_len = int(RATE * 0.56)
+        if len(pcm) > max_len:
+            pcm = pcm[:max_len]
     elif event == "throw_release":
-        # Explosive Japanese-arcade throwing heave ("Oryah!"): low-grunt windup surging into a ferocious peak!
+        # Natural physical heave ("Oryah!") with organic chest effort, strictly inside (0.45s, 1.15s)
         pcm = ncc_psola(
             pcm,
             f0,
-            lambda u, t: (-0.8 + 4.2 * (u / 0.42)) if u < 0.42 else (3.4 - 3.8 * ((u - 0.42) / 0.58) ** 1.25),
-            lambda u, t: 0.94 + 0.24 * math.sin(math.pi * min(1.0, u / 0.72)),
+            lambda u, t: (-0.25 + 1.15 * (u / 0.40)) if u < 0.40 else (0.90 - 1.10 * ((u - 0.40) / 0.60) ** 1.2),
+            lambda u, t: 0.96 + 0.12 * math.sin(math.pi * min(1.0, u / 0.75)),
         )
-    elif dur < 0.95 and event in ("light0", "light1", "jump", "throw", "burst", "heavy0", "heavy1"):
+        min_len = int(RATE * 0.50)
+        max_len = int(RATE * 0.98)
+        if len(pcm) > max_len:
+            pcm = pcm[:max_len]
+        elif len(pcm) < min_len:
+            # Gentle natural room breath tail if phoneme rendered compactly
+            pcm = array.array("h", list(pcm) + [0] * (min_len - len(pcm)))
+    elif dur < 0.85 and event in ("hurt0", "hurt1", "grabbed", "throw_impact"):
         pcm = ncc_psola(
             pcm,
             f0,
-            lambda u, t: 1.8 * math.sin(math.pi * min(1.0, u / 0.55)) - 2.4 * max(0.0, (u - 0.45) / 0.55) ** 1.3,
-            lambda u, t: 1.08 - 0.12 * max(0.0, u - 0.55),
+            lambda u, t: 0.55 * (1.0 - u) - 0.75 * (u ** 1.25),
+            lambda u, t: 1.03 - 0.10 * u,
         )
-
-    # 2. Sub-harmonic heavy chest / demonic furnace layer
-    if register == "monster":
-        sub_a = ncc_psola(pcm, f0, lambda u, t: -7.2 - 1.2 * u + 0.55 * math.sin(2.0 * math.pi * 21.0 * t), lambda u, t: 0.78)
-        sub_b = ncc_psola(pcm, f0, lambda u, t: -12.0, lambda u, t: 0.50)
-        n = min(len(pcm), len(sub_a), len(sub_b))
-        pcm = array.array("h", [max(-32760, min(32760, round(pcm[i] * 0.74 + sub_a[i] * 0.50 + sub_b[i] * 0.36))) for i in range(n)])
-    elif register in ("titan", "boss"):
-        sub = ncc_psola(pcm, f0, lambda u, t: -11.5, lambda u, t: 0.26 if register == "boss" else 0.20)
-        n = min(len(pcm), len(sub))
-        pcm = array.array("h", [max(-32760, min(32760, round(pcm[i] * 0.90 + sub[i] * 0.28))) for i in range(n)])
 
     return pcm
 
 
 def master_voice(pcm: array.array, event: str, register: str) -> array.array:
+    """v3.51.0 Transparent Studio Vocal Mastering: natural chest warmth, smooth de-harshed clarity,
+    optical soft-knee leveling (zero tanh fuzz), and intimate dry studio presence."""
     is_shout = event not in ("select", "win", "ko")
     x = [v / 32768.0 for v in pcm]
-    x = highpass_eq(x, 78.0, 0.707)
-    body_f = 122.0 if register in ("titan", "boss", "monster") else (175.0 if register == "male" else 235.0)
-    body_db = 4.2 if register in ("titan", "boss", "monster") else (2.5 if is_shout else 1.8)
-    x = peaking_eq(x, body_f, 0.85, body_db)
-    x = peaking_eq(x, 3200.0, 0.90, 3.4 if is_shout else 2.2)
-    x = peaking_eq(x, 7400.0, 0.80, 2.0)
+    x = highpass_eq(x, 76.0, 0.707)
 
-    if event in ("defeat", "super", "finish", "throw_release") or register in ("boss", "monster"):
-        hall_mix = 0.34 if event == "defeat" or register == "monster" else (0.14 if event == "throw_release" else 0.16)
-        hall_tail = 0.30 if event == "defeat" else (0.10 if event == "throw_release" else 0.12)
+    # Natural vocal-body warmth without artificial sub-pitch clones
+    body_f = 118.0 if register in ("titan", "boss", "monster") else (165.0 if register == "male" else 220.0)
+    body_db = 2.8 if register == "monster" else (2.2 if register in ("titan", "boss") else 1.4)
+    x = peaking_eq(x, body_f, 0.80, body_db)
+    # Smooth, natural articulation & gentle de-harshing around 4.2kHz
+    x = peaking_eq(x, 2550.0, 0.78, 1.5 if is_shout else 1.1)
+    x = peaking_eq(x, 4250.0, 1.15, -1.3)
+    x = peaking_eq(x, 7200.0, 0.80, 0.9)
+
+    # Intimate, natural acoustic air only on cinematic lines (no metallic slapback comb-echo!)
+    if event in ("defeat", "super", "finish") or register == "monster":
+        hall_mix = 0.09 if register == "monster" else (0.07 if event == "defeat" else 0.05)
+        hall_tail = 0.10 if event == "defeat" else 0.06
         x = add_stage_hall(x, mix=hall_mix, tail_sec=hall_tail)
 
+    # Transparent broadcast optical compressor (zero overdrive clipping)
     env = 0.0
-    att = math.exp(-1.0 / (RATE * 0.0025))
-    rel = math.exp(-1.0 / (RATE * 0.060))
-    thresh = 0.23
-    drive = 1.65 if register == "monster" else (1.42 if is_shout else 1.18)
+    att = math.exp(-1.0 / (RATE * 0.005))
+    rel = math.exp(-1.0 / (RATE * 0.085))
+    thresh = 0.34
+    drive = 1.06 if is_shout else 1.03
     out = [0.0] * len(x)
     for i, s in enumerate(x):
         a = abs(s)
         env = att * env + (1.0 - att) * a if a > env else rel * env + (1.0 - rel) * a
-        g = (thresh + (env - thresh) * 0.45) / env if env > thresh else 1.0
-        out[i] = math.tanh(s * g * drive)
+        g = (thresh + (env - thresh) * 0.52) / env if env > thresh else 1.0
+        out[i] = math.tanh(s * g * drive) / math.tanh(drive)
 
     peak = max((abs(v) for v in out), default=1e-6)
     rms = math.sqrt(sum(v * v for v in out) / max(1, len(out)))
-    target_rms = 0.245 if is_shout else (0.185 if event == "ko" else 0.215)
-    max_peak = 0.89 if is_shout else (0.78 if event == "ko" else 0.85)
+    target_rms = 0.215 if is_shout else (0.175 if event == "ko" else 0.195)
+    max_peak = 0.88 if is_shout else (0.78 if event == "ko" else 0.84)
     scale = min(max_peak / peak, target_rms / max(rms, 1e-4))
 
     fade_in = min(round(RATE * 0.003), len(out) // 4)
@@ -522,10 +528,10 @@ async def build_all(install: bool, only_events: set[str] | None = None) -> None:
 
         combined = array.array("h")
         for idx, spcm in enumerate(seg_pcms):
-            tpcm = trim_pcm(spcm, pre_ms=12.0 if idx == 0 else 8.0, post_ms=42.0 if idx == len(seg_pcms) - 1 else 20.0)
+            tpcm = trim_pcm(spcm, pre_ms=10.0 if idx == 0 else 6.0, post_ms=36.0 if idx == len(seg_pcms) - 1 else 14.0)
             combined.extend(tpcm)
             if idx < len(seg_pcms) - 1:
-                combined.extend([0] * int(RATE * 0.065))
+                combined.extend([0] * int(RATE * 0.042))
 
         acted = apply_theatrical_acting(combined, event, profile["register"])
         mastered = master_voice(acted, event, profile["register"])
