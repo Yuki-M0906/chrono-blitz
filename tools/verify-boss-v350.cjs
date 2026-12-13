@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({headless:true,executablePath:'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe',args:['--mute-audio']});try{
- const out=path.resolve('verification/boss-v350');fs.mkdirSync(out,{recursive:true});const p=await b.newPage({viewport:{width:1440,height:960}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(()=>window.requestAnimationFrame=()=>0);await p.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href);
+ const out=path.resolve('verification/boss-v350');fs.mkdirSync(out,{recursive:true});const p=await b.newPage({viewport:{width:1440,height:960}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(()=>window.requestAnimationFrame=()=>0);await p.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
  const report=await p.evaluate(async()=>{
   await Promise.all([FighterSprites.ready,BeltArt.ready]);const ctx=new OfflineAudioContext(1,24000,24000);await fighterVoice.preload(ctx);
   const checks=[],check=(v,n)=>{if(!v)throw Error(n);checks.push(n);};check(fighterVoice.buffers.size===Object.keys(VOICE_SOURCES).length,'all voices decode');check(!fighterVoice.errors.length,'voice decode has no errors');

@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'verification/audio')
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe',args:['--mute-audio']});
  const context=await browser.newContext();await context.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href);
+ await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href,{timeout:180000});
  const tracks=[];
  const trackCount=await page.evaluate(()=>ARCADE_TRACKS.length);
  for(let id=0;id<trackCount;id++) {

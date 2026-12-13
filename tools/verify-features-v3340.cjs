@@ -10,7 +10,7 @@ const ctx=await b.newContext({viewport:{width:1280,height:720}});
 const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
 await p.addInitScript(()=>window.requestAnimationFrame=()=>0);
 const url=pathToFileURL(path.resolve('ai_studio_code.html')).href;
-await p.goto(url);
+await p.goto(url,{timeout:180000});
 const report=await p.evaluate(async()=>{
   await Promise.all([FighterSprites.ready,StageArt.ready,BeltArt.ready]);
   sound.init=()=>{};sound.playBGM=()=>{};sound.announce=()=>{};fighterVoice.play=()=>false;game.awaitStart=false;
@@ -115,14 +115,14 @@ const checks=report.checks,check=(ok,name,detail)=>{if(!ok)throw Error(name+(det
 const read=pg=>pg.evaluate(()=>({bgm:document.getElementById('bgmVol').value,se:document.getElementById('seVol').value,voice:document.getElementById('voiceVol').value,
   s:[sound.bgmVol,sound.seVol,fighterVoice.volume,sound.muted],label:document.getElementById('btnMute').textContent,saved:localStorage.getItem('chrono_blitz_audio')}));
 await p.evaluate(()=>localStorage.removeItem('chrono_blitz_audio'));
-await p.goto(url);let v=await read(p);check(v.bgm==='65'&&v.se==='85'&&v.voice==='85'&&v.s[3]===false&&v.saved===null,'F6 defaults on a first visit',v);
+await p.goto(url,{timeout:180000});let v=await read(p);check(v.bgm==='65'&&v.se==='85'&&v.voice==='85'&&v.s[3]===false&&v.saved===null,'F6 defaults on a first visit',v);
 await p.evaluate(()=>{const set=(id,val)=>{const el=document.getElementById(id);el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));};set('bgmVol',20);set('seVol',40);set('voiceVol',0);});
 v=await read(p);check(v.saved==='{"bgm":20,"se":40,"voice":0,"muted":false}','F6 moving a slider saves the setting',v.saved);
-await p.goto(url);v=await read(p);check(v.bgm==='20'&&v.se==='40'&&v.voice==='0'&&v.s[0]===.2&&v.s[1]===.4&&v.s[2]===0&&v.s[3]===false,'F6 the volumes are restored on the next visit',v);
+await p.goto(url,{timeout:180000});v=await read(p);check(v.bgm==='20'&&v.se==='40'&&v.voice==='0'&&v.s[0]===.2&&v.s[1]===.4&&v.s[2]===0&&v.s[3]===false,'F6 the volumes are restored on the next visit',v);
 await p.evaluate(()=>{sound.init=()=>{};document.getElementById('btnMute').click();});
-await p.goto(url);v=await read(p);check(v.s[3]===true&&v.label.includes('OFF'),'F6 mute is restored on the next visit',v.label);
+await p.goto(url,{timeout:180000});v=await read(p);check(v.s[3]===true&&v.label.includes('OFF'),'F6 mute is restored on the next visit',v.label);
 for(const bad of ['not json','{"bgm":900,"se":-5,"voice":"x","muted":"yes"}','[1,2]','null']){
-  await p.evaluate(x=>localStorage.setItem('chrono_blitz_audio',x),bad);await p.goto(url);v=await read(p);
+  await p.evaluate(x=>localStorage.setItem('chrono_blitz_audio',x),bad);await p.goto(url,{timeout:180000});v=await read(p);
   check(v.bgm==='65'&&v.se==='85'&&v.voice==='85'&&v.s[0]===.65&&v.s[3]===false,'F6 a broken saved value is ignored: '+bad,v);}
 await p.evaluate(()=>localStorage.removeItem('chrono_blitz_audio'));
 

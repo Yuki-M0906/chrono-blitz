@@ -130,7 +130,7 @@
         "key": "kagura-finish",
         "accepted": true,
         "active": "kagura-finish",
-        "signal": 0.39631232619285583
+        "signal": 0.3371369242668152
       },
       {
         "key": "volt-finish",
@@ -142,7 +142,7 @@
         "key": "freya-finish",
         "accepted": true,
         "active": "freya-finish",
-        "signal": 0.34674137830734253
+        "signal": 0.31926071643829346
       },
       {
         "key": "titan-finish",

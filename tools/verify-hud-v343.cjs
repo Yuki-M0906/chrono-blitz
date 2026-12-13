@@ -4,7 +4,7 @@ let clear=0;for(let i=3;i<png.data.length;i+=4)if(png.data[i]<24)clear++;assert(
 (async()=>{const out=path.resolve('verification/hud-v343');fs.mkdirSync(out,{recursive:true});
  const b=await chromium.launch({headless:true,executablePath:'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe'});
  try {const page=await b.newPage({viewport:{width:1440,height:960}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>window.requestAnimationFrame=()=>0);
- await page.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href);
+ await page.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
  const report=await page.evaluate(async()=>{
   await Promise.all([BeltArt.ready,FighterSprites.ready]);sound.init=()=>{};sound.playBGM=()=>{};sound.announce=()=>{};fighterVoice.play=()=>false;
   const checks=[],check=(v,n)=>{if(!v)throw Error(n);checks.push(n);};

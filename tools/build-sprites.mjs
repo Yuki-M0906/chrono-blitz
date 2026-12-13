@@ -65,6 +65,21 @@ const packs = [
   {name:'eclipse-scenery',kind:'beltArt',data:art(id=>id.startsWith('eclipse-scene-'))},
   {name:'eclipse-guards',kind:'beltArt',data:art(id=>/^eclipse-(voss|maw|oswald|vesper|warden|drake|plates-)/.test(id))},
   {name:'eclipse-throne',kind:'beltArt',data:art(id=>/^eclipse-(krauss-|twins-|trinity)/.test(id))},
+  ...Object.entries({
+    'sunrise-cast': ['iron','unbound','luka','misha','arm','surge-0','surge-1','surge-2'],
+    'sunrise-citadel': ['lift','reactor','gallery','reign','triad','fallen','ruin','roof'],
+    'sunrise-story': ['redline','heart','overheat','rebirth','epilogue-a','epilogue-b','relics']
+  }).map(([name,keys])=>({name,kind:'beltArt',data:art(id=>id.startsWith('sun-')&&keys.includes(id.slice(4)))})),
+  ...Object.entries({
+    'requiem-cast': ["voss","maw","shogun","vesper","warden","drake","revenant"],
+    'requiem-story': ["undeath","lastfall","knock","promise","alive"]
+  }).map(([name,keys])=>({name,kind:'beltArt',data:art(id=>id.startsWith('rq-')&&keys.includes(id.slice(3)))})),
+  {name:'requiem-dialogue',kind:'voices',data:Object.fromEntries(
+    fs.readdirSync(path.join(root,'assets/voices/requiem')).filter(n=>/^rq-\w+\.wav$/.test(n)).sort()
+      .map(file=>[file.slice(0,-4),'data:audio/wav;base64,'+b64('assets','voices','requiem',file)]))},
+  {name:'sunrise-dialogue',kind:'voices',data:Object.fromEntries(
+    fs.readdirSync(path.join(root,'assets/voices/sunrise')).filter(n=>/^sun-\w+\.wav$/.test(n)).sort()
+      .map(file=>[file.slice(0,-4),'data:audio/wav;base64,'+b64('assets','voices','sunrise',file)]))},
   {name: 'sprites-transitions', kind: 'sprites', data: {
     landing: 'data:image/png;base64,' + b64('assets', 'sprites', 'design-v33', 'landing.png'),
     clinch: 'data:image/png;base64,' + b64('assets', 'sprites', 'design-v33', 'clinch.png')
@@ -171,6 +186,10 @@ const beltCode = beltBegin+'\nconst BELT_ART_SOURCES = CB_ASSETS.beltArt;\n'+
   fs.readFileSync(path.join(root,'assets/audio/eclipse.js'),'utf8')+'\n'+
   fs.readFileSync(path.join(root,'assets/belt/krauss.js'),'utf8')+'\n'+
   fs.readFileSync(path.join(root,'assets/belt/eclipse-twins.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/belt/requiem.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/belt/last-act.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/belt/sunrise-art.js'),'utf8')+'\n'+
+  fs.readFileSync(path.join(root,'assets/belt/sunrise-film.js'),'utf8')+'\n'+
   fs.readFileSync(path.join(root,'assets/belt/eclipse.js'),'utf8')+'\n'+
   fs.readFileSync(path.join(root,'assets/belt/engine.js'),'utf8')+'\n'+beltEnd;
 if(find(html,beltBegin)>=0) html=cut(html,beltBegin,beltEnd,beltCode);

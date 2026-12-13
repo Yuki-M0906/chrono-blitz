@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('assert/strict'),path=require('path');
 (async()=>{const b=await chromium.launch({headless:true,executablePath:'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe'});try{
- const p=await b.newPage();await p.addInitScript(()=>window.requestAnimationFrame=()=>0);await p.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href);
+ const p=await b.newPage();await p.addInitScript(()=>window.requestAnimationFrame=()=>0);await p.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
  const checks=await p.evaluate(()=>{sound.init=()=>{};sound.playBGM=()=>{};sound.announce=()=>{};fighterVoice.play=()=>false;const out=[];
  const check=(v,n)=>{if(!v)throw Error(n);out.push(n);};
  const setup=(id=0)=>{input.keys={};input.just={};game.startStreet(id);const s=game.street;s.intro=0;s.enemies=[];s.props=[];s.items=[];s.player.x=400;s.player.y=540;s.player.invuln=0;return s;};

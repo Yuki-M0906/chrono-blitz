@@ -17,7 +17,7 @@ const frames=(page,n=4)=>page.waitForTimeout(n*17+40);
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe'});
  const out={},errors=[];const check=(b,m)=>{assert(b,m);out[m]=true;};
  const open=async()=>{const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage();
-  page.on('pageerror',e=>errors.push(e.message));await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href);
+  page.on('pageerror',e=>errors.push(e.message));await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href,{timeout:180000}); // v4.2.1 [TEST-444] the 42 packs take 27-30 s to load, right at the default 30 s limit
   await page.evaluate(()=>Promise.all([FighterSprites.ready,StageArt.ready,BeltArt.ready]));await page.waitForTimeout(900);return page;};
  // Canvas position of a point given in game coordinates (1280x720).
  const at=async(page,x,y)=>{const r=await page.evaluate(()=>{const b=canvas.getBoundingClientRect();return {x:b.left,y:b.top,w:b.width,h:b.height};});return [r.x+x*r.w/1280,r.y+y*r.h/720];};

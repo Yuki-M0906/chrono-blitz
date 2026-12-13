@@ -34,7 +34,7 @@ let browser;
 (async()=>{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe',args:['--mute-audio']});
  const context=await browser.newContext({viewport:{width:1440,height:940}});await context.addInitScript(()=>window.requestAnimationFrame=()=>0);
- const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href);
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href,{timeout:180000});
  const loaded=await page.evaluate(async()=>{await Promise.all([FighterSprites.ready,BeltArt.ready,StageArt.ready]);sound.init=()=>{};sound.playBGM=()=>{};sound.announce=()=>{};fighterVoice.play=()=>false;return{shared:[...FighterSprites.sheets.keys()].filter(key=>!key.endsWith('-locomotion')).length,boss:BeltArt.bossSheets.size,dash:BeltArt.dashSheets.size,errors:[...FighterSprites.errors,...BeltArt.errors],cell:FighterSprites.cell,scale:FighterSprites.visualScale};});
  assert.deepEqual(loaded,{shared:18,boss:3,dash:6,errors:[],cell:384,scale:1.15});
  const cells=await page.evaluate(()=>{

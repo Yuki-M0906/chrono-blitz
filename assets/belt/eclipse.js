@@ -1,23 +1,22 @@
-// v4.0.0 • ECLIPSE CITADEL. The arenas share one screen of world coordinates.
-// All seven duels use StreetActor, the normal control, damage, grapple and recovery code.
-class EclipseStage {
+// v4.1.0 • ECLIPSE CITADEL. LastAct owns the finale, this class owns the seven original gates.
+class EclipseStage extends LastAct {
   static roster = [
     // sheet / name / subtitle / costume height / HP / accent / move deck / intro
     ['voss','IRON VOSS','白狼の鉄拳',231,1080,'#ff804b',['rush','quake','fist','rush','core'],'白い毛皮に傷をつけるなよ。お前の最後の仕事だ。'],
     ['maw','FURNACE MAW','蒼炎の獣',271,1240,'#52dfff',['core','quake','rush','fist','quake'],'炉心温度、測定限界を突破。青い炎が床を走る！'],
     ['oswald','IRON SHOGUN','白刃の大将軍',253,1330,'#ffca52',['fist','rush','core','quake','rush'],'二度目の果たし合いだ。今度こそ、我が名を刻んでやる！'],
-    ['vesper','VESPER','翡翠の女王',263,1420,'#96fc62',['core','rush','quake','fist','core'],'脱皮した女王の猛毒が、培養槽のガラスを溶かしていく。'],
+    ['vesper','VESPER MATRIARCH','翡翠の女王',263,1420,'#96fc62',['core','rush','quake','fist','core'],'脱皮した女王の猛毒が、培養槽のガラスを溶かしていく。'],
     ['warden','WARDEN MALAKOV','獄紫の処刑人',244,1530,'#e18aff',['quake','core','fist','rush','core'],'この島では、俺の判決がすべてだ。'],
     ['drake','CAPTAIN DRAKE','嵐を駆る亡霊',226,1620,'#62eeff',['rush','fist','core','rush','quake'],'上空一万メートルで、決着をつけておくべきだったな。'],
-    ['krauss','OTTO KRAUSS','半機神クラウス',292,3150,'#ff853e',['core','fist','rush','quake','fist','core','rush'],'ルカ、ミーシャ。夜明けを待つ愚か者に、永遠の闇をくれてやれ。']
+    ['krauss','ERNST VON EISENWALD','不死の独裁者',362,3150,'#ff853e',['core','fist','rush','quake','fist','core','rush'],'さあ、最後の実験を始めよう。']
   ];
   static stage = {
-    title:'ECLIPSE CITADEL', jp:'日蝕要塞を攻略し、クラウスと双子を倒せ。',boss:'krauss',bossName:'OTTO KRAUSS',music:400,
+    title:'ECLIPSE CITADEL', jp:'日蝕要塞を攻略し、アイゼンヴァルトを倒せ。',boss:'krauss',bossName:'ERNST VON EISENWALD',music:400,
     areas:['LAST HARBOR','BLUE FOUNDRY','HALL OF BLADES','HIVE ZERO','PANOPTICON','TEMPEST DOCK','ECLIPSE THRONE'].map((name,i)=>({
       left:0,right:1280,name:'0'+(i+1)+'  /  '+name,
       jp:['メリディアン湾','灼熱の製錬炉','白刃の大広間','異形の培養槽','監視塔・最上階','空中ドック','日蝕の玉座'][i],
       waves:[i===6?['boss','bg_luka','bg_misha']:['boss']]
-    }))
+    })).concat(LastAct.pairs.map((pair,i)=>({left:0,right:1280,name:'THE LAST PARADE',jp:'中央動力炉  /  ROUND '+(i+1),waves:[['boss','boss']]})))
   };
   static arts = [
     ['鉄槌連打','地割れ三連','紅蓮の流星群','白狼二段突進'],
@@ -39,7 +38,7 @@ class EclipseStage {
     ['core','皆既日蝕','上下二段の光線を順にかわせ']
   ];
   constructor(s) {
-    s.intro=0;
+    super();s.intro=0;
     this.music=0; this.rounds=[]; this.scene='story'; this.age=0;
     this.enter(s,0);
     EclipseAudio.start(sound,0);
@@ -57,25 +56,11 @@ class EclipseStage {
     const p=s.player;
     p.settle();p.pose('IDLE');p.facing=1;p.x=206;p.y=545;p.airX=p.airY=0;
     p.queue=0;p.chain=0;p.throwLanding=false;p.brakeTicks=0;
-    const [id,name,title,h,hp,color]=EclipseStage.roster[i];
-    this.color=color;
-    const e=this.leader=s.spawnEnemy('boss',i===6?828:932,i===6?538:540);
-    Object.assign(e,{eclipseId:id,kind:'boss',label:name,scale:id==='krauss'?1:h/188,drawHeight:h,
-      hp,maxHp:hp,hudHp:hp,damage:40+2*i,value:i===6?30000:6500+950*i,speed:[3.3,2.7,3.4,3.5,3.2,4,2.65][i],
-      facing:-1,cooldown:20,moveIndex:0,recoveries:0,accent:color,role:'boss'});
-    if(i===6){
-      this.music=1;EclipseAudio.start(sound,1);e.pose('INTRO');
-      for (const [who,x,y,tint] of [['luka',548,599,'#ff526c'],['misha',1086,478,'#79b9ff']]) {
-        const a=s.spawnEnemy('bg_'+who,x,y);
-        Object.assign(a,{eclipseId:who,kind:'boss',label:'Ω '+who.toUpperCase(),accent:tint,
-          facing:-1,drawHeight:216,hp:940,maxHp:940,hudHp:940,damage:31,value:9400,
-          speed:4.05,enraged:true,cooldown:18,role:'boss'});
-      }
-    }
-    this.members=s.enemies.slice();
+    this.populate(s,i);
   }
   intro(s) {
     this.scene='intro';this.age=0;
+    if(this.parade){this.change('parade');return;}
     const id=this.leader.eclipseId;
     if (s.area===6) EclipseAudio.fx(sound,'roar');
     else if(VOICE_PROFILES[id]?.lines?.intro && ['voss','maw','vesper','warden'].includes(id))
@@ -87,14 +72,14 @@ class EclipseStage {
     s.tick++;this.age++;
     for(const a of [s.player,...s.enemies]) { a.animTick++; if(a.state==='INTRO')a.f++; }
     const skip=this.age>25 && STREET.press('Enter','Space');
+    if(this.interlude(s,skip))return true;
     if(this.scene==='story' && (skip||this.age>=270)) this.intro(s);
     else if(this.scene==='gate'){
-      if(this.age===33)this.enter(s,s.area+1);
+      if(this.age===33)this.enter(s,s.area===5?7:s.area+1);
       if(this.age>=68)this.intro(s);
     } else if(this.scene==='intro' && (skip||this.age>=(s.area===6?230:140))) {
       if(skip)fighterVoice.stopAll();
-      this.scene='';this.age=0;this.startTick=s.tick;s.twinNext=s.tick+54;
-      this.leader.pose('IDLE');input.just={};
+      this.startBattle(s);
     }
     return true;
   }
@@ -105,11 +90,14 @@ class EclipseStage {
     const p=s.player;
     if(s.alive().length){
       this.effectsTick(s);
-      if(s.area===6)this.duet(s);
+      this.extraTick(s);
+      if(this.parade)this.linkTick(s);
+      if(s.area===6)this.finalTick(s);
       return;
     }
+    if(this.parade){this.nextWave(s);return;}
     if (s.area===6) {
-      if(!s.rising&&!s.grapple) s.beginFinale(this.last || this.members.find(a=>!a.dead) || this.leader);
+      if(!s.rising&&!s.grapple) s.beginFinale(this.leader);
       return;
     }
     if(!this.firstDown){
@@ -137,7 +125,7 @@ class EclipseStage {
     }
   }
   clearDangers(s) {
-    this.bolts=[];this.rays=[];this.pulses=[];this.warn=null;
+    this.link=null;this.hazards=[];this.bolts=[];this.rays=[];this.pulses=[];this.warn=null;
     s.twinVolley=[];s.bossBeams=[];s.bossHazards=[];s.twinCallUntil=0;
   }
   burst(s,x,y,color,radius) {
@@ -159,28 +147,31 @@ class EclipseStage {
   ai(s,e) {
     const p=s.player;
     if(e.hp<=0||e.dead||p.dead||s.finale)return;
-    if(e.twin) {
-      if(e.state==='TWIN_WINDUP'||e.state==='TWIN_ATTACK')return s.twinAI(e);
-      if(!STREET.ready(e))return;
-      const flank=e.twin==='luka'?-1:1;
-      const target=STREET.clamp(p.x+flank*(e.twin==='luka'?178:265),s.backWall+34,s.gate-34);
-      return this.pursue(s,e,target,p.y+flank*41);
-    }
+    if(e.state==='CHOIR'||e.state==='CROWN'||e.state==='PACT'||this.waiting(s,e))return;
+    if(e.twin)return this.seraph(s,e);
     if(e.state==='ECLIPSE')return this.moveTick(s,e);
     e.returning=false;
-    if(this.warn?.move)this.warn=null;
+    if(this.warn?.move&&this.warn.owner===e)this.warn=null;e.warn=null;
+    if(e.state==='EVADE'){e.y=STREET.clamp(e.y+e.guardDirection*4.3,442,624);if(e.f>=15){e.pose('IDLE');e.cooldown=0;}return;}
     if(!STREET.ready(e))return;
-    const awaken=!e.enraged && e.hp<=e.maxHp*(s.area===6 ? .48 : .52);
+    const i=e.gateId;
+    const awaken=!e.enraged && i!==6 && e.hp<=e.maxHp*.70;
+    // Evade repeated long-range attacks and guard an oncoming dash once per cooldown.
+    if(!awaken&&!e.counterReady&&i<6&&!e.copy&&Math.abs(p.y-e.y)<32&&s.tick>=(e.guardUntil||0)&&
+      (p.state==='STREET_DASH'||s.heroProjectiles.some(q=>Math.abs(q.x-e.x)<220))&&Math.abs(p.x-e.x)>142){
+      e.guardUntil=s.tick+146;e.evades++;e.guardDirection=p.y>531?-1:1;
+      e.pose('EVADE');return;
+    }
     // After two trips to the floor, leave a visible, dodgeable way out of repeated launchers.
     const counter=e.counterReady && (s.area!==6 || e.enraged);
     if(awaken) {
       e.enraged=true;s.bossPhase=2;this.flash=10;s.shake=10;
       this.burst(s,e.x,e.y,e.accent,226);
       EclipseAudio.fx(sound,'phase');
-      if(s.area===6)EclipseAudio.fx(sound,'roar');
+      this.focus=26;this.focusId=i;
     }
-    const deck=EclipseStage.roster[s.area][6], gap=Math.abs(p.x-e.x);
-    const [special,title,tip]=EclipseStage.awaken[s.area];
+    const deck=EclipseStage.roster[i][6], gap=Math.abs(p.x-e.x);
+    const [special,title,tip]=EclipseStage.awaken[i];
     let move=awaken?special:deck[e.moveIndex%deck.length];
     if(gap>335&&move==='fist')move='rush';
     const close=gap<(move==='fist'?180:move==='quake'?325:850);
@@ -190,13 +181,17 @@ class EclipseStage {
     }
     e.counterReady=false;e.ultimate=awaken;
     e.moveIndex++;e.facing=p.x<e.x?-1:1;e.darkMove=move;e.darkTime=0;e.moveHit=false;
-    e.duration=(s.area===6?116:95)-(e.enraged?14:0)+(move==='core'?14:0);
-    if(awaken)e.duration+=26;
+    e.duration=(i===6?(e.act===4?63:e.act===3?80:96):[85,118,84,89,105,77][i])-(e.enraged&&i!==6?11:0)+(move==='core'?14:0);
+    if(i<6||e.undead){
+      const tempo=e.avenging||e.undead?.52:e.copy?.62:e.enraged?.72:.8;
+      e.duration=Math.max(48,Math.round(e.duration*tempo));
+      if(awaken)e.duration+=13;
+    }
     if(awaken||counter)e.invuln=Math.max(e.invuln,Math.ceil(.4*e.duration)+2);
     e.darkLane=STREET.clamp(p.y,STREET.top,STREET.bottom);e.darkX=p.x;e.pose('ECLIPSE');
     const idx=['fist','quake','core','rush'].indexOf(move);
     const advice=['背後へ回れ','赤い予兆から離れろ','光の帯をかわせ','突進の軸を外せ'];
-    this.warn={move:true,title:awaken?'覚醒  /  '+title:(counter?'反撃  /  ':'')+EclipseStage.arts[s.area][idx],
+    this.warn=e.warn={move:true,owner:e,title:awaken?'覚醒  /  '+title:(counter?'反撃  /  ':'')+EclipseStage.arts[i][idx],
       detail:awaken?tip:advice[idx],until:s.tick+Math.ceil(e.duration*.68)};
     sound.playSwing(true);
   }
@@ -206,31 +201,12 @@ class EclipseStage {
     const dx=STREET.clamp(x-e.x,-v,v),dy=STREET.clamp(y-e.y,-v*.63,v*.63);
     e.walkTo(s.enemyStep(e,dx,25),STREET.clamp(e.y+dy,STREET.top,STREET.bottom),Math.abs(x-e.x)>240);
   }
-  duet(s) {
-    if(s.player.dead||s.tick<s.twinNext)return;
-    const live=s.twins.filter(a=>a.hp>0&&!a.dead);
-    if(!live.length)return;
-    const free=live.filter(a=>STREET.ready(a)&&!a.cooldown);
-    if(!free.length||(free.length!==live.length&&s.tick-s.twinNext<42))return;
-    const turn=this.pairIndex++%4;
-    const names=['紅蒼挟撃','流星輪舞','双極十字閃','零距離挟撃'];
-    s.twinCall=names[turn];s.twinCallUntil=s.tick+70;
-    const two=free.length===2;
-    for(const a of free){
-      const mode=a.twin==='luka'?(turn%2?'tonfa':'spear'):(turn%2?'parasol':'rings');
-      a.eclipseTurn=turn;
-      s.beginTwinAttack(a,mode,(two?42:32)+(a.twin==='misha'?8:0),turn%2);
-    }
-    if(two&&turn===2)s.spawnTwinEclipseCross(s.player.x,s.player.y);
-    if(turn===1&&this.leader.hp<=0)s.spawnBossLightningPillars(3,s.player.x,'#e98dff',31);
-    s.twinNext=s.tick+(two?157:130)-(this.leader.hp<=0?12:0);
-    fighterVoice.play(free[turn%free.length].twin,'combo',1,84);
-  }
   moveTick(s,e) {
     const p=s.player,move=e.darkMove;
     const impact=Math.ceil(.4*e.duration),end=Math.floor(.68*e.duration);
-    const f=e.f-impact, dir=e.facing, i=s.area;
+    const f=e.f-impact, dir=e.facing, i=e.gateId;
     e.darkTime=Math.min(1,e.f/e.duration);
+    this.follow(s,e,i,f);
     if(f<0) {
       if(f<-17) e.y=STREET.clamp(e.y+STREET.clamp(e.darkLane-e.y,-3.3,3.3),STREET.top,STREET.bottom);
       if(f===-12)s.effects(e.x,e.y-112,e.accent,6);
@@ -238,12 +214,14 @@ class EclipseStage {
     }
     if(!f) {
       s.shake=Math.max(s.shake,move==='quake'?14:7);
-      EclipseAudio.fx(sound,move);this.attack(s,e,i);
+      EclipseAudio.fx(sound,move);
+      const n=s.bossHazards.length;this.attack(s,e,i);
+      for(let j=n;j<s.bossHazards.length;j++)s.bossHazards[j].owner=e;
     }
     if(e.f<=end){
       if(move==='rush') {
         const phase=f/(end-impact);
-        const v=(i===5?27:i===6?22:23)*(0.48+Math.sin(Math.PI*phase)*.79);
+        const v=(i===6&&!e.undead?22:i===5?39:35)*(0.48+Math.sin(Math.PI*phase)*.79);
         e.x=s.enemyStep(e,dir*v,32);
         if(f%3===0)s.effects(e.x-dir*52,e.y-12,e.accent,5);
       }
@@ -251,6 +229,7 @@ class EclipseStage {
       const dx=(p.x-e.x)*dir,dy=Math.abs(p.y-e.y);
       const strike=move==='fist'&&f<=10&&dx>-40&&dx<(i===6?217:193)&&dy<42;
       const dash=move==='rush'&&dx>-45&&dx<(i===6?158:118)&&dy<34;
+      if(e.copy){const zone=e.copyZone||(e.copyZone={owner:e,damage:e.damage});this.collateral(s,zone,a=>{const x=(a.x-e.x)*dir;return a.z<106&&((move==='rush'&&x>-45&&x<118&&Math.abs(a.y-e.y)<34)||(move==='fist'&&x>-40&&x<193&&f<=10&&Math.abs(a.y-e.y)<42));});}
       if((strike||dash)&&!e.moveHit&&p.z<106)
         this.connect(s,e,dir,e.damage+(i===6?12:0),dash?'charge':'boss');
     }
@@ -258,9 +237,11 @@ class EclipseStage {
     if(e.f>=e.duration) {
       if(move==='rush' && !e.returning && (i===5||e.enraged&&[0,2,6].includes(i))) {
         e.returning=true;e.facing=p.x>e.x?1:-1;e.darkLane=p.y;e.moveHit=false;
-        e.darkTime=0;e.duration=76;e.pose('ECLIPSE');return;
+        e.darkTime=0;e.duration=e.act===4?76:e.undead||e.copy?47:57;e.copyZone=null;
+        this.warn=e.warn={move:true,owner:e,title:'折り返し  /  '+EclipseStage.arts[i][3],detail:'赤い帯をもう一度かわせ',until:s.tick+52};
+        e.pose('ECLIPSE');return;
       }
-      e.returning=false;e.cooldown=e.ultimate?32:e.enraged?14:25;e.ultimate=false;e.pose('IDLE');
+      e.returning=false;e.copyZone=null;e.cooldown=e.undead||e.copy?2:i<6?(e.enraged?5:9):e.act===4?3:e.enraged?14:25;e.ultimate=false;e.pose('IDLE');
     }
   }
   connect(s,source,dir,damage,type='boss'){
@@ -281,10 +262,10 @@ class EclipseStage {
       if(i===5)s.spawnBossTsunami(ty,-d,33);
       if(i===6&&s.twins.some(a=>a.hp>0))s.twinNext=Math.min(s.twinNext,s.tick+5);
     }
-    const bolt=(off,vy,v=11,delay=0,kind='spark')=>this.bolts.push({
+    const bolt=(off,vy,v=11,delay=0,kind='spark')=>this.bolts.push({owner:e,
       x:x+d*65,y:STREET.clamp(y+off,STREET.top+6,STREET.bottom-6),dir:d,vx:v*d,vy,
       age:-delay,col,damage:dmg,kind});
-    const beam=(off,color,delay,len)=>this.rays.push({x:x+d*(i===6?69:61),
+    const beam=(off,color,delay,len)=>this.rays.push({owner:e,x:x+d*(i===6?69:61),
       y:STREET.clamp(y+off,STREET.top+10,STREET.bottom-10),dir:d,height:i===6?171:i===1?170:125,
       age:-delay,life:len,col:color,damage:i===6?64:46});
     if(m==='core'){
@@ -312,7 +293,7 @@ class EclipseStage {
     } else if(m==='quake'){
       const cx=STREET.clamp(x+d*84,50,W-50);
       this.burst(s,cx,y,col,268);s.addBossCrater(cx,y,.86);
-      this.pulses.push({x:cx,y,col,age:0,damage:dmg+6});
+      this.pulses.push({owner:e,x:cx,y,col,age:0,damage:dmg+6});
       if(i===0||i===6) s.spawnBossQuakeTriple(cx,y,d,34);
       if(i===1)s.spawnBossGeysers(cx,y,d,6,dmg);
       if(i===2||i===5)s.spawnBossLightningPillars(strong?6:4,tx,col,dmg);
@@ -337,20 +318,23 @@ class EclipseStage {
   effectsTick(s){
     const p=s.player;
     for(const b of this.bolts){
-      if(++b.age<0)continue;
+      if(++b.age<=0)continue;
       b.x+=b.vx;b.y+=b.vy;
       if(b.y<STREET.top||b.y>STREET.bottom)b.vy*=-1;
-      if(!b.moveHit&&Math.abs(b.x-p.x)<39&&Math.abs(b.y-p.y)<22&&p.z<76)
+      if(b.age>1)this.collateral(s,b,a=>Math.abs(b.x-a.x)<39&&Math.abs(b.y-a.y)<22&&a.z<76);
+      if(!b.moveHit&&b.age>1&&Math.abs(b.x-p.x)<39&&Math.abs(b.y-p.y)<22&&p.z<76)
         this.connect(s,b,b.dir,b.damage,b.kind==='acid'?'alienAcid':'twinRing');
     }
     for(const b of this.rays){
       if(++b.age<0)continue;
       if(b.age===1)sound.playHit('heavy');
-      if(!b.moveHit&&(p.x-b.x)*b.dir>=-16&&Math.abs(b.y-p.y)<32&&p.z<118)
+      if(b.age>1)this.collateral(s,b,a=>(a.x-b.x)*b.dir>=-16&&Math.abs(a.y-b.y)<32&&a.z<118);
+      if(!b.moveHit&&b.age>1&&(p.x-b.x)*b.dir>=-16&&Math.abs(b.y-p.y)<32&&p.z<118)
         this.connect(s,b,b.dir,b.damage);
     }
     for(const h of this.pulses){
       h.age++;
+      this.collateral(s,h,a=>a.z<32&&Math.abs(Math.hypot(a.x-h.x,(a.y-h.y)*2.55)-h.age*14)<33);
       const dist=Math.hypot(p.x-h.x,(p.y-h.y)*2.55);
       if(!h.moveHit&&Math.abs(dist-h.age*14)<33&&p.z<32)this.connect(s,h,p.x>h.x?1:-1,h.damage);
     }
@@ -421,6 +405,7 @@ class EclipseStage {
     }
   }
   static body(a,c) {
+    if(SunriseArt.body(a,c))return true;
     if(a.twin)return EclipseTwins.draw(a,c);
     if(a.eclipseId==='krauss')return Krauss.draw(a,c);
     const cells=this.cels[a.eclipseId],img=BeltArt.images.get('eclipse-'+a.eclipseId);
@@ -461,6 +446,7 @@ class EclipseStage {
     c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.restore();
   }
   background(s,c){
+    if(SunriseFilm.field(this,s,c))return;
     const t=s.tick,i=s.area,scene=BeltArt.images.get('eclipse-scene-'+(i+1));
     c.save();c.fillStyle='#0c0f17';c.fillRect(0,0,W,720);
     // Calibrate the rear lip of every slab to y=410. Only the empty floor is foreshortened.
@@ -516,7 +502,8 @@ class EclipseStage {
   }
   floor(s,c) {
     c.save();
-    const e=this.leader,t=s.tick;
+    const t=s.tick;SunriseFilm.danger(this,s,c);
+    for(const e of this.members){
     if(e.state==='ECLIPSE'&&e.darkTime<.4&&e.hp>0) {
       if(e.invuln>0) {
         c.strokeStyle='#ffd080';c.lineWidth=3;c.beginPath();
@@ -524,22 +511,23 @@ class EclipseStage {
         c.setLineDash([16,11]);c.lineDashOffset=-t*3;c.beginPath();c.ellipse(e.x,e.y,97,24,0,0,Math.PI*2);c.stroke();c.setLineDash([]);
       }
       const m=e.darkMove,d=e.facing;
-      const w=m==='fist'?228:m==='rush'?820:1240;
+      const w=m==='fist'?(e.gateId===6?260:236):m==='rush'?910:1240;
       const h=m==='rush'?34:m==='fist'?42:32;
       c.fillStyle='#ff3c522d';c.lineWidth=2;c.strokeStyle='#ff686b';
       if(m==='quake'){
         for(let k=0;k<2;k++){
-          c.beginPath();const r=k?242:32+e.darkTime*512;
-          c.ellipse(e.x+d*84,e.y,r,r/2.55,0,0,Math.PI*2);if(k)c.fill();c.stroke();
+          c.beginPath();const r=k?285:32+e.darkTime*622;
+          c.ellipse(STREET.clamp(e.x+d*84,50,W-50),e.y,r,r/2.55,0,0,Math.PI*2);if(k)c.fill();c.stroke();
         }
       }else{
-        c.fillRect(e.x,e.y-h,w*d,h*2);c.strokeRect(e.x,e.y-h,w*d,h*2);
+        c.fillRect(e.x-45*d,e.y-h,(w+45)*d,h*2);c.strokeRect(e.x-45*d,e.y-h,(w+45)*d,h*2);
         c.beginPath();
         for(let j=0;j<w-42;j+=64){
           const x=e.x+d*(j+t%16*4);
           c.moveTo(x,e.y-12);c.lineTo(x+d*14,e.y);c.lineTo(x,e.y+12);
         }c.stroke();
       }
+    }
     }
     for(const b of this.rays)if(b.age<0){
       c.fillStyle='#ff524335';c.strokeStyle=b.col;
@@ -552,6 +540,7 @@ class EclipseStage {
     c.restore();
   }
   foreground(s,c){
+    SunriseFilm.power(this,s,c);
     const e=this.leader;
     c.save();c.globalCompositeOperation='lighter';
     if (e.state==='ECLIPSE'&&e.darkTime<.4&&e.hp>0) {
@@ -593,15 +582,7 @@ class EclipseStage {
       c.save();c.globalAlpha=this.flash*.032;c.fillStyle=this.color;c.fillRect(0,0,W,641);c.restore();
     }
     c.save();
-    for(let j=0;j<7;j++){
-      c.fillStyle=j<s.area?'#8ee5ce':j===s.area?this.color:'#354355';
-      c.fillRect(919+j*46,96,40,6);
-    }
-    text(s.area===6?'FINAL BATTLE   /   残り '+s.alive().length+' 人':'BOSS RUSH     '+(s.area+1)+' / 7',918,120,12,'#dfedf6','left');
-    if(!s.finale&&this.warn&&this.warn.until>t&&(!this.warn.move||this.leader.state==='ECLIPSE')){
-      s.hudPanel(c,905,139,345,61,this.color);
-      text(this.warn.title,922,165,18,this.color,'left');text(this.warn.detail,922,186,13,'#ffeac8','left');
-    }
+    SunriseFilm.status(this,s,c,text);
     if(!s.locked&&!this.scene){
       s.hudPanel(c,470,212,340,75,'#8de8c6');
       text('BREAK   /   '+this.leader.label+'   K.O.',640,243,18,'#9bf7e4');
@@ -622,18 +603,20 @@ class EclipseStage {
     STREET.text(c,String(Math.max(0,Math.ceil(s.timer/60))).padStart(3,'0'),0,21,34,ink,'center','900');
     c.restore();
     s.hudPanel(c,900,20,356,108,this.color);
-    STREET.text(c,s.areaData().name,918,49,18,'#ffe0af','left','800');
-    STREET.text(c,s.areaData().jp+'  /  '+(s.locked?'敵を一掃せよ':'先へ進め →'),918,76,14,'#c6d2da');
+    STREET.text(c,final?['','I   /   TRINITY','II   /   OVERHEAT','III   /   LAST HEARTBEAT','III   /   REDLINE','IV   /   REVENANT'][this.phase]:s.areaData().name,918,49,18,'#ffe0af','left','800');
+    STREET.text(c,final?(this.phase===5?'不死者の復活  /  吸収をかわせ':this.phase>2?'要塞屋上  /  心臓を破壊せよ':'日蝕の玉座  /  不死の独裁者を倒せ'):s.areaData().jp+(this.parade?'':'  /  '+(s.locked?'敵を一掃せよ':'先へ進め →')),918,76,14,'#c6d2da');
   }
   bars(s,c){
     this.members.forEach((a,i)=>{
-      const x=i===2?252:44, y=i?173:136, w=i?192:400;
+      if(a.twin&&this.phase>=3)return;
+      const x=i===2?252:44, y=i?173:136, w=a.twin?192:400;
       STREET.text(c,a.label,x,y,13,a.accent,'left','900');
-      STREET.text(c,a.hp<=0?'K.O.':(a.enraged?'RAGE   ':'')+Math.ceil(a.hp)+' / '+a.maxHp,x+w,y,11,'#fce6c6','right','800');
+      STREET.text(c,a.hp<=0?(a.twin?'LINK OFF':'K.O.'):(a.enraged?'RAGE   ':'')+Math.ceil(a.hp)+' / '+a.maxHp,x+w,y,11,'#fce6c6','right','800');
       s.drawHealth(c,a,x,y+5,w,12,a.accent);
     });
   }
   card(s,c,text){
+    if(SunriseFilm.interlude(this,s,c))return;
     const age=this.age, i=s.area, row=EclipseStage.roster[i], tr=i===6;
     c.save();
     if(this.scene==='gate'){
@@ -645,7 +628,7 @@ class EclipseStage {
         c.strokeStyle=this.color;c.lineWidth=4;c.beginPath();c.moveTo(d*69,-12);c.lineTo(-d*79,730);c.stroke();
         c.restore();
       }
-      if(u>.88)text('E C L I P S E     /     0'+(age<33?i+2:i+1),640,363,24,'#ffe6ba');
+      if(u>.88)text((this.parade||i===5&&age<33)?'THE LAST PARADE':'E C L I P S E     /     0'+(age<33?i+2:i+1),640,363,24,'#ffe6ba');
     }else if(this.scene==='story'){
       const ch=STREET.story[7];
       // v4.0.1 [FIX-425] A picture that failed to load must not stop the frame loop.
@@ -660,7 +643,7 @@ class EclipseStage {
       c.fillStyle='#de7145';c.fillRect(x,337,435*Math.min(1,age/32),3);
       ch.briefing.split('。').filter(Boolean).forEach((line,j)=>text(line+'。',x,385+34*j,19,'#f1ece7','left'));
       text(s.player.data.name+'    「'+ch.quotes[s.player.data.id]+'」',x,538,20,s.player.data.color,'left');
-      text('日蝕要塞に突入し、歴代の首領と最後の3人を倒せ。',640,633,17,'#e5c18c');
+      text('六つの門を突破し、双子を操る不死の独裁者を倒せ。',640,633,17,'#e5c18c');
     } else {
       const life=tr?230:140, u=age/life;
       const slide=1100*(Math.max(0,1-age/17)**3-Math.max(0,1-(life-age)/17)**3);
@@ -677,11 +660,7 @@ class EclipseStage {
       c.restore();
       c.fillStyle=row[5];c.fillRect(0,y-4,Math.min(1,age/18)*W,3);
       const x=56-slide*.32;
-      if(tr){
-        text('FINAL BOSS    /    日蝕の玉座',x,85,20,'#ffca91','left');
-        text('OTTO KRAUSS',640,508,54,'#fff4d4');
-        text('Ω LUKA    +    Ω MISHA',640,546,24,'#fcbe90');
-      }else{
+      {
         text('GATE  0'+(i+1)+'    /    '+row[2],x,242,21,row[5],'left');
         text(row[1],x,311,i===4?44:51,'#ffefdf','left');
         text('OVERDRIVE     '+String(i+1).padStart(2,'0'),x,361,17,row[5],'left');
@@ -692,34 +671,5 @@ class EclipseStage {
     if(this.scene!=='gate')text('ENTER  /  SPACE   スキップ',1215,686,13,'#b0c1d4','right');
     c.restore();
   }
-  ending(s,c){
-    const t=s.resultTick;
-    c.save();
-    c.fillStyle='#080f1c';c.fillRect(0,0,W,H);
-    const image=BeltArt.images.get('eclipse-scene-8');
-    const z=1+.095*Math.max(0,1-t/420)**2;
-    c.save();c.beginPath();c.rect(0,32,W,641);c.clip();
-    if(image)c.drawImage(image,-(z-1)*640,32-(z-1)*300,W*z,641*z);c.restore();
-    const shade=c.createLinearGradient(0,0,930,0);
-    shade.addColorStop(0,'#070b16fa');shade.addColorStop(.45,'#060c1ae3');shade.addColorStop(1,'#05102000');
-    c.fillStyle=shade;c.fillRect(0,32,W,641);
-    for(let j=0;j<42;j++){
-      c.fillStyle='rgba(255,242,189,.7)';
-      c.fillRect((j*259+t*.62)%1280,665-(j*123+t*(.3+j%7*.08))%615,2+j%3,2);
-    }
-    c.save();c.translate(956-s.player.x,586-s.player.displayY());s.player.render(c);c.restore();
-    const text=(v,x,y,size,col)=>STREET.text(c,v,x,y,size,col,'left','900',true);
-    text('08    /    DAYBREAK     •     '+s.player.data.name,74,124,20,'#ffd397');
-    text('ALL STAGES',70,211,74,'#f5eedc');text('CLEAR',70,286,78,'#ffbb61');
-    c.fillStyle='#ec995f';c.fillRect(74,311,Math.min(475,t*7),3);
-    text('クラウスの炉心が砕け、要塞は沈黙した。',75,360,21,'#ffe8c6');
-    text('メリディアン湾に、街の灯りがひとつずつ戻っていく。',75,397,20,'#fff4e5');
-    text('「'+STREET.story[7].ending[s.player.data.id]+'」',75,452,21,'#96f4ec');
-    text('SCORE    '+s.score.toLocaleString(),74,542,29,'#ffffff');
-    text('K.O.   '+s.kills+'        LIFE   × '+s.lives+'        BEST    '+s.bestScore.toLocaleString(),75,580,17,'#e4d4be');
-    if(t>45)text('ENTER  /  SPACE    ゲーム選択へ',74,704,15,'#dce8ec');
-    text('NEON UPRISING   /   END',995,704,15,'#f7d596');
-    if(t<47){c.globalAlpha=(1-t/47)**2;c.fillStyle='#fff2ce';c.fillRect(0,0,W,H);}
-    c.restore();
-  }
+  ending(s,c){SunriseFilm.ending(s,c);}
 }

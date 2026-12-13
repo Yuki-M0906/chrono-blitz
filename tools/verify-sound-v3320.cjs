@@ -5,7 +5,7 @@ const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_B
 try{
 const out=path.resolve('verification/sound-v3320');fs.mkdirSync(out,{recursive:true});
 const p=await b.newPage({viewport:{width:1280,height:720}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
-await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href);
+await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
 await p.evaluate(async()=>{await Promise.all([FighterSprites.ready,StageArt.ready,BeltArt.ready]);});
 await p.mouse.click(640,360);await p.keyboard.press('Enter');await p.waitForTimeout(800);
 const report=await p.evaluate(async()=>{

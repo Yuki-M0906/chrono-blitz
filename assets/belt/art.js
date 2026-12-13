@@ -48,7 +48,8 @@ const BeltArt = {
       img.onload = () => {
         try {
           this.images.set(id, img);
-          if (id.startsWith('district-')) this.prepareBoard(Number(id.slice(-1)), img, entry.horizon);
+          if (id.startsWith('rq-')) RequiemArt.prepare(id.slice(3), img);
+          else if (id.startsWith('district-')) this.prepareBoard(Number(id.slice(-1)), img, entry.horizon);
           else if (id.startsWith('metro-')) this.prepareMetroBoard(Number(id.slice(-1)),img,entry.horizon);
           else if (id.startsWith('resort-')) { const n=Number(id.slice(-1));this.prepareBoard(n,img,entry.horizon,this.resortBoards);this.prepareResortWater(n); }
           else if(id==='subway-train'){

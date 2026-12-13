@@ -11,7 +11,7 @@ for(const [f,hash] of Object.entries(hashes).filter(([f])=>!/^data\/(sprites-|be
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe',args:['--mute-audio']});
  const context=await browser.newContext({viewport:{width:1280,height:800}});await context.addInitScript(()=>window.requestAnimationFrame=()=>0);
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href);
+ await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href,{timeout:180000});
  const loaded=await page.evaluate(async()=>{await Promise.all([BeltArt.ready,FighterSprites.ready,StageArt.ready]);sound.init=()=>{};sound.playBGM=()=>{};sound.announce=()=>{};fighterVoice.play=()=>false;
   return {sheets:BeltArt.dashSheets.size,errors:BeltArt.errors,version:STREET.version};});
  assert.deepEqual(loaded,{sheets:6,errors:[],version:VERSION});

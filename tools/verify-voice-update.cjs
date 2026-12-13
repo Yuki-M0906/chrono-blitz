@@ -11,7 +11,10 @@ assert.deepEqual(profiles,manifest.profiles);
 const fighters=Object.entries(profiles).filter(([,p])=>Object.keys(p.lines).length===22),bosses=Object.entries(profiles).filter(([,p])=>Object.keys(p.lines).length===2);
 const total=Object.values(profiles).reduce((n,p)=>n+Object.keys(p.lines).length,0);
 assert.equal(fighters.length,6);assert.deepEqual(bosses.map(([id])=>id),['voss','maw']);
-assert.equal(Object.keys(sources).length,total);
+// v4.2.1 [TEST-444] The story clips of stage 8 (sun-* / rq-*) are packed from their own folders, outside the manifest.
+const story=[['sunrise','sun-'],['requiem','rq-']].flatMap(([dir,prefix])=>fs.readdirSync(path.join(voice,dir)).filter(f=>f.endsWith('.wav')).map(f=>{assert.ok(f.startsWith(prefix),f);return [f.slice(0,-4),path.join(voice,dir,f)];}));
+for(const [id,file] of story)assert.deepEqual(Buffer.from(sources[id].split(',')[1],'base64'),fs.readFileSync(file),'Embedded story clip differs from its source: '+id);
+assert.equal(Object.keys(sources).length,total+story.length);
 const names=new Set();let added=0,reworked=0,remastered=0,cinematic=0;
 for(const [id,p] of Object.entries(profiles)) {
   // v3.20.1: any profile that is not a 22-line fighter or a 2-line boss is a cinematic cast (the twins, VESPER's 6 creature sounds).

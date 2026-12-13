@@ -1,6 +1,6 @@
-// v4.0.0 · ECLIPSE CITADEL / original score & OTTO KRAUSS sound design
+// v4.0.0 · ECLIPSE CITADEL / original score & sound design for the final boss (EISENWALD, internal key krauss)
 // SoundEngine owns the clock, voice limits, gain sliders, reverb, ducking and
-// stopBGM. 400–402 are playback tags only, never indexes into ARCADE_TRACKS.
+// stopBGM. 400–405 are playback tags only, never indexes into ARCADE_TRACKS.
 const EclipseAudio = (() => {
   'use strict';
   const BASE = 400, TAU = 2 * Math.PI;
@@ -67,10 +67,32 @@ const EclipseAudio = (() => {
     [88,10,83,2,80,2,78,2], [76,14,0,2]);
 
   // 8-bar movements. Different orchestration on every return of a theme.
+  // Second movement. Sixteenth-note gallop, descending chromatic pedal
+  // and a double-time answer to the final three notes of Iron Apotheosis.
+  const blood=passage('Em F Em B Am F C B',
+    [76,2,76,1,79,1,83,3,82,1,79,2,78,2,76,4],[77,3,81,1,84,4,83,2,81,2,77,4],
+    [88,2,83,2,79,2,83,2,76,2,79,2,83,2,86,2],[87,5,83,3,78,4,75,4],
+    [81,2,88,1,86,1,84,2,83,2,81,3,76,3,72,2],[77,2,81,2,84,2,89,2,88,4,84,4],
+    [84,3,83,3,79,2,76,3,72,3,67,2],[71,2,75,2,78,2,81,2,83,2,87,2,90,2,87,2]);
+  const thunder=passage('C B Em G F Am B B',
+    [84,6,83,2,79,6,76,2],[83,6,81,2,78,4,75,4],[88,4,86,4,83,3,79,3,76,2],
+    [79,3,83,3,86,2,91,4,90,4],[89,6,88,2,84,6,81,2],[88,8,81,4,84,4],
+    [83,4,87,4,90,4,95,4],[95,3,90,3,87,2,83,2,78,2,75,4]);
+  const hunger=passage('Em F B Em F Em C B',
+    [64,1,64,1,76,2,75,2,71,2,70,2,71,2,76,4],[77,1,77,1,81,2,84,4,83,2,77,2,76,4],
+    [75,3,71,1,78,2,81,2,83,2,81,2,78,2,75,2],[76,6,0,2,64,1,64,1,71,2,76,4],
+    [77,2,81,2,89,2,88,2,84,2,83,2,81,2,77,2],[76,3,71,1,79,3,76,1,83,4,82,2,79,2],
+    [84,4,83,1,84,1,83,2,79,4,76,4],[75,2,78,2,81,2,83,2,87,2,83,2,78,2,75,2]);
+  const answer=passage('Csm A E B Csm A B E',
+    [76,3,71,7,0,6],[76,3,71,5,69,6,0,2],[68,6,71,3,76,7],[75,6,0,2,71,4,0,4],
+    [76,3,71,6,73,7],[76,3,71,5,69,4,73,4],[75,5,78,3,83,7,0,1],[80,4,76,9,0,3]);
   const scores = [
     { name:'Siege of the Sun', bpm:156, form:[ascent,skyline,ascent,vigil,skyline,ascent] },
     { name:'Iron Apotheosis', bpm:180, form:[machine,eclipse,tyrant,machine,tyrant,eclipse] },
-    { name:'Daybreak Evermore', bpm:124, form:[dawn,home,crown] }
+    { name:'Daybreak Evermore', bpm:124, form:[dawn,home,crown] },
+    { name:'Blood Meridian', bpm:196, form:[blood,thunder,tyrant,blood,machine,thunder] },
+    { name:'Dead Pulse', bpm:212, form:[hunger,machine,hunger,thunder,blood,hunger] },
+    { name:'Two Knocks', bpm:84, form:[answer,answer] }
   ];
 
   // Generate short source samples once per AudioContext. A separate PRNG
@@ -121,12 +143,25 @@ const EclipseAudio = (() => {
   function playStep(s,phase,step,t) {
     const bar=step>>4, i=step&15, section=bar>>3, b=bar&7, unit=s.stepDur;
     const { root, third, melody }=scores[phase].form[section][b];
-    const boss=phase===1, win=phase===2, end=win && bar>=22;
+    const boss=phase===1||phase===3||phase===4, win=phase===2, end=win && bar>=22;
     const hush=(win ? section===1 : boss ? section===2 : section===3) && b<4;
     const half=boss && (section===2 || (section===4 && b<4));
     const peak=win ? section===2 : section===5 || section===1 || (!boss && section===4);
     const drums=(key,vol,pan=0,speed=1,len=null) => s.sample(key,t,vol,speed,pan,len);
     const hit=(name,n,d,vol,pan=0) => s.note(name,n,t,d*unit,vol,pan);
+    if(phase===5){
+      if(i===0){
+        hit('lowStrings',root,15.7,.106,-.2);
+        if(section)hit('strings',root+12+third,15,.092,.28);
+      }
+      if(i===0||i===8||section&&i===12)hit('harp',root+(i===0?12:i===8?19:24),6,.097,.26);
+      if(melody[i]){
+        const [pitch,len]=melody[i];
+        hit('piano',pitch,len+.65,.18,b%2?.17:-.17);
+        if(b===7)hit('chimes',pitch,7,.085,-.24);
+      }
+      return;
+    }
     const fill=(b&3)===3 && i>=12 && !hush && !end;
     const answer=!win && (boss ? section===3 : section===2);
     const strums=hush ? riff.bridge : win ? riff.finale : half ? riff.half :

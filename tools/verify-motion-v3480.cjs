@@ -13,7 +13,7 @@ const path = require('node:path'), fs = require('node:fs');
     page.on('pageerror', e => errors.push(e.message));
     page.setDefaultTimeout(180000);
     await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
-    await page.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href);
+    await page.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
     const r = await page.evaluate(async shots => {
       const S = FighterSprites, B = BeltArt;
       await Promise.all([S.ready, StageArt.ready, B.ready]);

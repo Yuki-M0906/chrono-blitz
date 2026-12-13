@@ -16,7 +16,7 @@ const out=path.resolve('verification/climax-v3380');fs.mkdirSync(out,{recursive:
 const ctx=await b.newContext({viewport:{width:1280,height:720}});
 const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
 await p.addInitScript(()=>window.requestAnimationFrame=()=>0);
-await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href);
+await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
 const report=await p.evaluate(async()=>{
   await Promise.all([FighterSprites.ready,StageArt.ready,BeltArt.ready]);
   sound.init=()=>{};sound.playBGM=()=>{};sound.announce=()=>{};fighterVoice.play=()=>false;fighterVoice.playCry=()=>false;game.awaitStart=false;

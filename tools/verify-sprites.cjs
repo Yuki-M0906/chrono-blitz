@@ -18,7 +18,9 @@ const voiceManifest = JSON.parse(fs.readFileSync(path.join(root, 'assets/voices/
 // v3.21.0 [ANIM-217]: a character may have a fourth sheet, <id>-locomotion.png (walk / run). Count the ones that exist.
 const LOCOMOTION = fs.readdirSync(path.join(root, 'assets/sprites/design-v33')).filter(name => name.endsWith('-locomotion.png')).length;
 const PNG_TOTAL = 18 + LOCOMOTION + 2 + 4 + Object.keys(beltManifest.assets).length; // includes shared landing and clinch sheets
-const VOICE_TOTAL = Object.values(voiceManifest.profiles).reduce((n, p) => n + Object.keys(p.lines).length, 0);
+// v4.2.1 [TEST-444] plus the story clips of stage 8, which are packed from their own folders and are not in the manifest.
+const STORY_VOICES = ['sunrise', 'requiem'].reduce((n, d) => n + fs.readdirSync(path.join(__dirname, '..', 'assets/voices', d)).filter(f => f.endsWith('.wav')).length, 0);
+const VOICE_TOTAL = Object.values(voiceManifest.profiles).reduce((n, p) => n + Object.keys(p.lines).length, 0) + STORY_VOICES;
 const images = [...Object.values(packed.sprites), ...packed.stages.map(s=>s.src),
   ...Object.values(packed.beltArt).map(e=>e.src)];
 const audio = Object.values(packed.voices);
@@ -40,7 +42,7 @@ let browser;
   });
   const current = await context.newPage();
   current.on('pageerror', error => errors.push(error.message));
-  await current.goto(pathToFileURL(path.join(root, 'ai_studio_code.html')).href);
+  await current.goto(pathToFileURL(path.join(root, 'ai_studio_code.html')).href,{timeout:180000});
   const loaded = await current.evaluate(async () => {
     await FighterSprites.ready;
     await StageArt.ready;
@@ -191,7 +193,7 @@ let browser;
   const liveContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const live = await liveContext.newPage();
   live.on('pageerror', error => errors.push(error.message));
-  await live.goto(pathToFileURL(path.join(root, 'ai_studio_code.html')).href);
+  await live.goto(pathToFileURL(path.join(root, 'ai_studio_code.html')).href,{timeout:180000});
   await live.evaluate(async () => {
     await FighterSprites.ready;
     sound.init = () => {}; sound.playBGM = () => {}; sound.announce = () => {};
@@ -239,7 +241,7 @@ let browser;
   await audioContext.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
   const voicePage=await audioContext.newPage();
   voicePage.on('pageerror',error=>errors.push(error.message));
-  await voicePage.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href);
+  await voicePage.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href,{timeout:180000});
   await voicePage.locator('#gameCanvas').click({position:{x:50,y:50}});
   const decoded=await voicePage.evaluate(async()=>{
     await fighterVoice.ready;

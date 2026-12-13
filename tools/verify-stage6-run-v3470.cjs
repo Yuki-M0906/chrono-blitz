@@ -10,7 +10,7 @@ const out=path.resolve('verification/stage6-run-v3470');fs.mkdirSync(out,{recurs
 const ctx=await b.newContext({viewport:{width:1280,height:720}});
 const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(900000);p.on('pageerror',e=>errors.push(e.message));
 await p.addInitScript(()=>window.requestAnimationFrame=()=>0);
-await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href);
+await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
 const r=await p.evaluate(async()=>{
   await Promise.all([FighterSprites.ready,StageArt.ready,BeltArt.ready]);
   const fails=[],R={},shots={};

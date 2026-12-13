@@ -9,7 +9,7 @@ const open=async(viewport)=>{
   const ctx=await b.newContext({viewport,hasTouch:true});
   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;window.PADS=[];Object.defineProperty(navigator,'getGamepads',{value:()=>window.PADS,configurable:true});});
-  await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href);
+  await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
   await p.evaluate(async()=>{
     await Promise.all([FighterSprites.ready,StageArt.ready,BeltArt.ready]);
     sound.init=()=>{};sound.playBGM=()=>{};sound.announce=()=>{};sound.playUI=()=>{};fighterVoice.play=()=>false;game.awaitStart=false;

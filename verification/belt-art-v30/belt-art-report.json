@@ -1,7 +1,7 @@
 {
-  "version": "4.0.1",
+  "version": "4.2.1",
   "loaded": {
-    "images": 335,
+    "images": 370,
     "districts": 5,
     "factory": 5,
     "monsterCells": 24,
@@ -862,7 +862,7 @@
     "randomCalls": 0,
     "fallback": true,
     "bossStates": true,
-    "meanRenderMs": 0.5625
+    "meanRenderMs": 0.5491666666542491
   },
   "browserErrors": []
 }

@@ -14,7 +14,7 @@ const { pathToFileURL } = require('node:url');
     page.on('pageerror',e=>errors.push(String(e)));
     await page.addInitScript(()=>window.requestAnimationFrame=()=>0);
     if(out)await page.exposeFunction('saveShot',(name,data)=>fs.writeFileSync(path.join(out,name+'.jpg'),Buffer.from(data,'base64')));
-    await page.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href);
+    await page.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
     const stats=await page.evaluate(async shots=>{
       await Promise.all([BeltArt.ready,StageArt.ready,FighterSprites.ready]);
       const ok=(test,reason)=>{if(!test)throw Error(reason);};

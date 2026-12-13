@@ -9,7 +9,7 @@ const out=path.resolve('verification/art-v3460');fs.mkdirSync(out,{recursive:tru
 const ctx=await b.newContext({viewport:{width:1280,height:720}});
 const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(600000);p.on('pageerror',e=>errors.push(e.message));
 await p.addInitScript(()=>window.requestAnimationFrame=()=>0);
-await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href);
+await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
 const doc=fs.readFileSync('ai_studio_code.html','utf8');
 const manifest=JSON.parse(fs.readFileSync('assets/belt/art/manifest.json','utf8'));
 const r=await p.evaluate(async({docVersion})=>{

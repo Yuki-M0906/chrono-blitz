@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({headless:true,executablePath:'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe',args:['--mute-audio']});try{
-const out=path.resolve('verification/stage2-v360');fs.mkdirSync(out,{recursive:true});const p=await b.newPage({viewport:{width:1440,height:960}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(()=>window.requestAnimationFrame=()=>0);await p.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href);
+const out=path.resolve('verification/stage2-v360');fs.mkdirSync(out,{recursive:true});const p=await b.newPage({viewport:{width:1440,height:960}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(()=>window.requestAnimationFrame=()=>0);await p.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
 const report=await p.evaluate(async()=>{await Promise.all([FighterSprites.ready,BeltArt.ready]);await fighterVoice.preload(new OfflineAudioContext(1,24000,24000));const checks=[],check=(v,n)=>{if(!v)throw Error(n);checks.push(n);};
 check(!FighterSprites.errors.length&&!BeltArt.errors.length,'all atlases decoded');check(BeltArt.factoryBoards.size===5,'5 factory districts');check(fighterVoice.buffers.size===Object.keys(VOICE_SOURCES).length,'all voice clips');
 const cues=[];sound.init=()=>{};sound.playBGM=()=>{};fighterVoice.play=(id,event)=>{cues.push(id+'-'+event);return true;};

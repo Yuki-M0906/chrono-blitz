@@ -12,20 +12,23 @@ for(const f of packs.files)assert(f.size<50*1048576,f.name+' is too large: '+f.s
 const b64=(...p)=>fs.readFileSync(path.join(root,...p)).toString('base64');
 for(const [id,uri] of Object.entries(packs.assets.sprites))assert.equal(uri,'data:image/png;base64,'+b64('assets/sprites/design-v33',id+'.png'),id);
 for(const s of packs.assets.stages)assert.equal(s.src,'data:image/png;base64,'+b64('assets/stages',s.id+'.png'),s.id);
-for(const [id,uri] of Object.entries(packs.assets.voices))assert.equal(uri,'data:audio/wav;base64,'+b64('assets/voices',id+'.wav'),id);
+// v4.2.1 [TEST-444] The story clips of stage 8 live in their own folders and packs (sun-* since v4.1.0, rq-* since v4.2.0).
+const voiceDir=id=>id.startsWith('sun-')?'assets/voices/sunrise':id.startsWith('rq-')?'assets/voices/requiem':'assets/voices';
+const storyVoices=['sunrise','requiem'].reduce((n,d)=>n+fs.readdirSync(path.join(root,'assets/voices',d)).filter(f=>f.endsWith('.wav')).length,0);
+for(const [id,uri] of Object.entries(packs.assets.voices))assert.equal(uri,'data:audio/wav;base64,'+b64(voiceDir(id),id+'.wav'),id);
 for(const [id,e] of Object.entries(packs.assets.beltArt))assert.equal(e.src,'data:image/'+(/\.jpe?g$/i.test(e.file)?'jpeg':'png')+';base64,'+b64('assets/belt/art',e.file),id); // v3.20.1: the aerial views of stage 5 are JPEG
 assert.equal(Object.keys(packs.assets.sprites).filter(key=>!key.endsWith('-locomotion')&&!['landing','clinch'].includes(key)).length,18);
 assert.ok(packs.assets.sprites.landing && packs.assets.sprites.clinch,'shared transition poses');assert.equal(packs.assets.stages.length,4);
-assert.equal(Object.keys(packs.assets.voices).length,Object.values(JSON.parse(fs.readFileSync(path.join(root,'assets/voices/manifest.json'),'utf8')).profiles).reduce((n,p)=>n+Object.keys(p.lines).length,0));assert.equal(Object.keys(packs.assets.beltArt).length,artCount);
+assert.equal(Object.keys(packs.assets.voices).length,Object.values(JSON.parse(fs.readFileSync(path.join(root,'assets/voices/manifest.json'),'utf8')).profiles).reduce((n,p)=>n+Object.keys(p.lines).length,0)+storyVoices);assert.equal(Object.keys(packs.assets.beltArt).length,artCount);
 (async()=>{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe',args:['--mute-audio']});
  const context=await browser.newContext({viewport:{width:1280,height:800}});
  await context.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href);
+ await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href,{timeout:180000});
  const boot=await page.evaluate(async()=>{await Promise.all([FighterSprites.ready,StageArt.ready,BeltArt.ready]);game.draw();
   return {overlayGone:!document.getElementById('cbLoading'),loaded:CB_ASSETS.loaded,total:CB_ASSETS.total,failed:CB_ASSETS.failed,sprites:FighterSprites.atlases?.size??null,belt:BeltArt.images.size,beltErrors:BeltArt.errors,inline:[...document.scripts].reduce((n,s)=>n+(s.src?0:s.textContent.length),0)};});
- assert.equal(boot.overlayGone,true);assert.equal(boot.loaded,boot.total);assert.deepEqual(boot.failed,[]);assert.equal(boot.belt,artCount);assert.deepEqual(boot.beltErrors,[]);assert(boot.inline<1048576);
+ assert.equal(boot.overlayGone,true);assert.equal(boot.loaded,boot.total);assert.deepEqual(boot.failed,[]);assert.equal(boot.belt,artCount);assert.deepEqual(boot.beltErrors,[]);assert(boot.inline<2097152,'inline script '+boot.inline); // v4.2.1 [TEST-444] the program itself passed 1 MiB in v4.2.0 (1,067,170 characters); packed art or audio would be hundreds of MiB
  const checks=await page.evaluate(()=>{
   sound.playBGM=()=>{};sound.announce=()=>{};fighterVoice.play=()=>false;
   const out={};const check=(b,m)=>{if(!b)throw Error(m);out[m]=true;};const H=STREET.hit;

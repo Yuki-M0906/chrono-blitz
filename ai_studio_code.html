@@ -2,11 +2,326 @@
 <!--
 ================================================================================
   CHRONO BLITZ: ARCADE COLLECTION - 技術仕様書 兼 開発引き継ぎドキュメント
-  Version: 4.0.1 (NEON UPRISING / ECLIPSE CITADEL)
+  Version: 4.2.1 (NEON UPRISING / REQUIEM • TWO KNOCKS)
 ================================================================================
 
+【v4.2.1 更新・引き継ぎ / 2026-12-13】（v4.1.0〜v4.2.0 の総合監査、GRAVE TIDE の猶予、検査の修正と自動操作の作り直し、資料の修正）
+  [TEST-444] v4.1.0〜v4.2.0 を受け取った後の総合監査と、検査の修正
+    症状   : 検査 56 本（cjs 53、mjs 3）を 1 本ずつ流すと 3 本が不合格（verify-hit、verify-sprites、verify-voice-update）。
+             v4.1.0 [BUILD-434]〜v4.2.0 [TEST-443] の実行対象には入っていなかった。
+             別に、verify-fixes-v401 の「絵が無くても止まらない」検査は合格していたが、外した絵を使う場面を描いていなかった。
+    原因   : 3 本は「音声は manifest.json の 171 本で、assets/voices/ の直下にある」と決め打ちしていた。v4.1.0 の 19 本
+             （sunrise/ の sun-*）と v4.2.0 の 17 本（requiem/ の rq-*）は別フォルダ・別パックで、manifest には載らない。
+             verify-fixes-v401 は sun-triad / sun-rebirth / sun-epilogue-a / sun-relics を外した後、結末の 60 / 633 / 1024 /
+             endingReady の 4 フレームだけを描いていた。そこで映るのは rq-knock と rq-promise で、外した絵は使われない。
+             追加分は typeof LastAct の条件付きで、クラスが無ければ黙って飛ばす書き方だった。
+             verify-hit にはもう 1 つ、HTML 内のスクリプトが 1 MiB 未満という条件があった（素材を HTML に埋め込んでいないことの確認）。
+             プログラム本体は v4.0.1 の 989,484 文字から v4.2.0 で 1,067,170 文字になり、素材を埋め込まなくても超えていた。
+    修正   : 3 本は ID の接頭辞からフォルダを引き、本数は manifest の行数 + 2 フォルダの WAV 数で照合。verify-voice-update は
+             36 本の埋め込みが元ファイルと一致することも見る。verify-fixes-v401 は sun- / rq- の絵 35 枚をすべて外し、
+             結末の全区間を 12 フレーム刻み、戦闘 6 区画、変身、幕間 8 場面を描く（条件付きの飛ばしは廃止）。
+             verify-hit のスクリプトの上限は 2 MiB に（素材を埋め込めば数百 MiB になるので、確認の意味は変わらない）。
+             verify-skyhook の駆動音の測定は 60 ms おきに 6 回読んだ最大値に（1 回だけの読みは -50.28 dB で、下限 -50 dB を
+             測定の時刻しだいで割る）。ブラウザを使う検査 50 本すべてで、ページ読み込みの制限を既定の 30 秒から 180 秒に
+             （読み込みは 27〜30 秒かかり、通しのたびに別の検査が時間切れで落ちていた: verify-start、verify-sprites）。
+    変更箇所: tools/verify-hit.cjs、verify-sprites.cjs、verify-voice-update.cjs、verify-fixes-v401.cjs、verify-skyhook.cjs。
+              読み込みの制限は tools/verify-*.cjs の 50 本（goto に {timeout:180000}）。
+              変更前の控えは backups/v4.2.0/（手元だけ。v4.2.1 で触ったファイルのみ）。
+    検証   : 変更前（v4.2.0）: 再ビルドで HTML と 42 パックに差分なし。56 本を 1 本ずつ流し 53 合格・3 不合格（1622 秒、実行中の変更なし）。
+             変更後（v4.2.1）: 56 本を 1 本ずつ流して 56 本すべて合格（1731 秒、実行中の変更なし）。再ビルドで HTML と
+             42 パックに差分なし（パックは v4.2.0 と同一）。そこに至るまでの通しは 55 / 54 / 55 合格で、落ちたのは
+             verify-eclipse-v400（[BOT-447]）、verify-skyhook、verify-start、verify-sprites（上の時刻しだいの条件）。
+             verify-fixes-v401 は 51 項目。絵が無いときの備え（SunriseArt.draw の 1 行）を外した HTML では不合格になり、
+             旧版の検査（37 項目）は同じ HTML を合格にしていたことを確かめた。
+             ほかに確かめたこと: 新しい原画 35 枚と音声 36 本（24 kHz、モノラル、音割れ・無音なし）、新しい画面 234 枚の目視、
+             全 10 戦と結末の描画速度（Intel 内蔵 GPU でほぼ 60 fps）、差分の読み込み（共通部分の変更は最終面かデバッグ専用）。
+             GitHub へは未送信。
+    監査で分かったこと（未対応。直す場合は依頼者の判断を待つ）:
+             1. 最終戦（area 6）は段階の境目で首領の体力を下限に止めるので、最後の残機で倒れると復帰せず GAME OVER になり、
+                最終面の第 1 戦からやり直す。最終戦の時計は 4 段階を通して 240 秒のままで、時間切れでも残機が減る。
+             2. 連携中に高さ 110 を超えた複製体は、上昇技以外のすべて（ジャンプ攻撃、急降下、EX の飛び道具、緊急技、相方の
+                誤爆）を受け付けない（engine.js の hurt）。[PACT-439] の「地上攻撃を通さない」より広い。
+             3. 結末（約 70 秒）は Esc で即座にゲーム選択へ戻り、ポーズは効かない。H で止めると再生中の台詞は切れて戻らない。
+             4. 覚醒後の歴代ボスは起き上がるたびに距離に関係なく反撃し、打撃の 2 フレーム後まで無敵。難易度は人の手で未評価。
+                verify-eclipse-v400 の自動操作は pattern / link / hazards / invuln を読んで避けるので、難易度の目安にならない。
+                クリア時の残機は 6 人中 4 人が 1。
+             5. 内容面。説明画面の文言は「大戦後、人体実験と機械化で生き延びたナチス残党だ。」（STREET.story[7].briefing）。
+                首領の名前だけが変わった。第 1 戦の背景 scene-1.png の旗も v4.0.0 のまま（[TEST-424] の 2）。
+             6. デバッグモードは公開版でもキャラクター選択の F2 か版番号のクリックで使える。記録には残らない。
+             7. assets/belt/art/eclipse/vesper.png の薄い四角は単独戦（第 4 戦）で残っている（[TEST-424] の 1）。
+                複製体戦の rq-vesper と、最終形態 rq-revenant（原画は背景が半透明のまま）は RequiemArt.prepare で抜けている。
+             8. 公開ページの容量。GitHub Pages は公開サイトを 1 GB までとしている。v4.0.1 の公開分が約 1,076 MiB、
+                v4.2.x を送ると約 1,341 MiB（data 748、ビルド用の原画 assets/belt/art 491 ほか）。原画を公開対象から外せば収まる。
+                読み込みは同じ機械で v4.0.1 約 25 秒 → v4.2.0 約 27〜30 秒。最終面に初めて入ると 12 フレームほど引っかかる。
+             9. 資料の細部: assets/belt/art/sunrise/prompts.json の overheat の指示文が "undefined" で始まる（記録の欠け）。
+                新しい PNG 35 枚には生成元を示す C2PA の情報が入っている（アカウントの識別子は見当たらない）。
+             10. ページの読み込みは 27〜30 秒（v4.0.1 は約 25 秒）。検査の制限は 180 秒に延ばしたが、遊ぶ人の待ち時間は
+                パックが増えるたびに伸びる。
+             11. 14:57 に外部ツールが assets/belt/TWO-KNOCKS-PLAN.md と output/pdf/TWO-KNOCKS-EXTRA-STAGE.pdf を新規作成
+                （追加ステージの企画書。既存ファイルの変更はなし。内容は未確認）。
+             12. 未確認: 実機での手動プレイ、音を耳で聴くこと（403〜405 の 3 曲、変身後の台詞が約 6 秒ごとに出る点）、
+                スマホ、Safari / Firefox。[TEST-415] の打撃音の高音と機関砲の同時発音、[TEST-424] の 3 も未対応のまま。
+
+  [FAIR-445] GRAVE TIDE（最終形態の吸収）の予告から命中までを 20 → 36 フレームに
+    症状   : 緑の刻印が出てから 20 フレーム（0.33 秒）で命中し、79 ダメージとダウン、首領は 92 回復する。約 6 秒ごとに来る。
+             主人公を実際に動かした測定（立ち止まった状態から。入力の遅れ 0 / 4 / 8 / 12 / 15 フレーム）:
+             上下に歩く … 遅れ 0 で成功するのは 5 人、遅れ 4 ではヴォルトと綾女だけ、タイタンは遅れ 0 でも命中。
+             ジャンプ … 遅れ 12 までは 6 人とも成功、15 では 6 人とも命中。横に歩く … 6 人とも命中。
+    原因   : 刻印の位置を 1 フレーム目に決め、21 フレーム目に判定していた（2 回目は 48 と 68）。範囲は横 118、縦 43。
+             首領は 24 フレーム目まで無敵で、1 回目は止められない。verify-eclipse-art-v400 の「回避」は座標を直接 80 動かしていた。
+    修正   : 刻印 1 / 45、判定 37 / 81。左右の酸の爆発は従来どおり判定の 11 フレーム後。技の長さ 93 と、次の技までの
+             173 フレームは変えない。1 回目を止められない仕様は維持（無敵は 40 フレーム目まで）。予告の縮む円と光の柱、
+             構えの切り替えも新しい時刻に合わせた。範囲、ダメージ、回復量、DEAD RECKONING、ほかの段階には変更なし。
+    変更箇所: assets/belt/requiem.js（revenantTick）、last-act.js（無敵の終わり）、sunrise-film.js（danger / power の予告）。
+              検査は verify-eclipse-art-v400（判定のフレーム）、verify-eclipse-v400（[BOT-447]）。
+    検証   : 主人公 6 人を実際に動かした測定（遅れ 0 / 8 / 16 / 24 / 30 フレーム）: 上下に歩く … 遅れ 16 まで 6 人とも成功、
+             24 では命中。ジャンプ … 遅れ 24 まで 6 人とも成功。何もしなければ 37 フレーム目に命中（回復 92 も従来どおり）。
+             verify-eclipse-art-v400（520 項目）と verify-eclipse-v400 が合格。全検査は [TEST-444] のとおり。
+             人の手で遊んだ確認はしていない。
+
+  [BOT-447] verify-eclipse-v400 の自動操作を作り直す（最終戦の第 1〜4 段階）
+    症状   : [FAIR-445] を入れると、6 人の通しでセリーヌが最終形態で残機を使い切る。猶予 32〜48、技の長さ、無敵の長さ、
+             旧い自動操作の避け方 30 通りあまりを試して、すべてセリーヌかヴォルトが不合格だった。
+    原因   : 旧い自動操作は v4.2.0 でも紙一重だった（セリーヌは最後の残機・体力 10、ほかに 3 人が残機 1）。
+             区画ごとに被弾を測ると（主人公 6 人の合計）、最大の要因は首領の大技で、IRON CATHEDRAL 5,136、TRINITY 1,440、
+             ORBITAL FALL 2,099、LAST HEARTBEAT 1,200。大技の間は首領を攻撃できず、自動操作は予告された場所の近くで
+             立ったまま受けていた（避ける対象が DEAD RECKONING、GRAVE TIDE、連携、酸の 4 種だけだった）。
+             次が上昇技の硬直中に受ける光線（約 2,800）。
+    修正   : 最終戦の第 1〜4 段階に「危険地図」を入れた。予告された攻撃ごとに、いつ・どこに・どの高さまで当たるかを
+             ゲームの状態から計算し、歩いて間に合ううちに一番近い安全な列へ移る。間に合わなければ、その場所に来る攻撃を
+             すべて越えられる踏み切り時刻を計算して跳ぶ（ジャンプは 6 人とも 45 フレーム、頂点 182。実測）。
+             柱（高さ 165 まで当たる）は跳ばずに歩く。長い技（EX、ダッシュ攻撃）は次の命中までに終わるときだけ出し、
+             上昇技は最終戦では自分から出さない。第 5 段階とほかの 9 区画は旧い方式のまま（新方式は測定で被弾が増えた）。
+    変更箇所: tools/verify-eclipse-v400.cjs（drive）。ゲーム本体は無関係。
+    検証   : 区画ごとの被弾（主人公 6 人、最終戦の第 1〜4 段階の合計）は旧方式 21,475 → 新方式 12,122（段階を 1 つずつ単独で測定）。
+             通しは v4.2.0 のタイミングでも、猶予 32 / 36 / 40 / 44 フレームでも 6 人全員がクリア（旧方式は v4.2.0 だけ）。
+             確定版（猶予 36）の残機: カグラ 2、ヴォルト 2、フレイヤ 2、タイタン 3、綾女 1、セリーヌ 1（旧方式は 1 / 1 / 2 / 3 / 1 / 1）。
+             13 K.O.、段階 1〜5、EX・ダッシュ攻撃・上昇技の使用、覚醒 6 回などの従来の確認項目はそのまま合格。
+    注意   : 自動操作は内部の状態を読むので、合格は「人が遊んで易しい」ことを示さない。セリーヌはどの条件でも残機 1。
+             最終形態（第 5 段階）の被弾は旧方式のままで、1 人あたり 570〜820（体力 1 本ぶん前後）。
+
+  [DOC-446] 資料の訂正
+    ・README.md の「Version 4.2.0 — REQUIEM」の節を削除（README は短い紹介に保ち、版ごとの更新は書かない決まり）。
+    ・アイゼンヴァルトの v4.1.0 の 7 本は am_michael 0.6 と bm_george 0.4 の混合（generate-sunrise-voices.py）。
+      assets/voices/CREDITS.md と index.html の表記を合わせた。
+    ・[LAST-427] の「最終戦は3段階を通して240秒」に、v4.2.0 以降は 4 段階（内部 5）である旨を追記。
+    ・assets/audio/eclipse.js の先頭コメント（OTTO KRAUSS、400–403）を現状（EISENWALD、400–405）に。
+    ・index.html と assets/belt/README.md の版を 4.2.1 に。
+
+【v4.2.0 更新・引き継ぎ / 2026-12-13】（NEON UPRISING / REQUIEM ・ TWO KNOCKS）
+  [FURY-438] 対象と進行
+    ・最終面 08 ECLIPSE CITADEL の歴代ボス単独6戦、中央動力炉の複製体ペア3戦、首領戦とその後の物語。
+      通常プレイで自動発動する。難度選択や新しい操作は不要。ステージ選択からもステージ7着陸後からも同じ進行。
+      ゲーム内の順番は area=0〜5 → 7〜9 → 6。経過順を扱う場合は eclipse.route=0〜9 を参照。
+    ・発狂モードは6体の再戦開始から。初動待ち20→5、移動速度は従来の1.43倍、基礎威力は51〜61。
+      技の所要時間を短縮し、覚醒の境界を52％→70％以下へ。覚醒後はダウン復帰ごとに反撃。通常の攻撃、
+      追撃も攻撃位置を先に確定し、床に予告を表示。金色の円は反撃中。連続攻撃はレーン移動とジャンプで回避。
+    ・VOSSは時間差の連打、MAWは横に広がる炎、SHOGUNは交差斬り、VESPERは交互に降る酸、
+      MALAKOVは扇状の弾と放電、DRAKEは二段の乱気流。既存の覚醒技と折り返しも残す。
+
+  [PACT-439] THE LAST PARADE / 超発狂モード
+    ・6体を各16コマの新衣装に変更。中央動力炉の培養槽、登場演出、戦闘中の各姿勢で同じ絵を使用。
+      複製体は単体戦の30％の体力、元の移動速度の1.67倍、基礎威力62。2本目も横幅400の体力計にして
+      長い敵名と体力の重なりを解消。同士討ちと CROSS FIRE 加点は維持。攻撃者を渡す処理は外さないこと。
+    ・開幕連携はVOSS＋DRAKE「狼牙・墜天撃」（突進と急降下）、SHOGUN＋MALAKOV「獄雷十字陣」
+      （交差斬りと時間差放電）、MAW＋VESPER「煉獄の毒雨」（二段熱線と酸の雨）。
+      2人が PACT の間は同じ座標・時刻で予告、移動、打撃を処理。通常モードの出始めは27フレーム保護。
+      空中の相方は高さ110超で地上攻撃を通さない。中断後は通常行動に戻し、2人とも行動可能なときだけ再連携。
+      1人倒れると生存者だけ一度 REVENGE 発動。移動速度をさらに1.25倍、基礎威力を13増加。
+    ・実装は assets/belt/requiem.js の Requiem、last-act.js の LastAct、eclipse.js の EclipseStage の順に継承。
+      engine.js は PACT の行動更新、反撃、空中判定、首領の最期の台詞を担当。第1〜7面と対戦格闘には適用しない。
+
+  [DEAD-440] 追加変身 / REVENANT
+    ・通常の首領は3150 HP。従来の三位一体、過熱、屋上、残り10％の絶叫と猛攻を維持。
+      内部 phase 番号は1〜5。画面上は第III段階の後半 REDLINE を内部4とし、今回の第IV段階が内部5。
+      LastAct.floor は [0,1574,850,315,1,0]。通常の致死攻撃、掴み、投げでも一旦1 HPで止め、
+      進行中の演出技・掴み・上昇技が完了してから scene=undead へ。人工心臓が止まり、肉体が変異する。
+    ・首領の内部キー krauss は変えず、同じ個体を1回だけ変身させる。体力を1260に再設定し、
+      全高380、基礎威力80、速度6.7。新形態では三連跳躍 DEAD RECKONING が毎回着地点を取り直す。
+      GRAVE TIDE は2回の吸収判定と扇状弾。吸収は命中時だけ92 HP回復し、最大体力を超えない。
+      撃破は従来どおり1回。最終面の合計は13 K.O.。デバッグONでは旧仕様どおり首領を一撃で倒し、
+      変身も省略する。変身の検査はデバッグOFFで行う。双子の物語はどちらのモードでも再生する。
+
+  [TWINS-441] 支配解除から双子の再会まで
+    ・首領撃破後、ルカとミーシャの会話を中心に再構成。ブラックゲートで壁を二度叩いた記憶、操られていた
+      ルカの苦しみ、ミーシャの呼びかけ、二人で非常扉を開けて主人公を逃がす選択、点検口への退避を描く。
+      主人公別の6通りの結末とスタッフロールを残し、髪飾りの後に二度の返事、再会、支え合う二人を追加した。
+      二人とも要塞地下の保守通路で生存。要塞外への脱出はまだ。次の操作可能な脱出面は今回の実装に含めない。
+    ・演出の基準は requiem.js の FirstLight.timeline() と s.resultTick（60 Hz）。台詞、話者、絵の段、
+      音声ID、長さは rescue / hatch / reply にまとめた。時刻は escape / hero / credits / relics / closing /
+      ready から取得し、直接数値で参照しない。Enter・Space・J・Z で次の台詞や場面へ移動。
+      今後エクストラへ接続するときは FirstLight.ready 後、engine.js の結果画面で openHub へ戻る分岐を確認。
+      現在は従来のゲーム選択復帰。2人の操作、進入条件、引き継ぎデータは未定。
+    ・描画は sunrise-film.js と sunrise-art.js。台詞進行・音声は描画処理から独立。二度の打音は
+      SunriseFilm.beep('knock')。曲は assets/audio/eclipse.js に変身戦 Dead Pulse（404）と双子の会話
+      Two Knocks（405）を追加。髪飾りで一度音楽を止め、ルカが返事をすると旋律が戻る。
+
+  [PACK-442] 素材とビルド
+    ・assets/belt/art/requiem/ に新規PNG12枚と生成指示 prompts.json。voss, maw, shogun, vesper,
+      warden, drake, revenant の7枚は各4×4で計112コマ。undeath, lastfall, knock, promise, alive は演出用。
+      art/manifest.json の rq- キーを art.js で読み込み、RequiemArt.prepare で透過境界と隣接コマの混入を処理。
+      描画倍率は各シートの立ち姿を基準とする。差し替える際は RequiemArt.cells の実測範囲も更新すること。
+    ・assets/voices/requiem/rq-*.wav は英語17本（首領3、ルカ6、ミーシャ8）。Kokoro-82M でローカル生成。
+      台本と加工は tools/generate-requiem-voices.py、配役は assets/voices/CREDITS.md。既存190本と合わせ207本。
+    ・編集元を変更後はプロジェクト直下で node tools/build-sprites.mjs。HTMLと data/ 全42本を一緒に配布。
+      新規3本は requiem-cast.js、requiem-story.js、requiem-dialogue.js。既存39本のSHA-256は更新前と一致。
+      配布データは約748 MiB。HTMLの冒頭コメントはビルド後も保持する。公開サイトへの反映は別作業。
+
+  [TEST-443] ローカルのヘッドレスChromeで確認（tools/ 下、通常操作の通しと個別の状態検査は別）
+    ・verify-eclipse-v400.cjs は通常モードで主人公6人とも10戦、13 K.O.、全形態、決着、個別エンド、
+      スタッフロール後の生存場面から選択画面復帰まで成功。通常のキー入力で予告回避・間合い調整を行う。
+      クリア時の残機は神楽1、ヴォルト1、フレイヤ2、タイタン3、綾女1、セリーヌ1。人による難易度評価は別途。
+    ・verify-eclipse-art-v400.cjs は520検査、154描画。全112コマの透過、ペア3組、連携中断、吸収の命中と
+      回避、首領と双子の攻撃順6通り、各体力下限を確認。verify-sunrise-audio-v410.cjs は最終章36音声の
+      デコードと再生要求、400〜405の6曲のWeb Audio出力を確認。実機スピーカーでの聴感評価は未実施。
+    ・verify-debug-v411.cjs は59検査。全8面＋ボーナスのデバッグ通しと解除を確認。verify-belt-art.cjs は
+      編集元とHTMLの一致と画像370枚の読込を確認。verify-loading-v3330.cjs は35検査、verify-fixes-v401.cjs
+      は37検査、verify-stage-select-v371.cjs は43検査に合格。過去版の変更履歴と当時の検査結果は以下に保持。
+
+【v4.1.1 更新・引き継ぎ / 2026-12-13】（NEON UPRISING 専用デバッグモード）
+  [DEBUG-435] 設定と適用範囲
+    ・ゲーム選択で NEON UPRISING に入った後、キャラクター選択画面右上の VERSION 表示をクリック、
+      または F2 で ON / OFF。OFF の通常表示は版番号のまま。ポインタを重ねると切替表示に変わる。
+      ON のときだけモード内容と記録対象外の表示を追加。戦闘中は右下の版番号に DEBUG を併記する。
+    ・assets/belt/engine.js の Game.prototype.streetDebugButton、update、draw を参照。
+      選択状態は Game.streetDebug、開始後は NeonUprising.debugMode。全主人公、任意の開始面に対応。
+      面移動と車破壊ボーナスをまたいで維持。openHub で解除。永続設定を作らず、対戦格闘には適用しない。
+    ・デバッグ中の得点と残機加算は画面確認のため通常どおり計算する。ただし addScore と saveBest の
+      両方で最高記録の更新を抑止。ポーズ・フォーカス喪失・結果画面・中断時も通常の記録を汚さない。
+
+  [DEBUG-436] 無敵・一撃撃破・緊急技
+    ・敵からのダメージは hurt の先頭で棄却。のけぞり、武器落下、掴みや上昇技の中断も起こさない。
+      長時間の確認用に戦闘タイマーの減算と時間切れを停止。演出、敵の行動、技の再使用待ちは進行する。
+    ・applyDamage で通常打撃、固有EX、投射物、ダッシュ、掴み打撃、投げと巻き込みを共通処理。
+      攻撃が成立した敵のHPを0にし、吹き飛び、着地、撃破、決着の既存処理に渡す。上昇技は初段で打ち上げる。
+      まだ隠れている増援や登場待ちの敵は対象外。assets/belt/last-act.js の collateral からは攻撃者を
+      渡し、複製体同士の攻撃には一撃撃破を適用しない。
+    ・最終面ではデバッグ時に限り首領のHP下限を迂回。首領の一撃撃破で双子とのリンクを切り、決着と
+      エンディングへ直接進む。各段階の検査は通常モードで行うこと。歴代6戦、複製体3戦は順番に進行。
+    ・緊急技は L / C、または地上で攻撃＋ジャンプ同時押し。burstCost が0になり、体力1でも使用可能。
+      burst は威力99999、半径は画面幅＋240、奥行きは画面高。空中も含む広範囲にヒットし、属性色の
+      光帯と放射線、二重の大波紋と火花を描く。ボーナスの車は片側ずつ破壊し、左右のルールは維持。
+      通常は従来どおり命中時に最大体力の7.5％を消費、範囲160×75、高さ115未満。固有EXは別の技。
+
+  [TEST-437] 組み込みと再確認
+    ・原本は assets/belt/engine.js と assets/belt/last-act.js。プロジェクト直下から node tools/build-sprites.mjs。
+      HTML 内の BELT_ENGINE_BEGIN 〜 BELT_ENGINE_END は生成領域。画像・音声の追加なし。data の39本は変更なし。
+    ・node tools/verify-debug-v411.cjs（Playwright / Chrome）。前半は実際の入力イベントのみで設定を切り替え、
+      ヴォルトで1面からボーナスを含む全8面・最終面10戦・エンディング・ゲーム選択への復帰を確認。
+      後半は状態を指定し、6人の無敵と一撃撃破、残りHP1での緊急技、投げ、上昇技、EX、記録分離と
+      通常復帰などを検査。合計59項目。DEBUG_SHOTS 指定時だけ画面を保存する。
+    ・通常モードは tools/verify-balance-v3300.cjs、verify-stage-select-v371.cjs、verify-actions-v342.cjs、
+      verify-eclipse-v400.cjs、verify-eclipse-art-v400.cjs、verify-fixes-v401.cjs を再確認。
+
+【v4.1.0 更新・引き継ぎ / 2026-12-13】（NEON UPRISING 最終面の再構成 / THE LAST PARADE ＆ LAST HEARTBEAT）
+  [LAST-427] 進行・データ互換
+    ・v4.0.1 の修正を土台に最終面を全10戦へ拡張。7面着陸後の引き継ぎ、右下「ベルト開始」からの直行、
+      敗北時の第8面冒頭からの再挑戦を維持。第8面は stageIndex 7。ボーナスの選択位置は従来どおり。
+      既存の対戦格闘の勝敗や操作、1〜7面の敵編成、既存の画像と音声ファイルは変更していない。
+    ・assets/belt/eclipse.js の EclipseStage が last-act.js の LastAct を継承。入場処理は enter → populate。
+      時系列は eclipse.route = 0〜9。旧版と同じ玉座の番号を残したため area を単純に加算しないこと。
+      area 0〜5 歴代ボス戦 → 7〜9 動力炉 → 6 玉座・崩落・屋上。s.areaData() はこの物理番号で読む。
+      プレイヤーの成績は従来通り累積。最終面だけで歴代6人＋複製6体＋首領1人の計13 K.O.が加算される。
+    ・戦闘時計は再戦と各組が120秒。最終戦は3段階を通して240秒。演出と撤収時は減らさない。
+      （v4.2.0 以降は REVENANT を含む 4 段階・内部 5 を通して 240 秒。v4.2.1 [DOC-446] で追記）
+      新しい演出の長さは LastAct.times に集約。60 Hz 固定更新。Enter / Space で短縮可能。
+      決定入力はシーン境界で消費し、同じ押下で次の演出を飛ばしたり攻撃したりしない。
+
+  [PARADE-428] 強化再戦と中央動力炉
+    ・既存6人に新たな予備動作、踏み込み、反転、覚醒用ポーズと覚醒カットインを追加。EclipseStage.ai、
+      moveTick、attack と LastAct.follow を確認。HP52％以下の覚醒、起き上がり反撃に加え、
+      近づく遠距離技やダッシュに軸をずらす。追加攻撃の時刻は本体の攻撃発生フレームを起点に取る。
+    ・VOSS は追撃の鉄拳、MAW は挟む炎、SHOGUN は交差斬り、VESPER は連続酸飛沫、
+      MALAKOV は左右の放電、DRAKE は跳躍からの風圧。反転時の予告を改めて描き、一部の攻撃に残像を付加。
+    ・THE LAST PARADE では中央動力炉の複製槽が起動。LastAct.pairs の順に2体ずつ、最大HPは再戦の30％。
+      01  IRON VOSS 324 ＋ CAPTAIN DRAKE 486
+      02  IRON SHOGUN 399 ＋ WARDEN MALAKOV 459
+      03  FURNACE MAW 372 ＋ VESPER MATRIARCH 426
+      複製体は初めから強化状態。技と危険地帯に owner を持たせ、自分以外の複製体にだけ巻き込みを適用。
+      接触、突進、飛び道具、衝撃波、光線、時限攻撃を含む。1判定につき相方への命中は1回まで。
+      成功で CROSS FIRE ＋500点。各組突破で1500点と体力95、最終組の後にさらに190回復する。
+    ・nextWave は両者の撃破と投げや上昇技の完了を待つ。第3組の後は動力炉の誘爆、警報だけが響く廊下、
+      謁見室へ。blast、gallery、audience は BGM を停止する。廊下は歩行と背景の移動を同期。
+
+  [EISENWALD-429] 最終ボスと双子
+    ・旧設定 OTTO KRAUSS を ERNST VON EISENWALD（エルンスト・フォン・アイゼンヴァルト）に変更。
+      「不死の独裁者」はクロノ・シンジケートの創設者。軍服、半身の機械化、赤い義眼、露出した人工心臓、
+      生命維持管を新規に描画。表示基準高362px、最大HP3150。旧内部キー krauss は互換性のため残す。
+      旧作画ファイルも保持。新しい通常姿と過熱後の姿は sunrise-art.js の iron と unbound。
+    ・玉座の雷光、接近につれて大きくなる鼓動と駆動音、立ち上がり、ケーブルの離脱、左右の培養槽破裂、
+      ルカとミーシャ個別のカットイン、3人の専用絵 FINAL BATTLE / EISENWALD & THE FALLEN TWINS。
+      セリフの開始は LastAct.phrases、字幕・爆発・絵の時刻は SunriseFilm.interlude を参照する。
+    ・LUKA / CRIMSON VALKYRIE は黒・深紅・金の機械翼と接近戦、MISHA / AZURE VALKYRIE は
+      白・群青・銀の機械翼と空中戦・氷雷。基準高は各216px、最大HPは各940。紅蒼挟撃、流星輪舞、
+      双極十字閃、零距離挟撃の4連携。両者が行動可能な場合だけ成立。単独時は紅蓮脚または凍雷に切替。
+      体力を削り切ると一時離脱し、過熱時に最低395 HPまで再起動。屋上では両者を戦闘対象から外す。
+      双子は撃破数に含めない。勝利条件はアイゼンヴァルトの撃破。旧版の3人全滅とは異なる。
+
+  [HEART-430] 戦闘の段階と当たり判定
+    ・LastAct.floor、remaining を通常ダメージ、掴み打撃、投げに適用。大技でも進行の節目を飛ばさない。
+      通常の戦闘と演出が二重に進まないようにし、移行時に残留攻撃、カメラ振動、技名、入力を整理する。
+    ・I 絶望の三位一体。開幕から3人同時。TRINITY EXTINCTION は左右から挟み、中央に光を収束。
+      89フレーム目で地面を砕き、窓ガラスが飛び散る。予告位置から上下に回避できる。
+    ・II 暴走する人工心臓。HP1574以下（50％未満）で overheat。背景を破壊後の謁見室に入れ替え、
+      非常灯、風雨、巨大機械腕、光柱、双子の連続空中突進と画面外からの急降下。技の進行は
+      beginPattern / advancePattern、予告と演出は SunriseFilm.danger / power。被弾で中断された
+      急降下は予告と移動を両方取り消し、掴み中や被弾中に強制移動させない。
+    ・III LAST HEARTBEAT。HP850以下で床が崩落。昇降台へ落下し、屋上へ上昇中は壁と床を別々に描画。
+      生命維持装置を引きちぎり、赤い空と要塞の連続爆発を背に最終楽章へ。屋上到達で体力105回復。
+      HP315以下で絶叫と専用の顔アップ。内部 phase 4 は第III段階の最後の10％を表す。技間隔を短縮し、
+      巨腕・落下・光柱・連続光線と通常技の追撃を組み合わせる。表示上は III / REDLINE。
+
+  [DAWN-431] 決着からエンディング
+    ・最後の一撃で BGM と環境音を止め、着弾位置を軸に急速にズーム。白黒の静止感、主人公の顔、
+      属性色の閃光、重低音、機械半身の誘爆、悲鳴と吹き飛びを重ねる。背景と人物は1/4速で進行。
+      旧 victory 台詞の代わりに支配装置が切れる短いカットを挿入。双子の救出へそのまま接続する。
+    ・LastAct.endingTick と SunriseFilm.ending が同じ resultTick を使う。0〜299 は二人が扉を開く場面、
+      300〜479 は選択中の主人公の走行と要塞の爆発、480〜849 は6人別の描き下ろしと決め台詞、
+      850〜1509 はスタッフロール、1510から赤と青の髪飾り、遠い笑い声、TO BE CONTINUED…?。
+      二人の生死は断定しない。各場面は Enter / Space / J / Z で送れる。1690以降に改めて押すと
+      ゲーム選択へ。境界は LastAct.creditsEnd と endingReady。Esc でもリザルトを終了できる。
+
+  [ART-432] 素材と描画
+    ・原画は assets/belt/art/sunrise/ の新規PNG 23枚。内蔵画像生成を使用。指示と参照元は同じ場所の
+      prompts.json に収録。assets/belt/art/manifest.json のキーは sun- 接頭辞。既存の絵を上書きしない。
+    ・iron、unbound、luka、misha、surge-0〜2 の7枚に全身ポーズ112コマ。sunrise-art.js の
+      SunriseArt.cells に透過シートの実測矩形を保持。4×4の均等分割では隣接コマが混ざるため注意。
+      再戦6人は従来のシートに各8コマを追加。過熱・絶叫用の overheat は別途16コマの演出シート。
+    ・reactor / gallery / reign / lift / ruin / roof は背景とイベントに使用。arm は奥から伸びる拳、
+      fallen / triad / heart / redline はカットイン。rebirth は救出、epilogue-a は神楽・ヴォルト・
+      フレイヤ、epilogue-b はタイタン・綾女・セリーヌ、relics は髪飾り。上下分割の絵は各段を切り出す。
+      演出担当は assets/belt/sunrise-film.js。描画中にゲームの時間、体力、音声キューは進めない。
+
+  [SOUND-433] 音楽とボイス
+    ・assets/audio/eclipse.js の最終面用4曲。再生タグ 400 Siege of the Sun、401 Iron Apotheosis、
+      402 Daybreak Evermore、403 Blood Meridian。403 は新設した196 BPMの屋上用第2楽章。
+      タグを通常曲配列の添字にしない。無音区間は eclipse.music = -1。操作再開で自動再生させない。
+      警報、人工心臓、駆動音、爆発音は Web Audio。声・効果音・BGM は既存の各音量設定に従う。
+    ・英語音声＋日本語字幕。assets/voices/sunrise/sun-*.wav に首領7本、双子各3本、主人公各1本の
+      計19本を追加。音声パックの合計190本。Kokoro-82M をローカルで使用。台本と加工は
+      tools/generate-sunrise-voices.py、話者は assets/voices/CREDITS.md。再生成の例は次のとおり。
+      tools/english-voice-runtime/Scripts/python.exe -X utf8 tools/generate-sunrise-voices.py
+      WAV の再生成は通常ビルドには不要。音声の長さを変えたら字幕の開始フレームと重なりも確認する。
+
+  [BUILD-434] 組み込みと検査（プロジェクト直下）
+    ・node tools/build-sprites.mjs で再構築。BELT_ENGINE_BEGIN 〜 BELT_ENGINE_END 内は生成物。
+      編集は assets/belt/ 配下の原本で行う。LastAct、SunriseArt、SunriseFilm を EclipseStage より先に
+      連結すること。HTML 冒頭のこの履歴、STREET.version、index.html、README の現行版を同期する。
+    ・新規 data/sunrise-cast.js、sunrise-citadel.js、sunrise-story.js、sunrise-dialogue.js を追加。
+      既存35パックと合わせ39本。HTML と data の配布量は計約692 MiB。旧35本は変更前と SHA-256 が一致。
+    ・tools/verify-eclipse-v400.cjs はファイル名を維持し、検査内容を10戦に更新。Chromeで入力イベントのみを
+      使って6人全員のクリアとゲーム選択への復帰を確認。直行時は各13 K.O.。巻き込みは神楽4、ヴォルト10、
+      フレイヤ3、タイタン9、綾女4、セリーヌ7回を観測。固定の発生数ではない。敗北・再挑戦と一時停止も確認。
+    ・tools/verify-eclipse-art-v400.cjs は状態を指定する検査。341項目、148回の描画、28種類の攻撃、
+      双子との連携、複製体の誤爆・多重命中防止、攻撃対象の順序6通り、即死級の入力に対するHP下限を確認。
+      tools/verify-sunrise-audio-v410.cjs で新規19音声のデコードと再生、4曲の信号、無音区間を確認した。
+    ・verify-fixes-v401、verify-belt-art、verify-stage-select-v371、verify-flight-v3490、
+      verify-loading-v3330、verify-skyhook も確認。旧第5面のモーター音計測は並列時に一度しきい値未達、
+      単独再実行で合格。測定条件としきい値は変更していない。すべて tools/verify-*.cjs を node で実行。
+      Chrome の自動検査。人が操作したときの難易度、実機ゲームパッド・タッチ、他ブラウザの性能は未評価。
+
 【v4.0.1 更新・引き継ぎ / 2026-12-12】（v4.0.0 の総合監査と ECLIPSE CITADEL の小修正）
-  [TEST-424] v4.0.0 を受け取った後の総合監査と、前提が古くなった検査 4 本の修正
+  [TEST-424] v4.0.0 を受け取った後の総合監査と、前提が古くなった検査 6 本の修正
     症状   : 検査 53 本（cjs 50、mjs 3）を 1 本ずつ流すと 4 本が不合格。v4.0.0 の [TEST-423] は対象を絞った実行で、
              この 4 本は含まれていなかった。
              verify-art-v3470「パックは 32 本」、verify-fixes-v3411「全 7 章で、旅客機が最終章」、
@@ -5898,7 +6213,7 @@ node --check: OK（メイン script を切り出して検査）。ビルドは 2
 <script data-cb-loader>
 // Asset registry filled by data/*.js. The main script reads CB_ASSETS.sprites / stages / voices / beltArt.
 const CB_ASSETS = {
-  sprites: {}, stages: [], voices: {}, beltArt: {}, total: 625741405, loaded: 0, failed: [],
+  sprites: {}, stages: [], voices: {}, beltArt: {}, total: 784169056, loaded: 0, failed: [],
   add(kind, data, bytes) {
     if (Array.isArray(this[kind])) this[kind].push(...data); else Object.assign(this[kind], data);
     this.loaded += bytes;
@@ -5949,6 +6264,13 @@ document.addEventListener('DOMContentLoaded', () => { if (!CB_ASSETS.failed.leng
 <script src="data/eclipse-scenery.js?v=9648cb8b00" onerror="CB_ASSETS.fail('eclipse-scenery')"></script>
 <script src="data/eclipse-guards.js?v=1207542cb4" onerror="CB_ASSETS.fail('eclipse-guards')"></script>
 <script src="data/eclipse-throne.js?v=ad5c86ed91" onerror="CB_ASSETS.fail('eclipse-throne')"></script>
+<script src="data/sunrise-cast.js?v=ba202e2c7d" onerror="CB_ASSETS.fail('sunrise-cast')"></script>
+<script src="data/sunrise-citadel.js?v=cf1ea041fb" onerror="CB_ASSETS.fail('sunrise-citadel')"></script>
+<script src="data/sunrise-story.js?v=a7be7e36b7" onerror="CB_ASSETS.fail('sunrise-story')"></script>
+<script src="data/requiem-cast.js?v=0686af9a43" onerror="CB_ASSETS.fail('requiem-cast')"></script>
+<script src="data/requiem-story.js?v=09a686c794" onerror="CB_ASSETS.fail('requiem-story')"></script>
+<script src="data/requiem-dialogue.js?v=13abd0d3dd" onerror="CB_ASSETS.fail('requiem-dialogue')"></script>
+<script src="data/sunrise-dialogue.js?v=110f5bb3c0" onerror="CB_ASSETS.fail('sunrise-dialogue')"></script>
 <script src="data/sprites-transitions.js?v=204036b5d3" onerror="CB_ASSETS.fail('sprites-transitions')"></script>
 <!-- DATA_PACKS_END -->
 
@@ -11532,7 +11854,8 @@ const BeltArt = {
       img.onload = () => {
         try {
           this.images.set(id, img);
-          if (id.startsWith('district-')) this.prepareBoard(Number(id.slice(-1)), img, entry.horizon);
+          if (id.startsWith('rq-')) RequiemArt.prepare(id.slice(3), img);
+          else if (id.startsWith('district-')) this.prepareBoard(Number(id.slice(-1)), img, entry.horizon);
           else if (id.startsWith('metro-')) this.prepareMetroBoard(Number(id.slice(-1)),img,entry.horizon);
           else if (id.startsWith('resort-')) { const n=Number(id.slice(-1));this.prepareBoard(n,img,entry.horizon,this.resortBoards);this.prepareResortWater(n); }
           else if(id==='subway-train'){
@@ -17745,9 +18068,9 @@ const StreetCinema = {
   }
 };
 
-// v4.0.0 · ECLIPSE CITADEL / original score & OTTO KRAUSS sound design
+// v4.0.0 · ECLIPSE CITADEL / original score & sound design for the final boss (EISENWALD, internal key krauss)
 // SoundEngine owns the clock, voice limits, gain sliders, reverb, ducking and
-// stopBGM. 400–402 are playback tags only, never indexes into ARCADE_TRACKS.
+// stopBGM. 400–405 are playback tags only, never indexes into ARCADE_TRACKS.
 const EclipseAudio = (() => {
   'use strict';
   const BASE = 400, TAU = 2 * Math.PI;
@@ -17814,10 +18137,32 @@ const EclipseAudio = (() => {
     [88,10,83,2,80,2,78,2], [76,14,0,2]);
 
   // 8-bar movements. Different orchestration on every return of a theme.
+  // Second movement. Sixteenth-note gallop, descending chromatic pedal
+  // and a double-time answer to the final three notes of Iron Apotheosis.
+  const blood=passage('Em F Em B Am F C B',
+    [76,2,76,1,79,1,83,3,82,1,79,2,78,2,76,4],[77,3,81,1,84,4,83,2,81,2,77,4],
+    [88,2,83,2,79,2,83,2,76,2,79,2,83,2,86,2],[87,5,83,3,78,4,75,4],
+    [81,2,88,1,86,1,84,2,83,2,81,3,76,3,72,2],[77,2,81,2,84,2,89,2,88,4,84,4],
+    [84,3,83,3,79,2,76,3,72,3,67,2],[71,2,75,2,78,2,81,2,83,2,87,2,90,2,87,2]);
+  const thunder=passage('C B Em G F Am B B',
+    [84,6,83,2,79,6,76,2],[83,6,81,2,78,4,75,4],[88,4,86,4,83,3,79,3,76,2],
+    [79,3,83,3,86,2,91,4,90,4],[89,6,88,2,84,6,81,2],[88,8,81,4,84,4],
+    [83,4,87,4,90,4,95,4],[95,3,90,3,87,2,83,2,78,2,75,4]);
+  const hunger=passage('Em F B Em F Em C B',
+    [64,1,64,1,76,2,75,2,71,2,70,2,71,2,76,4],[77,1,77,1,81,2,84,4,83,2,77,2,76,4],
+    [75,3,71,1,78,2,81,2,83,2,81,2,78,2,75,2],[76,6,0,2,64,1,64,1,71,2,76,4],
+    [77,2,81,2,89,2,88,2,84,2,83,2,81,2,77,2],[76,3,71,1,79,3,76,1,83,4,82,2,79,2],
+    [84,4,83,1,84,1,83,2,79,4,76,4],[75,2,78,2,81,2,83,2,87,2,83,2,78,2,75,2]);
+  const answer=passage('Csm A E B Csm A B E',
+    [76,3,71,7,0,6],[76,3,71,5,69,6,0,2],[68,6,71,3,76,7],[75,6,0,2,71,4,0,4],
+    [76,3,71,6,73,7],[76,3,71,5,69,4,73,4],[75,5,78,3,83,7,0,1],[80,4,76,9,0,3]);
   const scores = [
     { name:'Siege of the Sun', bpm:156, form:[ascent,skyline,ascent,vigil,skyline,ascent] },
     { name:'Iron Apotheosis', bpm:180, form:[machine,eclipse,tyrant,machine,tyrant,eclipse] },
-    { name:'Daybreak Evermore', bpm:124, form:[dawn,home,crown] }
+    { name:'Daybreak Evermore', bpm:124, form:[dawn,home,crown] },
+    { name:'Blood Meridian', bpm:196, form:[blood,thunder,tyrant,blood,machine,thunder] },
+    { name:'Dead Pulse', bpm:212, form:[hunger,machine,hunger,thunder,blood,hunger] },
+    { name:'Two Knocks', bpm:84, form:[answer,answer] }
   ];
 
   // Generate short source samples once per AudioContext. A separate PRNG
@@ -17868,12 +18213,25 @@ const EclipseAudio = (() => {
   function playStep(s,phase,step,t) {
     const bar=step>>4, i=step&15, section=bar>>3, b=bar&7, unit=s.stepDur;
     const { root, third, melody }=scores[phase].form[section][b];
-    const boss=phase===1, win=phase===2, end=win && bar>=22;
+    const boss=phase===1||phase===3||phase===4, win=phase===2, end=win && bar>=22;
     const hush=(win ? section===1 : boss ? section===2 : section===3) && b<4;
     const half=boss && (section===2 || (section===4 && b<4));
     const peak=win ? section===2 : section===5 || section===1 || (!boss && section===4);
     const drums=(key,vol,pan=0,speed=1,len=null) => s.sample(key,t,vol,speed,pan,len);
     const hit=(name,n,d,vol,pan=0) => s.note(name,n,t,d*unit,vol,pan);
+    if(phase===5){
+      if(i===0){
+        hit('lowStrings',root,15.7,.106,-.2);
+        if(section)hit('strings',root+12+third,15,.092,.28);
+      }
+      if(i===0||i===8||section&&i===12)hit('harp',root+(i===0?12:i===8?19:24),6,.097,.26);
+      if(melody[i]){
+        const [pitch,len]=melody[i];
+        hit('piano',pitch,len+.65,.18,b%2?.17:-.17);
+        if(b===7)hit('chimes',pitch,7,.085,-.24);
+      }
+      return;
+    }
     const fill=(b&3)===3 && i>=12 && !hush && !end;
     const answer=!win && (boss ? section===3 : section===2);
     const strums=hush ? riff.bridge : win ? riff.finale : half ? riff.half :
@@ -18500,26 +18858,1516 @@ const EclipseTwins = {
   }
 };
 
-// v4.0.0 • ECLIPSE CITADEL. The arenas share one screen of world coordinates.
-// All seven duels use StreetActor, the normal control, damage, grapple and recovery code.
-class EclipseStage {
+// v4.2.0 • REQUIEM. Only instantiated by stage 8. Physics, warnings, voices
+// and scene transitions share the fixed combat clock. No deferred callbacks.
+class Requiem {
+  static say(id){fighterVoice.play('rq',id,1,192);}
+  static links=[
+    ['狼牙・墜天撃','横突進を上下にかわし、落下点を離れろ'],
+    ['獄雷十字陣','斜線を避け、電撃の隙間へ'],
+    ['煉獄の毒雨','蒼炎と酸の着弾点から離れろ']
+  ];
+  // A ready pair can reserve a short rendezvous. Never force a character out
+  // of hitstun, wakeup, a throw or a launcher to satisfy a scheduled move.
+  waiting(s,e){
+    return this.parade && s.tick>=this.nextLink && s.tick<this.nextLink+48 &&
+      this.members.every(a=>!a.dead&&a.hp>0) && STREET.ready(e);
+  }
+  linkStart(s){
+    const p=s.player,k=s.area-7;
+    const [title,detail]=Requiem.links[k];
+    this.link={k,t:0,flank:STREET.clamp(p.y+(p.y>530?-78:78),448,620),x:STREET.clamp(p.x,125,1155),y:p.y,title,detail,until:s.tick+101};
+    for(const a of this.members){
+      a.pose('PACT');a.cueX=a.x;a.cueY=a.y;a.cuePose=8;a.arcLift=0;
+      a.invuln=s.debugMode?0:Math.max(a.invuln,27);a.warn=null;a.returning=false;a.moveHit=false;a.copyZone=null;
+    }
+    this.warn=null;this.flash=8;EclipseAudio.fx(sound,'phase');
+  }
+  linkTick(s){
+    const pair=this.members,live=pair.filter(a=>a.hp>0&&!a.dead),p=s.player;
+    if(live.length===1&&!live[0].avenging){
+      const a=live[0];a.avenging=true;a.speed*=1.25;a.damage+=13;a.counterReady=true;
+      this.burst(s,a.x,a.y,a.accent,204);s.announce('REVENGE  /  '+a.label,a.accent);
+    }
+    if(!this.link){
+      if(s.tick>=this.nextLink&&!p.dead&&live.length===2){
+        if(pair.every(STREET.ready))this.linkStart(s);
+        else if(s.tick>=this.nextLink+48)this.nextLink=s.tick+52;
+      }
+      return;
+    }
+    const q=this.link,{k,x,y}=q,t=++q.t,[left,right]=pair;
+    if(live.length<2||p.dead||pair.some(a=>a.state!=='PACT')||t>100){
+      for(const a of pair)if(a.state==='PACT'){
+        a.arcLift=0;a.pose('IDLE');a.invuln=0;a.cooldown=2;
+      }
+      this.nextLink=s.tick+156;this.link=null;return;
+    }
+    const u=Math.min(1,t/29),ease=u*(2-u);
+    for(const a of pair){
+      const d=a===left?1:-1;
+      const lane=k===2&&d<0?q.flank:y;
+      a.facing=d;a.cuePose=t<15?1:t<24?4:8;
+      a.x=a.cueX+(STREET.clamp(x-365*d,80,1200)-a.cueX)*ease;
+      a.y=a.cueY+(lane-a.cueY)*ease;
+      if(t===29)a.launch=a.x;
+      if(t<29)continue;
+      if(k===0||k===1&&d===1||k===2&&d===-1){
+        const fly=k!==1&&d===-1,span=fly?42:27;
+        const v=STREET.clamp((t-(fly?32:35))/span,0,1);
+        const end=STREET.clamp(x+(fly?0:252)*d,80,1200);
+        a.x=a.launch+(end-a.launch)*v;
+        a.arcLift=fly?Math.min(196,a.y-a.drawHeight-22)*4*v*(1-v):0;
+        a.cuePose=v===0?8:v===1?7:fly&&v<.74?3:6;
+        if(v===1)a.facing=-d;
+        if(!fly&&v>0&&v<1){
+          if(t%3===0)s.effects(a.x,a.y-51,a.accent,5);
+          if(!a.moveHit&&Math.abs(a.x-p.x)<115&&Math.abs(a.y-p.y)<37&&p.z<100)this.connect(s,a,d,71,'charge');
+        }
+        if(fly&&t===74){
+          this.crash(s,a.x,a.y);
+          this.pulses.push({owner:a,x:a.x,y:a.y,col:a.accent,age:0,damage:56});
+        }
+      }else a.cuePose=t<36?10:t<76?5:11;
+    }
+    if(t===8){
+      if(k===0){
+        this.hazard('wind',x,y,142,48,right.accent,65,68,right);
+        for(const d of [-1,1])this.hazard('fire',x+d*214,y,91,49,left.accent,41,62,left);
+      }else if(k===1){
+        this.hazard('cross',x,y,0,0,left.accent,37,69,left);
+        for(const d of [-2,-1,0,1,2])this.hazard('arc',x+d*163,y,57,61,right.accent,51+9*Math.abs(d),66,right);
+      }else{
+        for(let j=-2;j<=2;j++)this.hazard('acid',x+138*j,q.flank,69,38,right.accent,32+(j+2)*9,63,right);
+      }
+    }
+    if(t===29){
+      EclipseAudio.fx(sound,k===2?'core':'rush');
+      if(k===2)for(const j of [0,1])this.rays.push({owner:left,x:left.x+62,y:j?right.y:left.y,dir:1,height:170,age:-10-40*j,life:19,col:left.accent,damage:73});
+    }
+    if(k===1&&t===60)this.volley(right,3,16,55);
+  }
+  volley(a,count,speed,damage){
+    for(let j=0;j<count;j++){
+      const k=j-(count-1)/2;
+      this.bolts.push({owner:a,x:a.x+a.facing*68,y:a.y,dir:a.facing,vx:a.facing*speed,
+        vy:k*2.2,age:-Math.abs(k)*3,col:a.accent,damage,kind:a.undead?'acid':'plasma'});
+    }
+  }
+  // Each lieutenant leaves a second danger behind the primary attack. Base
+  // position is captured at the original cue and never tracks during wind-up.
+  fury(s,e,i,x,y){
+    const col=e.accent,d=e.facing,strong=e.enraged,force=e.copy?56:strong?47:39;
+    const mark=(type,dx,dy,w,h,t)=>this.hazard(type,STREET.clamp(x+dx,48,1232),STREET.clamp(y+dy,445,620),w,h,col,t,force,e);
+    switch(i){
+      case 0:
+        for(let j=0;j<(strong?3:2);j++)mark('jab',(j-1)*d*129,0,79,44,14+j*11);
+        break;
+      case 1:
+        for(const dx of strong?[-172,0,172]:[-110,110])mark('fire',dx,0,90,43,Math.round(18+Math.abs(dx)/10));
+        break;
+      case 2:
+        mark('cross',0,0,0,0,26);if(strong)mark('jab',0,0,102,42,45);
+        break;
+      case 3:
+        for(let j=0;j<(strong?5:3);j++)mark('acid',d*(j-2)*107,j%2?38:-29,64,33,14+8*j);
+        break;
+      case 4:
+        this.volley(e,strong?5:3,15,force);mark('arc',0,0,83,40,35);
+        break;
+      case 5:
+        mark('wind',0,0,189,31,15);
+        if(strong)mark('wind',0,y>535?-74:74,167,34,35);
+        break;
+      case 6:
+        mark('acid',0,0,125,53,19);this.volley(e,5,17,68);
+    }
+  }
+  // No invisible HP regeneration. Only the two marked siphons heal, only when
+  // hurt() accepts the hit. Leap destinations lock separately before takeoff.
+  revenantTick(s,b){
+    const e=this.leader,p=s.player,t=b.t;
+    if(b.interrupted)return;
+    if(b.id==='feral'){
+      const j=(t-1)%43;
+      if(j===0){
+        b.x=STREET.clamp(p.x,84,1196);b.y=p.y;e.fromX=e.x;e.fromY=e.y;
+        e.facing=p.x>=e.x?1:-1;this.charge(s,e);
+      }
+      if(t>129){e.cuePose=15;return;}
+      e.cuePose=j<15?4:j<25?3:j<33?6:11;
+      if(j>=15&&j<=33){
+        e.invuln=2;
+        const v=(j-15)/18;e.arcLift=155*4*v*(1-v);
+        e.x=e.fromX+(b.x-e.fromX)*v;e.y=e.fromY+(b.y-e.fromY)*v;
+      }
+      if(j===33){
+        this.crash(s,e.x,e.y);this.strikeZone(s,e.x,e.y,146,47,83);
+        if(t>100)this.pulses.push({x:e.x,y:e.y,col:e.accent,age:0,damage:64});
+      }
+    }else{
+      // v4.2.1 [FAIR-445] Mark at 1 and 45, drain at 37 and 81: 36 frames to leave the mark (it was 20, which TITAN
+      // could not walk out of at all). SunriseFilm.danger / power, LastAct.advancePattern and the pattern length follow.
+      e.cuePose=t<35?10:t<45?5:t<86?9:7;
+      if(t===1||t===45){
+        b.x=p.x;b.y=p.y;e.facing=p.x>=e.x?1:-1;
+        for(const d of [-1,1])this.hazard('acid',b.x+218*d,b.y,74,44,e.accent,47,63,e);
+      }
+      if(t===37||t===81){
+        const dx=Math.abs(p.x-b.x),dy=Math.abs(p.y-b.y);
+        if(dx<118&&dy<43&&p.z<94&&this.connect(s,{},e.facing,79)){
+          e.hp=Math.min(e.hp+92,e.maxHp);e.hudHp=Math.max(e.hudHp,e.hp);
+          s.announce('DRAIN   +92',e.accent);
+          b.drain=t;
+        }
+        this.burst(s,b.x,b.y,e.accent,210);this.volley(e,5,16,58);EclipseAudio.fx(sound,'core');
+      }
+    }
+  }
+}
+
+// Measured connected alpha bounds, in gate order. Some extended claws and
+// horizontal KO poses reach across the nominal 4×4 grid. Prepare once on
+// image decode so neither haze nor fragments from adjacent cels are drawn.
+const RequiemArt={
+  cells:{
+    voss:[[16,19,264,289],[318,24,289,283],[650,23,276,288],[968,3,268,308],[11,351,271,267],[309,321,307,300],[629,338,342,272],[952,372,291,249],[17,656,247,274],[317,655,293,272],[640,632,278,291],[953,677,297,239],[17,970,259,267],[292,945,326,255],[593,1053,362,141],[963,996,276,241]],
+    maw:[[23,15,252,295],[334,19,273,288],[645,24,273,282],[974,6,258,309],[10,357,276,257],[310,319,301,302],[628,329,317,270],[952,364,292,252],[9,655,277,277],[324,647,287,284],[642,629,276,303],[949,678,297,248],[7,968,294,277],[316,961,305,232],[586,1079,352,154],[956,993,286,250]],
+    shogun:[[20,0,276,310],[324,4,287,306],[645,2,276,307],[962,4,281,306],[4,331,285,283],[311,316,313,302],[633,318,355,301],[941,341,305,275],[7,625,290,305],[312,630,303,301],[631,627,296,303],[949,648,298,278],[8,953,284,290],[294,952,333,238],[582,1092,368,135],[961,984,287,255]],
+    vesper:[[38,6,256,299],[348,7,262,294],[650,8,272,292],[965,5,276,296],[11,325,294,283],[320,319,301,289],[622,317,344,276],[952,332,285,277],[19,630,277,291],[320,631,294,289],[646,618,268,307],[955,637,293,280],[9,948,296,289],[321,946,301,234],[603,1034,335,192],[962,969,282,265]],
+    warden:[[19,13,257,292],[324,28,282,277],[634,38,293,268],[953,5,282,306],[9,350,278,267],[314,318,294,298],[628,335,345,269],[923,376,319,240],[16,644,277,277],[318,653,295,267],[637,634,295,289],[947,692,300,229],[11,971,293,269],[321,948,289,277],[610,1100,318,138],[956,1010,282,228]],
+    drake:[[17,8,263,298],[320,14,289,292],[645,13,273,293],[961,4,277,298],[7,339,274,278],[315,319,300,298],[627,319,355,286],[945,361,303,259],[7,648,289,279],[317,651,299,280],[638,633,295,294],[941,655,307,271],[7,964,300,272],[308,948,300,257],[542,1109,393,130],[948,1003,292,240]],
+    revenant:[[1,8,300,290],[324,12,294,288],[638,7,294,298],[959,10,290,295],[6,385,309,214],[311,321,311,298],[629,340,316,217],[943,350,308,247],[5,637,297,296],[315,685,318,249],[638,626,285,312],[948,667,302,260],[3,949,312,301],[324,947,297,298],[605,1033,329,214],[944,981,307,261]]
+  },
+  atlas:new Map(),
+  prepare(key,img){
+    const rects=this.cells[key];
+    if(!rects)return;
+    const raw=document.createElement('canvas');raw.width=img.width;raw.height=img.height;
+    const g=raw.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
+    const min=key==='revenant'?156:79;
+    const frames=rects.map(([x,y,w,h])=>{
+      const src=g.getImageData(x,y,w,h),rgba=src.data;
+      const stack=new Int32Array(w*h),visited=new Uint8Array(w*h);
+      // Keep the contiguous figure. Remove small stray components.
+      for(let z=0;z<w*h;z++){
+        if(visited[z]||rgba[4*z+3]<min)continue;
+        let count=1;stack[0]=z;visited[z]=1;
+        for(let j=0;j<count;j++){
+          const u=stack[j];
+          for(let d=0;d<4;d++){
+            const v=d===0?u-w:d===1?u+w:d===2?u-1:u+1;
+            if((d===2&&u%w===0)||(d===3&&v%w===0)||v<0||v>=w*h||visited[v]||rgba[4*v+3]<min)continue;
+            stack[count++]=v;visited[v]=1;
+          }
+        }
+        if(count>900)for(let j=0;j<count;j++)visited[stack[j]]=2;
+      }
+      for(let j=0;j<w*h;j++)rgba[4*j+3]=visited[j]===2?Math.min(255,(rgba[4*j+3]-min+8)*6):0;
+      const frame=document.createElement('canvas');frame.width=w;frame.height=h;
+      frame.getContext('2d').putImageData(src,0,0);return frame;
+    });
+    this.atlas.set(Object.keys(this.cells).indexOf(key),frames);
+  },
+  draw(c,i,n,x,y,h,d){
+    const frames=this.atlas.get(i);
+    if(!frames)return false;
+    const cell=frames[n],k=h/frames[0].height;
+    const anchor=n===6||n===9?.43:n===13?.56:.5;
+    c.save();c.translate(x,y);c.scale(d*k,k);c.imageSmoothingEnabled=true;
+    c.drawImage(cell,-cell.width*anchor,-cell.height);c.restore();return true;
+  },
+  body(a,c){
+    const st=a.state,i=a.gateId,f=a.f,h=a.drawHeight,d=a.facing;
+    if(!this.atlas.has(i))return false;
+    let n=0;
+    if(a.dead||st==='KNOCKDOWN')n=14;
+    else if(st==='WAKEUP')n=f<4?14:f<12?15:4;
+    else if(st==='HIT_AIR')n=13;
+    else if(st==='HIT_STAND'||st==='GRABBED')n=12;
+    else if(st==='WALK_F')n=[1,0,2,0][Math.floor(a.gait*a.speed/28)%4];
+    else if(st==='PACT'||st==='CROWN')n=a.cuePose;
+    else if(st==='ECLIPSE'){
+      const u=a.darkTime;
+      const poses={fist:[4,8,9,6,7],rush:[1,4,6,6,7],core:[8,10,5,9,0],quake:[4,10,11,11,15]};
+      n=poses[a.darkMove][u<.19?0:u<.4?1:u<.53?2:u<.68?3:4];
+    }
+    c.save();c.scale(1/a.scale,1/a.scale);c.translate(0,-(a.arcLift||0));
+    if(a.flashTimer>0)c.filter='brightness(1.8)';
+    else if(a.burnTicks>0)c.filter='sepia(.8) saturate(3)';
+    else if(a.blueBurnTicks>0)c.filter='saturate(2) hue-rotate(150deg)';
+    if(n===6||n===3){
+      c.save();c.globalAlpha*=.17;this.draw(c,i,n,-d*98,0,h,d);
+      c.globalAlpha*=1.4;this.draw(c,i,n,-d*51,0,h,d);c.restore();
+    }
+    this.draw(c,i,n,0,0,h,d);c.filter='none';
+    if(!a.dead&&a.hp>0&&n<12){
+      c.globalCompositeOperation='lighter';
+      const col=a.accent,t=a.animTick;
+      if(a.undead){
+        if(n===0||n===5||n===10)EclipseStage.halo(c,d*16,-h*.59,81+18*Math.sin(t*.23),col,.54);
+        for(let j=0;j<16;j++){
+          const u=(t+51*j)%83;c.globalAlpha=.77-u/110;c.fillStyle=col;
+          c.fillRect(Math.sin(j*83+t*.04)*143,-3.7*u,3,7);
+        }
+      }else if(n>=5||a.avenging)EclipseStage.halo(c,d*38,-h*.48,85,col,a.avenging?.47:.27);
+    }
+    c.restore();return true;
+  }
+};
+// Twin dialogue is laid out once. Each beat owns its artwork, spoken line,
+// speaker and subtitle. Frames include the recorded line and a breath.
+const FirstLight={
+  rescue:[
+    [174,'mFound','ルカ、私よ。声、聞こえる？','knock',1,'要塞屋上　／　支配装置、停止'],
+    [191,'lWall','ブラックゲートの独房さ、壁が厚くて声も届かなかったよね。','knock',0,'あの頃　／　ブラックゲート刑務所'],
+    [153,'mCode','だから二回、壁を叩いた。「ここにいるよ」って。','knock',0],
+    [174,'lWake','ミーシャ……あんたはいつも、返事をくれた。','knock',1,'現在　／　要塞屋上'],
+    [207,'lFear','この手が何をしてるか、ずっと見えてた。止められなかった……。','knock',1],
+    [201,'mHand','もう、あんたの手よ。ねえ、あの扉を一緒に持ち上げて。','promise',0,'崩落した脱出口　／　非常扉の前'],
+    [188,'lGate','二人で支えたら……私たちは、こっちに取り残されるよ。','promise',0],
+    [195,'mChoice','あの人が、私たちを自由にしてくれた。今度は私たちの番よ。','promise',0],
+    [144,'rescueL','……借りを返すだけだから。','rebirth',0,'非常扉　／　手動開放'],
+    [135,'rescueM','早く行きなさい！　振り返らないで！','rebirth',0]
+  ],
+  hatch:[[184,'mHatch','ルカ、足元の点検口！　私の手を取って！','promise',1,'非常扉の内側　／　崩れる足場']],
+  reply:[
+    [203,'mWait','お願い……ルカ、返事をして。','relics',0,'要塞崩落後　／　瓦礫の下から'],
+    [142,'lBack','……ここにいるよ。今度は私が返事する番でしょ。','alive',0,'要塞地下　／　保守通路'],
+    [135,'mCry','もう……心配させないでよ。','alive',0],
+    [188,'lHome','もう、誰の命令も聞かない。ここから出よう、ミーシャ。','alive',1,'要塞地下　／　保守通路'],
+    [147,'mHome','うん。一緒にね。二人で。','alive',1]
+  ],
+  timeline(){
+    let clock=0;
+    this.lines=[];this.stops=[];
+    const add=seq=>{
+      let prev,place;
+      for(const [len,id,line,pic,row,where] of seq){
+        const start=clock;
+        if(where)place=where;
+        const same=prev&&prev.pic===pic&&prev.row===row;
+        const luka=id[0]==='l'||id==='rescueL';
+        const knocks=id==='mCode'?[26,42]:id==='lWake'?[111,127]:id==='mWait'?[143,159]:[];
+        prev={id,line,pic,row,place,luka,start,end:clock+=len,knocks,cut:same?prev.cut:start};
+        this.lines.push(prev);this.stops.push(start);
+      }
+    };
+    add(this.rescue);this.escape=clock;this.stops.push(clock);clock+=112;
+    add(this.hatch);this.blast=clock;clock+=77;
+    this.hero=clock;this.stops.push(clock);clock+=370;
+    this.credits=clock;this.stops.push(clock);clock+=735;
+    this.relics=clock;add(this.reply);
+    this.closing=clock;this.stops.push(clock);clock+=185;this.ready=clock;this.stops.push(clock);
+  },
+  cue(t){return this.lines.find(q=>q.start<=t&&t<q.end);},
+  tick(ex,s){
+    let t=s.resultTick;
+    if(t>this.ready)return false;
+    const press=STREET.press('Enter','Space','KeyJ','KeyZ');
+    if(press&&t>30&&t<this.ready){
+      t=s.resultTick=this.stops.find(v=>v>t);
+      fighterVoice.stopAll();
+    }
+    const cue=this.cue(t);
+    if(t===1||t===this.relics||t===this.escape||t===this.hero)fighterVoice.stopAll();
+    if(t===1||cue?.id==='lBack'&&t===cue.start)ex.musicAt(5);
+    if(t===this.blast||t===this.relics||t===this.ready)ex.musicAt(-1);
+    if(cue){
+      const u=t-cue.start;
+      if(u===9){
+        if(cue.id.startsWith('rescue'))LastAct.speak(cue.id);
+        else Requiem.say(cue.id);
+        if(cue.id==='rescueL')SunriseFilm.beep('servo',.72);
+      }
+      if(cue.knocks.includes(u))SunriseFilm.beep('knock',1);
+    }
+    if(t===this.escape){s.player.pose('STREET_DASH');s.player.facing=1;s.player.invuln=0;}
+    if(t>=this.escape&&t<this.escape+108){s.player.f++;s.player.animTick++;s.player.runGait+=1.08;}
+    if(t===this.escape+14||t===this.blast)EclipseAudio.fx(sound,'quake');
+    if(t===this.blast+17)EclipseAudio.fx(sound,'death');
+    if(t===this.hero){s.player.pose('VICTORY');ex.musicAt(2);}
+    if(t===this.hero+28)LastAct.speak(s.player.data.id,0);
+    if(t===this.closing+8)LastAct.speak('echoL',0);
+    if(t===this.closing+52)LastAct.speak('echoM');
+    if(press)input.just={};
+    return true;
+  },
+  dialogue(c,cue,t){
+    const f=SunriseFilm,{line,pic,row,place,luka,start,cut,knocks}=cue;
+    const u=t-start,v=t-cut,col=luka?'#ff9876':'#8bddff';
+    const full=pic==='rebirth'||pic==='relics',memory=pic==='knock'&&!row;
+    const name=full?pic:'rq-'+pic;
+    const standing=pic==='alive'&&row===1;
+    const y=full?43:126,h=full?593:standing?318:346;
+    if(!full){
+      c.save();c.globalAlpha=.16;f.photo(c,name,0,40,W,638,row,2,1.24);c.restore();
+      f.band(c,0,0,W,164,'#030811ff','#06081000',false);
+    }
+    if(SunriseArt.pic(name)&&((pic==='knock'&&row===1&&cut!==0)||(pic==='promise'&&row===0))){
+      // A closer shot on the speaker. The partition and the joined hands
+      // remain onscreen even when the other sister answers.
+      const im=SunriseArt.pic(name),z=1.19+.065*f.sat(u/(cue.end-cue.start));
+      const sw=(im.width-6)/z,sh=sw*h/W;
+      const h0=im.height/2,offset=(im.width-sw)*(luka?.12:.88);
+      c.drawImage(im,offset,row*h0+(h0-sh)*.36,sw,sh,0,y,W,h);
+      f.flash(c,.39*(1-u/10),'#080919');
+    }else f.photo(c,name,0,y,W,h,row,full?1:2,standing?1.002:1.025+.073*f.sat(v/540));
+    if(memory)f.fill(c,'#2d579631',0,y,W,h);
+    if(!memory&&pic!=='alive'&&pic!=='relics')f.spark(c,t,39);
+    if(pic==='promise'&&row===1)f.fragments(c,685,346,u-4,.73,36);
+    if(!full){
+      f.fill(c,'#f3dac66b',0,y,W,1);f.fill(c,'#f3dac66b',0,y+h,W,1);
+    }
+    f.band(c,0,399,W,258,'#05081300','#050813ff',false);
+    f.band(c,0,39,770,85,'#060d18df','#060d1800');
+    f.text(c,place,71,92,19,'#f5deb6','left');
+    for(const k of knocks){
+      const age=u-k;
+      if(age<0||age>=37)continue;
+      const x=memory?600:pic==='relics'?650:704;
+      c.save();c.globalAlpha=1-age/37;c.lineWidth=2.7;c.strokeStyle=col;
+      c.beginPath();c.arc(x,312,6+age*2.6,0,2*Math.PI);c.stroke();c.restore();
+    }
+    f.fill(c,col,73,526,5,85);
+    f.text(c,luka?'LUKA   /   ルカ':'MISHA   /   ミーシャ',99,554,20,col,'left');
+    f.text(c,'「'+line+'」',96,608,27,'#fff8e6','left');
+    if(v<15)f.flash(c,1-v/15,'#040713');
+  }
+};
+FirstLight.timeline();
+
+// Version 4.1.0. The Last Parade, the audience, three acts and the control link.
+// Keep area 6 as the throne for save/debug compatibility. The three reactor waves
+// use 7..9. Combat, hitstop and interludes all use the game's fixed 60 Hz clock.
+class LastAct extends Requiem {
+  static pairs=[[0,5],[2,4],[1,3]];
+  static floor=[0,1574,850,315,1,0];
+  static creditsEnd=FirstLight.relics;
+  static endingReady=FirstLight.ready;
+  static times={parade:167,blast:142,gallery:324,audience:1032,overheat:184,lift:323,last:174,undead:242};
+  static phrases={
+    audience:[[188,'frail'],[363,'death'],[552,'experiment'],[778,'rageL'],[901,'rageM']],
+    overheat:[[12,'heat']],last:[[4,'last']]
+  };
+  musicAt(n) {
+    this.music=n;
+    if(n<0)sound.stopBGM();else EclipseAudio.start(sound,n);
+  }
+  change(scene){
+    this.scene=scene;this.age=0;
+    if(scene==='undead'||scene==='blast'||scene==='gallery'||scene==='audience')this.musicAt(-1);
+    if(scene==='lift')EclipseAudio.fx(sound,'phase');
+    if(scene==='last'||scene==='overheat')EclipseAudio.fx(sound,'roar');
+    if(scene==='blast')EclipseAudio.fx(sound,'death');
+  }
+  static speak(line,ch=1){fighterVoice.play('sun',line,ch,192);}
+  cast(s,i,x,y,copy=false) {
+    const [id,name,,height,life,accent]=EclipseStage.roster[i], hp=copy?Math.round(life*.30):life;
+    const a=s.spawnEnemy('boss',x,y);
+    Object.assign(a,{eclipseId:id,gateId:i,copy,role:'boss',label:name,drawHeight:height,
+      scale:i===6?1:height/188,hp,maxHp:hp,hudHp:hp,damage:copy?62:i===6?52:51+2*i,
+      value:copy?3100:i===6?30000:6500+950*i,speed:[3.3,2.7,3.4,3.5,3.2,4,3.1][i]*(copy?1.67:i===6?1:1.43),
+      facing:x<s.player.x?1:-1,cooldown:i===6?20:5,moveIndex:0,recoveries:0,accent,
+      enraged:copy,act:1,evades:0});
+    return a;
+  }
+  populate(s,i){
+    const p=s.player;
+    this.link=null;this.parade=i>6;this.phase=1;this.finishTick=0;this.pattern=null;this.broken=false;
+    this.echoes=[];this.startFight=s.tick;this.route=i===6?9:i<6?i:i-1;
+    this.hazards=[];this.chorus=0;
+    if(this.parade){
+      const [first,second]=LastAct.pairs[i-7];
+      p.x=608;
+      this.leader=this.cast(s,first,172,522,true);
+      const b=this.cast(s,second,1100,554,true);b.cooldown=5;
+      this.leader.moveIndex=EclipseStage.roster[first][6].indexOf('rush');
+      b.moveIndex=EclipseStage.roster[second][6].indexOf('core');
+    }else this.leader=this.cast(s,i,i===6?875:932,i===6?550:540);
+    this.color=this.parade?'#65fbea':this.leader.accent;
+    if(i===6){
+      this.leader.pose('INTRO');
+      for (const [who,x,y,accent] of [['luka',530,597,'#ff4451'],['misha',1104,476,'#69beff']]){
+        const a=s.spawnEnemy('bg_'+who,x,y);
+        Object.assign(a,{eclipseId:who,kind:'boss',role:'boss',label:who.toUpperCase(),accent,
+          facing:-1,drawHeight:216,hp:940,maxHp:940,hudHp:940,damage:29,value:0,
+          speed:who==='luka'?6.45:5.25,enraged:true,cooldown:18,act:1,hover:0});
+      }
+    }
+    this.members=s.enemies.slice();
+  }
+  // The three damage routes (normal, held, throw) must all observe the same
+  // thresholds. A knock-out can never skip the falling floor or the 10% cry.
+  remaining(a,hp){
+    if(a!==this.leader||a.gateId!==6)return hp;
+    return Math.max(LastAct.floor[this.phase],hp);
+  }
+  startBattle(s) {
+    this.scene='';this.age=0;this.startTick=s.tick;this.startFight=s.tick;
+    this.leader.pose('IDLE');input.just={};s.resetDashTap();
+    if(this.parade)this.linkStart(s);
+    if(s.area===6){
+      this.musicAt(1);this.nextDuo=s.tick+185;this.nextStrike=s.tick+410;
+      this.beginPattern(s,'trinity');
+    }
+  }
+  interlude(s,skip) {
+    const scene=this.scene,t=this.age,p=s.player;
+    if(!LastAct.times[scene])return false;
+    for(const [at,key] of LastAct.phrases[scene]||[])if(t===at)LastAct.speak(key);
+    if(scene==='undead'){
+      if(t===1||t===38)SunriseFilm.beep('beat',1);
+      if(t===67)EclipseAudio.fx(sound,'roar');
+      if(t===88)Requiem.say('corpse');
+      if(t===173)SunriseFilm.beep('impact',.7);
+    }
+    if(scene==='gallery'){
+      if(t===1){p.pose('WALK_F');p.facing=1;p.gait=0;}
+      p.gait+=.85;
+      if(t%83===1)SunriseFilm.beep('alarm',1);
+    }
+    if(scene==='audience'){
+      if(t<185){p.gait+=.65;if(t%44===1)SunriseFilm.beep('beat',.14+.86*t/185);}
+      if([98,138,166,340,373,403,427,445].includes(t))SunriseFilm.beep('servo',t<160?.4:1);
+      if(t===116||t===732||t===755)EclipseAudio.fx(sound,t===116?'gate':'quake');
+    }
+    if(scene==='blast'&&[12,34,70,98].includes(t))EclipseAudio.fx(sound,'quake');
+    if(scene==='parade'&&t%24===6)SunriseFilm.beep('servo',.75);
+    if(scene==='lift'){
+      if(t===12||t===54)EclipseAudio.fx(sound,'quake');
+      if(t>65&&t<251&&t%39===0)SunriseFilm.beep('servo',1);
+      if(t===241)EclipseAudio.fx(sound,'gate');
+    }
+    if(t<LastAct.times[scene]&&!skip)return true;
+    if(skip)fighterVoice.stopAll();
+    switch(scene){
+      case 'parade':this.startBattle(s);break;
+      case 'blast':this.change('gallery');break;
+      case 'gallery':this.enter(s,6);this.change('audience');break;
+      case 'audience':p.pose('IDLE');this.intro(s);break;
+      case 'overheat':this.beginAct(s,2);break;
+      case 'lift':this.beginAct(s,3);break;
+      case 'last':this.beginAct(s,4);break;
+      case 'undead':this.beginAct(s,5);break;
+    }
+    input.just={};return true;
+  }
+  nextWave(s){
+    if(s.player.dead||s.rising||s.grapple||this.members.some(a=>!a.dead))return;
+    if(++s.wait===1){this.clearDangers(s);this.hazards=[];s.addScore(1500);s.shake=12;
+      this.rounds.push({boss:'clone'+(s.area-6),frames:s.tick-this.startTick,hp:s.player.hp});
+      this.heal(s,95);EclipseAudio.fx(sound,'gate');
+    }
+    if(s.wait<62)return;
+    if(s.area<9){this.enter(s,s.area+1);this.change('parade');}
+    else {this.heal(s,190);this.change('blast');}
+  }
+  heal(s,n){
+    const p=s.player;p.hp=Math.min(p.maxHp,p.hp+n);p.hudHp=p.hp;s.effects(p.x,p.y-74,'#68ffe6',16);
+  }
+  beginAct(s,n){
+    this.phase=n;this.scene='';this.age=0;this.warn=null;s.bossPhase=2;
+    this.clearDangers(s);this.hazards=[];s.bossCraters=[];this.pattern=null;
+    this.startFight=s.tick;const e=this.leader;
+    e.act=n;e.enraged=true;e.ultimate=false;e.cooldown=2;e.returning=false;e.moveIndex=0;
+    e.settle();e.pose('IDLE');e.facing=-1;e.x=900;e.y=540;e.invuln=0;
+    const p=s.player;
+    p.settle();p.pose('IDLE');p.x=267;p.y=540;p.facing=1;p.invuln=38;p.attack=null;p.airX=p.airY=0;p.queue=0;
+    s.resetDashTap();s.shake=14;
+    if(n===2){
+      for(const a of s.twins){
+        a.act=2;a.dead=false;a.eclipseKO=false;a.hp=a.hudHp=Math.max(395,a.hp);
+        a.pose('IDLE');a.settle();a.cooldown=0;a.facing=-1;a.speed*=1.17;a.x=a.twin==='luka'?584:1114;
+        if(!s.enemies.includes(a))s.enemies.push(a);
+      }
+      this.nextDuo=s.tick+160;this.nextStrike=s.tick+355;
+      this.beginPattern(s,'press');
+    }else{
+      s.enemies=[e];s.twins=[];s.twinCallUntil=0;this.members.slice(1).forEach(a=>{a.dead=true;a.hp=a.hudHp=0;});
+      this.nextStrike=s.tick+(n===3?230:138);
+      if(n===3){this.musicAt(3);this.heal(s,105);this.beginPattern(s,'dive');}
+      else if(n===4){e.speed=5.55;this.beginPattern(s,'storm');}
+      else {
+        Object.assign(e,{undead:true,label:'EISENWALD • REVENANT',hp:1260,maxHp:1260,hudHp:1260,
+          hudHold:0,damage:80,speed:6.7,drawHeight:380,accent:'#b6ff51',counterReady:false,
+          recoveries:0,arcLift:0,blueBurnTicks:0,burnTicks:0,flashTimer:0});
+        this.nextStrike=s.tick+192;this.chorus=0;this.color=e.accent;this.musicAt(4);
+        this.beginPattern(s,'feral');
+      }
+    }
+  }
+  finalTick(s){
+    const e=this.leader,p=s.player, f=s.tick-this.startFight;
+    if(p.dead)return;
+    if(this.pattern)this.advancePattern(s);
+    if(s.rising||s.grapple||e.hp<=0)return;
+    if(this.phase<5&&e.hp<=LastAct.floor[this.phase]&&!this.pattern){
+      this.clearDangers(s);s.heroProjectiles=[];this.hazards=[];this.warn=null;this.flash=0;
+      s.twinCallUntil=0;s.shake=0;this.change(['','overheat','lift','last','undead'][this.phase]);return;
+    }
+    if(this.pattern)return;
+    if(this.phase>=3&&f%72===0)SunriseFilm.beep('beat',this.phase>=4?1:.45);
+    if(s.tick>=this.nextStrike && STREET.ready(e) && (this.phase!==1||
+      s.twins.length===2&&s.twins.every(a=>a.hp>0&&!a.dead&&STREET.ready(a)))){
+      const n=this.chorus++;
+      this.beginPattern(s,this.phase===5?(n%2?'feral':'grave'):this.phase===1?'trinity':['press','dive','storm'][n%3]);
+      this.nextStrike=s.tick+(this.phase===5?173:this.phase===4?145:this.phase===3?265:390);
+      return;
+    }
+    if(this.phase<3)this.duet(s);
+  }
+  // One common timeline for both sprites and damage. The target locks on cue.
+  beginPattern(s,id) {
+    const e=this.leader, p=s.player;
+    const [name,tip,total]={
+      trinity:['TRINITY EXTINCTION','中央の光から上下に離れろ',143],
+      press:['IRON CATHEDRAL','鉄腕と噴き上がる光柱を避けろ',193],
+      dive:['ORBITAL FALL','落下地点から離れ、着地の波を跳べ',113],
+      feral:['DEAD RECKONING','三連跳躍の着地点を外せ。最後は地震だ',147],
+      grave:['GRAVE TIDE','緑の刻印を避けろ。命中すると体力を奪われる',93],
+      storm:['LAST HEARTBEAT','光柱、次に心臓の光線を避けろ',112]
+    }[id];
+    this.pattern={id,t:0,x:STREET.clamp(p.x,215,1065),y:p.y,total,name,tip};
+    e.pose('CROWN');e.royal=id;e.facing=p.x>e.x?1:-1;e.royalFrame=0;e.z=0;
+    this.warn={title:name,detail:tip,until:s.tick+total};
+    this.nextDuo=s.tick+total+4;
+    if(id==='trinity'){LastAct.speak('wrath');s.twinCallUntil=0;}
+    if(id==='trinity'||id==='press'){
+      for(const a of s.twins)if(a.hp>0&& !a.dead){
+        a.settle();a.pose('CHOIR');a.royal=id;a.royalFrame=0;a.fromX=a.x;a.fromY=a.y;a.cooldown=0;
+      }
+    }
+    if(e.undead){
+      e.cuePose=4;this.pattern.x=p.x;this.pattern.y=p.y;
+      if(id==='grave')Requiem.say('feed');
+    }
+    if(id==='dive'){e.fromX=e.x;e.fromY=e.y;}
+    this.charge(s,e);
+    SunriseFilm.beep('servo',1);
+  }
+  charge(s,e){s.effects(e.x,e.y-168,e.accent,10);this.flash=6;}
+  advancePattern(s) {
+    const b=this.pattern,t=++b.t,e=this.leader,p=s.player,{id,x,y}=b;
+    if(!e.hp)return;
+    const choir=s.twins.filter(a=>a.hp>0&&a.state==='CHOIR');
+    const lock=e.undead?(id==='grave'?37:21):id==='trinity'?89:id==='dive'?64:id==='press'?54:36;
+    e.royalFrame=t;
+    const lerp=(a,z,k)=>a+(z-a)*STREET.clamp(k,0,1);
+    // A hit after the cue can stagger the caster. The summoned arm and columns
+    // persist, but never drag a launched / held body through a scripted jump.
+    if(t<lock+3&&e.state==='CROWN')e.invuln=Math.max(e.invuln,2);
+    if(e.state!=='CROWN')b.interrupted=true;
+    if(e.undead)this.revenantTick(s,b);
+    else if(id==='trinity'||id==='press'){
+      for(const a of choir){
+        const d=a.twin==='luka'?-1:1;
+        a.facing=-d;a.royalFrame=t;a.invuln=2;
+        a.x=lerp(a.fromX,x+186*d,t/42);a.y=lerp(a.fromY,y,t/42);
+        a.hover=Math.sin(Math.min(1,t/b.total)*Math.PI)*(id==='press'?122:d===1?95:26);
+        if(id==='press'&&t>=68&&t<141){
+          const u=(t-68)/72;
+          a.x=x+186*d*Math.cos(u*Math.PI*2);a.facing=u<.5?-d:d;
+          a.hover=124*Math.abs(Math.cos(u*Math.PI*2));
+          if(t===86||t===122)this.strikeZone(s,x,y,132,38,32);
+        }
+      }
+      if(id==='trinity'&&t===89){
+        this.broken=true;this.strikeZone(s,x,y,220,58,80);this.crash(s,x,y);
+      }
+      if(id==='press'){
+        if(t===54){this.strikeZone(s,x,y,154,48,62);this.crash(s,x,y);}
+        if(t===65)this.columns(s,x,y);
+        if(t===113){e.fromX=e.x;e.fromY=e.y;}
+        if(t>=113&&!b.interrupted)this.dive(s,e,b,t-113);
+      }
+    }else if(id==='dive'){if(!b.interrupted)this.dive(s,e,b,t);}
+    else{
+      if(t===2)this.columns(s,x,y);
+      if(!b.interrupted&&(t===56||t===87)){
+        const lane=t===56?y:y>535?y-79:y+79;
+        this.rays.push({x:e.x+e.facing*67,y:lane,dir:e.facing,height:204,age:-14,life:16,col:t===56?'#ff6828':'#ffa1be',damage:53});
+        EclipseAudio.fx(sound,'core');
+      }
+    }
+    if(t>=b.total){
+      for(const a of [e,...choir]){
+        if(a.state==='CROWN'||a.state==='CHOIR'){a.pose('IDLE');a.z=0;a.hover=0;a.arcLift=0;a.cooldown=6;a.invuln=0;}
+        a.royal='';
+      }
+      this.pattern=null;this.warn=null;
+    }
+  }
+  columns(s,x,y){
+    for(const offset of [-194,0,194]){
+      s.bossHazards.push({kind:'lightning',x:x+offset,y,age:-Math.round(Math.abs(offset)/18),warn:36,active:13,end:59,r:64,damage:40,hit:false,color:'#ff5445'});
+    }
+  }
+  dive(s,e,b,t){
+    if(t<=64){
+      const u=t/64;
+      e.z=790*4*u*(1-u);e.x=e.fromX+(b.x-e.fromX)*u;e.y=e.fromY+(b.y-e.fromY)*u;
+      e.invuln=2;
+      if(t===64){
+        this.strikeZone(s,b.x,b.y,142,50,59);this.crash(s,b.x,b.y);
+        this.pulses.push({x:b.x,y:b.y,age:0,damage:34});
+      }
+    }
+  }
+  strikeZone(s,x,y,w,d,damage){
+    const p=s.player;
+    if(Math.abs(x-p.x)<w&&Math.abs(p.y-y)<d&&p.z<120)
+      this.connect(s,{},Math.sign(p.x-x)||1,damage);
+  }
+  crash(s,x,y){
+    this.flash=12;s.shake=22;this.burst(s,x,y,'#ffb056',365);
+    s.addBossCrater(x,y,1.38);EclipseAudio.fx(sound,'quake');
+  }
+  // Paired moves are scheduled only if BOTH sisters can join. A solo
+  // follow-up has its own label, latency and target. No phantom pair calls.
+  duet(s){
+    if(s.tick<this.nextDuo||this.pattern||s.player.dead)return;
+    const live=s.twins.filter(a=>a.hp>0&&!a.dead);
+    if(!live.length||live.some(a=>!STREET.ready(a)))return;
+    const pair=live.length===2,n=pair?this.pairIndex++%4:3;
+    const titles=['紅蒼挟撃','流星輪舞','双極十字閃','零距離挟撃'];
+    const p=s.player;
+    s.twinCall=pair?titles[n]:live[0].twin==='luka'?'紅蓮脚':'凍雷';
+    s.twinCallUntil=s.tick+86;
+    for(const a of live){
+      a.planN=n;a.flying=true;a.duo=pair;a.origin=[a.x,a.y];a.aim=[p.x,p.y];a.did=0;
+      a.invuln=this.phase===2?33:24;a.pose('SERAPH');
+    }
+    if(pair&&n===2)this.hazard('cross',p.x,p.y,0,0,'#bc84ff',42,32);
+    fighterVoice.play(live[n%live.length].twin,'combo',1,92);
+    this.nextDuo=s.tick+(pair?139:109)-(this.phase>1?24:0);
+  }
+  seraph(s,a){
+    const m=a.twin==='misha',d=m?1:-1,p=s.player,t=a.f,n=a.planN;
+    if(a.state!=='SERAPH'){
+      a.hover=m&&STREET.ready(a)?54+9*Math.sin(a.animTick*.09):0;
+      if(STREET.ready(a)){
+        const radius=m?280:137;
+        this.pursue(s,a,STREET.clamp(p.x+d*radius,108,1168),p.y+d*39);
+      }
+      return;
+    }
+    const [x,y]=a.aim,[ox,oy]=a.origin,u=Math.min(1,t/29),side=x+d*[245,164,184,84][n];
+    const lerp=(a,b,u)=>a+(b-a)*u, lane=Math.max(449,Math.min(618,y));
+    a.x=lerp(ox,side,u);a.y=lerp(oy,lane,u);
+    a.hover=m?72+56*Math.sin(Math.PI*u):0;
+    if(t>=29){
+      const k=STREET.clamp((t-29)/30,0,1);
+      if(n===0&&!m)a.x=lerp(side,x+173,k);
+      if(n===1){
+        a.x=x+d*164*Math.cos(k*Math.PI*2);
+        a.hover=126*Math.abs(Math.cos(k*Math.PI*2));a.y=lane+d*19*Math.sin(k*Math.PI*2);
+      }
+      if(n===2){
+        a.x=lerp(side,x-d*184,k);a.y=STREET.clamp(y+d*(k-.5)*94,440,626);
+        a.hover=96*Math.abs(Math.cos(Math.PI*k));
+      }
+      if(n===3){a.x=lerp(side,x+d*37,k);a.hover=m?95*(1-k):0;}
+    }
+    a.x=STREET.clamp(a.x,80,1200);a.facing=x>=a.x?1:-1;
+    if(n===0&&m&&[32,43,54].includes(t)){
+      this.bolts.push({x:a.x,y:STREET.clamp(y+(t-43)*3,443,622),dir:a.facing,vx:a.facing*12,vy:0,
+        age:0,col:'#82edff',damage:29,kind:'ice'});
+    }
+    if(n===1&&t===28&&m)this.hazard('ice',x,y,74,39,a.accent,29,31);
+    if(n===3&&t===22)this.hazard(m?'ice':'fire',x+d*34,y,89,37,a.accent,m?39:28,32);
+    if(!m&&n===0&&t===36)this.hazard('fire',x,y,81,34,a.accent,26,32);
+    if(t>=32&&t<62&&!(n===0&&m)&&a.hover<51&&a.did!==(t<46?1:2)){
+      if(Math.abs(a.x-p.x)<88&&Math.abs(a.y-p.y)<36&&p.z<86&&s.hurt(p,a.damage,a.facing,true,'twin')){
+        a.did=t<46?1:2;sound.playHit('heavy');s.shake=7;
+      }
+    }
+    if(t>=78){a.pose('IDLE');a.hover=0;a.flying=false;a.cooldown=0;}
+  }
+  hazard(type,x,y,w,d,col,delay,damage,owner=null){
+    this.hazards.push({type,x,y,w,d,col,t:-delay,damage,owner});
+  }
+  // A clone's own attack cannot hurt it. The same space and time tests are
+  // applied to the other clone, including shock waves and delayed projectiles.
+  collateral(s,o,test){
+    if(!this.parade||!o.owner||o.clipped)return;
+    const a=this.members.find(v=>v!==o.owner);
+    if(!a||a.dead||a.hp<=0||!test(a))return;
+    if(s.hurt(a,Math.round((o.damage||40)*1.35),a.x>=o.owner.x?1:-1,true,'body',o.owner)){
+      o.clipped=true;this.crossfire=(this.crossfire||0)+1;
+      s.announce('CROSS FIRE   +500','#ffd561');s.addScore(500);s.shake=9;sound.playHit('heavy');
+    }
+  }
+  extraTick(s){
+    for(const q of this.hazards){
+      if(++q.t<0)continue;
+      const strike=p=>q.type==='cross'
+        ? Math.abs(Math.abs(p.y-q.y)-Math.abs(p.x-q.x)*.205)<24&&p.z<105
+        :Math.abs(p.x-q.x)<q.w&&Math.abs(p.y-q.y)<q.d&&p.z<91;
+      if(q.t===0){
+        s.shake=8;this.burst(s,q.x,q.y,q.col,131);
+        if(q.type==='fire')sound.playFlame('hit');else sound.playHit('heavy');
+      }
+      if(q.t<=9){
+        if(!q.moveHit&&strike(s.player))this.connect(s,q,q.x<s.player.x?1:-1,q.damage);
+        this.collateral(s,q,strike);
+      }
+    }
+    this.hazards=this.hazards.filter(q=>q.t<21);
+    if(this.parade)for(const h of s.bossHazards){
+      if(h.age<0)continue;
+      this.collateral(s,h,a=>{
+        const dx=Math.abs(a.x-h.x),dy=Math.abs(a.y-h.y);
+        switch(h.kind){
+          case 'meteor':return h.age>=h.warn+h.fall&&h.age<=h.warn+h.fall+6&&dx<68&&dy<34&&a.z<92;
+          case 'lightning':case 'geyser':return h.age>=h.warn&&h.age<=h.warn+h.active&&dx<h.r&&dy<32&&a.z<165;
+          case 'crescent':return dx<46&&dy<30&&a.z<115;
+          case 'tsunami':return h.age>=h.warn&&dx<62&&dy<36&&a.z<92;
+          case 'quake':return dx<42&&dy<34&&a.z<46;
+          default:return false;
+        }
+      });
+    }
+    if(this.focus>0)this.focus--;
+  }
+  // Different continuations and movement, with the first target fixed before impact.
+  follow(s,e,i,f){
+    const sign=e.facing,x=e.darkX,y=e.darkLane,k=e.darkMove;
+    if(f===0&&!e.returning){
+      if(i<6||e.undead)this.fury(s,e,i,x,y);
+      if(i===0&&k==='fist'){
+        for(let j=1;j<=2;j++)this.hazard('jab',e.x+sign*(88+j*22),y,88,40,e.accent,j*10,25,e);
+      }
+      if(i===1&&k==='core'){
+        for(const off of [-46,46])this.hazard('fire',x,STREET.clamp(y+off,450,615),78,26,e.accent,28,31,e);
+      }
+      if(i===2&&k==='rush')this.hazard('cross',x,y,0,0,e.accent,41,31,e);
+      if(i===3&&k==='fist')for(let j=0;j<3;j++)this.hazard('acid',e.x+sign*(96+97*j),y,57,29,e.accent,14+9*j,30,e);
+      if(i===4&&k==='rush')for(const d of [-1,1])this.hazard('arc',x+d*88,y,72,52,e.accent,42,34,e);
+      if(i===5&&k==='quake')this.hazard('wind',x,y,135,34,e.accent,22,34,e);
+      if(i===6&&e.act===4)for(const d of [-1,1])this.hazard('fire',x+115*d,y,74,41,e.accent,31,32,e);
+    }
+    if(i===5&&k==='quake'&&f>=-27&&f<0)e.arcLift=-Math.sin(f*Math.PI/27)*125;
+    else if(i===3&&k==='rush'&&f>=0&&f<21)e.arcLift=Math.sin(f*Math.PI/21)*63;
+    else e.arcLift=0;
+  }
+  endingTick(s){return FirstLight.tick(this,s);}
+}
+
+// Sunrise 4.1.0. Painted cell bounds in the untouched transparent atlases.
+// Relative scale references use standing cels. The shadow remains on the lane.
+const SunriseArt={
+  cells:{
+    'iron':[[17,13,291,293],[374,9,239,297],[649,11,280,294],[1022,11,211,293],[49,317,251,298],[335,337,285,277],[640,333,281,281],[947,336,297,280],[32,620,258,312],[321,684,293,242],[644,659,289,271],[951,645,295,288],[19,949,286,296],[320,947,294,243],[581,1135,355,103],[945,995,298,242]],
+    'unbound':[[5,14,302,285],[324,14,297,283],[637,11,286,288],[949,4,299,299],[29,316,273,309],[322,319,293,299],[634,309,302,309],[951,340,303,279],[1,661,306,252],[324,624,292,308],[632,632,304,288],[944,649,308,268],[6,944,302,304],[318,951,304,296],[632,998,302,235],[911,1066,341,181]],
+    'luka':[[104,5,165,300],[347,6,230,297],[729,6,161,299],[989,7,216,298],[37,316,226,304],[341,320,250,300],[646,322,274,287],[949,338,302,264],[5,628,296,306],[317,643,302,219],[633,629,305,267],[964,627,284,308],[48,951,240,293],[317,958,294,223],[596,1090,343,131],[991,1015,241,224]],
+    'misha':[[108,4,154,302],[355,4,245,298],[737,4,154,300],[964,4,264,297],[38,318,237,297],[338,323,259,291],[647,320,265,292],[953,344,294,265],[7,631,296,297],[313,660,310,185],[637,629,293,284],[980,630,252,297],[33,954,254,279],[313,954,312,215],[630,1095,311,117],[979,1001,233,207]],
+    'surge-0':[[20,24,253,282],[329,39,276,263],[658,31,253,274],[984,4,255,306],[21,360,252,258],[318,325,295,292],[636,336,327,269],[960,387,281,229],[14,651,260,278],[335,661,272,257],[638,654,291,264],[1011,631,221,299],[21,997,262,246],[308,942,308,300],[633,956,353,238],[962,1015,279,226]],
+    'surge-1':[[36,25,262,278],[357,28,255,272],[670,26,262,276],[998,10,233,294],[22,344,274,262],[328,325,288,281],[634,321,348,271],[961,379,261,222],[32,634,265,287],[347,641,258,278],[666,640,250,281],[1001,620,237,303],[28,977,250,259],[329,936,282,305],[629,959,349,242],[975,995,259,247]],
+    'surge-2':[[19,18,277,289],[330,40,271,266],[644,48,271,258],[979,8,264,302],[9,366,283,251],[320,317,300,298],[632,327,327,273],[948,404,300,206],[22,643,281,289],[325,660,293,273],[645,661,274,271],[962,632,282,310],[13,993,291,256],[324,942,300,306],[636,951,343,275],[949,1033,292,209]],
+  },
+  pic(id){return BeltArt.images.get(id.startsWith('rq-')?id:'sun-'+id);},
+  draw(c,id,n,x,y,h,dir=-1,anchor=.5){
+    const sheet=this.pic(id);if(!sheet)return false;
+    let [l,t,w,b]=this.cells[id][n];
+    const left=id.startsWith('surge-');
+    const norm=left?this.cells[id][n>=8?8:0][3]:id==='unbound'?299:id==='iron'?298:300;
+    const k=h/norm;
+    c.save();c.translate(x,y);c.scale(dir*(left?1:-1)*k,k);c.imageSmoothingEnabled=true;
+    if(id==='iron'&&n===13){c.beginPath();c.moveTo(-anchor*w,-b);c.lineTo(w*(1-anchor),-b);c.lineTo(w*(1-anchor),-90);c.lineTo(w*(1-anchor)-40,0);c.lineTo(-anchor*w,0);c.clip();}
+    c.drawImage(sheet,l,t,w,b,-w*anchor,-b,w,b);c.restore();return true;
+  },
+  body(a,c){
+    if((a.copy||a.undead)&&RequiemArt.body(a,c))return true;
+    const f=a.f,t=a.animTick,st=a.state,w=st==='WALK_F',i=a.gateId,high=a.act>=2;
+    let id,n,anchor=.5,rise=0,h=a.drawHeight;
+    if(a.twin){
+      id=a.twin;
+      const m=id==='misha';
+      if(a.dead||st==='KNOCKDOWN')n=14;
+      else if(st==='WAKEUP')n=f<4?14:f<10?15:5;
+      else if(st==='HIT_AIR')n=13;
+      else if(st==='HIT_STAND'||st==='GRABBED')n=12;
+      else if(st==='CHOIR'){
+        n=a.royal==='press'&&f>66&&f<142?9:f<32?8:f<66?5:f<95?11:8;
+      }else if(st==='SERAPH'){
+        const tracks=[[5,8,9,7,6,4],[8,10,9,10,9,15],[5,8,9,10,9,8],[1,5,6,7,10,15]];
+        n=m&&a.planN===0?(f<20?8:f<65?11:4):tracks[a.planN][f<14?0:f<28?1:f<38?2:f<48?3:f<61?4:5];
+      }else if(w)n=m?8:Math.floor(a.gait*a.speed/21)%4;
+      else n=m?8:4;
+      if([6,7,9,10].includes(n))anchor=.60;
+      if(n===8)rise=4*Math.sin(t*.1);
+    }else if(i===6){
+      id=high?'unbound':'iron';n=high?5:4;
+      if(a.dead||st==='KNOCKDOWN')n=high?15:14;
+      else if(st==='INTRO')n=4;
+      else if(st==='HIT_AIR')n=high?14:13;
+      else if(st==='HIT_STAND'||st==='GRABBED')n=high?13:12;
+      else if(st==='WAKEUP')n=f<4?(high?15:14):f<11?(high?8:15):n;
+      else if(w){
+        const step=Math.floor(a.gait*a.speed/39)%4;
+        if(!high||step%2===0){id='iron';n=step;}else n=step===1?4:5;
+      }else if(st==='CROWN'){
+        const j=a.royalFrame;
+        if(a.royal==='trinity')n=j<55?8:j<93?11:j<127?9:5;
+        if(a.royal==='storm')n=j<29?3:j<45?6:12;
+        if(a.royal==='press')n=j<41?6:j<72?7:12;
+        if(a.royal==='dive'||a.royal==='press'&&j>=113){
+          const d=j-(a.royal==='press'?113:0);
+          n=d<5?8:d<34?9:d<64?10:11;
+        }
+      }else if(st==='ECLIPSE'){
+        const seq=high?{fist:[5,6,10,11],quake:[8,6,7,11],core:[13,3,12,5],rush:[8,4,10,11]}:
+          {fist:[5,6,7,5],quake:[5,8,9,15],core:[5,12,11,5],rush:[5,6,10,15]};
+        n=seq[a.darkMove][a.darkTime<.17?0:a.darkTime<.4?1:a.darkTime<.68?2:3];
+        if(!high&&n===7)anchor=.69;
+      }
+    }else{
+      id='surge-'+Math.floor(i/2);
+      if(a.dead)return false;
+      if(st==='EVADE')n=0;
+      else if(st==='ECLIPSE'){
+        const u=a.darkTime;
+        if(a.ultimate)n=u<.19?4:u<.38?5:u<.55?6:u<.71?3:7;
+        else if(u<.12)n=0;
+        else if(a.darkMove==='rush')n=u<.28?4:u<.4?1:u<.68?(((f>>2)&1)?6:2):7;
+        else if(u>.68)n=7;
+        else if(i===5&&a.darkMove==='quake'&&u<.4)n=3;
+        else if(i===0&&a.darkMove==='fist'&&u>.45&&f%9<4)n=6;
+        else if(i===3&&a.darkMove==='fist'&&u>.4)n=6;
+        else return false;
+      }else if(st==='IDLE'&&a.enraged)n=0;
+      else if(w&&a.rush)n=1+((Math.floor(a.gait*.27))%2);
+      else return false;
+      if(n===3)rise=15;
+      n+=8*(i%2);
+    }
+    if(!this.pic(id))return false;
+    c.save();c.scale(1/a.scale,1/a.scale);
+    const lift=(a.hover||0)+(a.arcLift||0)+rise;
+    c.translate(0,-lift);
+    if(a.flashTimer>0)c.filter='brightness(1.7)';
+    else if(a.burnTicks>0)c.filter='sepia(.91) saturate(3)';
+    else if(a.blueBurnTicks>0)c.filter='saturate(2) hue-rotate(150deg)';
+    else if(a.copy)c.filter='brightness(1.16) saturate(1.27)';
+    if(st==='SERAPH'&&f>28&&f<62||st==='ECLIPSE'&&a.darkMove==='rush'&&a.darkTime>.4&&a.darkTime<.68){
+      c.save();c.globalAlpha*=.16;this.draw(c,id,n,-a.facing*91,0,h,a.facing,anchor);c.globalAlpha*=1.55;
+      this.draw(c,id,n,-a.facing*47,0,h,a.facing,anchor);c.restore();
+    }
+    this.draw(c,id,n,0,0,h,a.facing,anchor);c.filter='none';
+    if(i===6&&['IDLE','WALK_F','INTRO','CROWN','ECLIPSE'].includes(st)){
+      const pulse=Math.pow(Math.max(0,Math.sin(t*(a.act===4?.35:.17))),4);
+      c.globalCompositeOperation='lighter';
+      if(st==='IDLE'||st==='INTRO'){
+        const x=a.facing*(high?23:41),y=high?-229:-257;
+        EclipseStage.halo(c,x,y,(high?61:30)+19*pulse,'#ff2608',.55+pulse*.28);
+        if(high)EclipseStage.halo(c,x,y,22+8*pulse,'#ffdc85',.8);
+      }
+      if(a.act>=3){
+        for(let j=0;j<7;j++){
+          const u=(t*2+41*j)%137;c.fillStyle='#ff903e';c.globalAlpha=.85-u/200;
+          c.fillRect(Math.sin(j*19+u*.028)*89,-154-u,3,9);
+        }
+      }
+    }
+    if((a.twin||a.enraged)&&!a.dead&&a.hp>0&&st!=='HIT_AIR'&&st!=='KNOCKDOWN'){
+      c.globalCompositeOperation='lighter';
+      if(a.twin||a.copy||a.ultimate)EclipseStage.halo(c,-a.facing*40,-h*.52,high?100:69,a.copy?'#19ffd4':a.accent,.3);
+    }
+    c.restore();return true;
+  }
+};
+
+// v4.1.0. Everything in this renderer is a function of simulation time.
+// Do not advance scenes, trigger speech or roll random numbers from draw().
+const SunriseFilm={
+  sat(x){return Math.min(1,Math.max(0,x));},
+  text(c,str,x,y,size,ink='#ffedd9',align='center'){
+    STREET.text(c,str,x,y,size,ink,align,'900',true);
+  },
+  fill(c,color,x=0,y=0,w=1280,h=720){c.fillStyle=color;c.fillRect(x,y,w,h);},
+  band(c,x,y,w,h,a,b,horizontal=true){
+    const g=c.createLinearGradient(x,y,x+(horizontal?w:0),y+(horizontal?0:h));
+    g.addColorStop(0,a);g.addColorStop(1,b);this.fill(c,g,x,y,w,h);
+  },
+  photo(c,name,x=0,y=40,w=1280,h=640,index=0,rows=1,scale=1){
+    const im=SunriseArt.pic(name);
+    if(!im){this.fill(c,'#080f1b',x,y,w,h);return;}
+    const sh=im.height/rows,sw=im.width;
+    const f=Math.max(w/(sw-4),h/(sh-4))*scale;
+    c.drawImage(im,(sw-w/f)*.5,sh*(index+.5)-h/f*.5,w/f,h/f,x,y,w,h);
+  },
+  spark(c,t,count=64,storm=false){
+    c.save();c.globalCompositeOperation='lighter';
+    for(let j=0;j<count;j++){
+      const x=((j*5411-t*(storm?14:.4+j%5)+6400000)%1400)-40;
+      const y=(6100000+j*271+(storm?24:-1-j%3)*t)%711-39;
+      c.globalAlpha=(.15+(j%11)/19);
+      c.strokeStyle=storm?'#88bbdc':j%4?'#ff7828':'#ffe189';c.lineWidth=storm?1:1+j%3;
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+(storm?-18:3),y+(storm?32:4));c.stroke();
+    }c.restore();
+  },
+  fragments(c,x,y,f,scale=1,count=54,glass=false){
+    if(f<0||f>94)return;
+    c.save();c.translate(x,y);c.scale(scale,scale);
+    for(let j=0;j<count;j++){
+      const u=j*2.3999,v=3+(j*17)%14,k=3+(j*13)%16;
+      const dx=f*v*Math.cos(u),dy=f*(v*Math.sin(u)-5)+.115*f*f;
+      c.save();c.translate(dx,dy);c.rotate(u+f*(.06+j%5*.033));
+      c.globalAlpha=this.sat((93-f)/23);
+      c.fillStyle=glass?['#93edff99','#fffce6','#c8dbe177'][j%3]:['#1f1420','#ec6820','#ffce53','#482a27'][j%4];
+      c.strokeStyle=glass?'#e0ffff':'#ff9050';c.lineWidth=1.5;
+      c.beginPath();c.moveTo(-k,0);c.lineTo(k*.2,-k*.5);c.lineTo(k,1);c.lineTo(-k*.42,k*.7);c.closePath();c.fill();c.stroke();c.restore();
+    }c.restore();
+  },
+  boom(c,x,y,t,k=1){
+    if(t<0||t>68)return;
+    c.save();c.globalCompositeOperation='lighter';const a=1-t/69;
+    const r=(16+Math.sqrt(t)*29)*k;
+    EclipseStage.halo(c,x,y,r*1.9,'#ff5214',a);
+    EclipseStage.halo(c,x,y,r,'#ffdb52',a);
+    c.strokeStyle='#fff7cd';c.globalAlpha=a*a;c.lineWidth=3+5*a;
+    c.beginPath();c.ellipse(x,y,r*1.6,r*1.56,0,0,7);c.stroke();
+    c.fillStyle='#fff9be';c.fillRect(x-r*3,y-2,r*6,4);
+    c.restore();this.fragments(c,x,y,t,k*.52,26);
+  },
+  // Art and simulation share the same coordinates for each affected lane.
+  box(c,x,y,w,d,color,alpha=.19){
+    c.save();c.fillStyle=c.strokeStyle=color;c.lineWidth=2;
+    c.globalAlpha=alpha;c.fillRect(x-w,y-d,w*2,d*2);
+    c.globalAlpha=.96;c.strokeRect(x-w,y-d,w*2,d*2);
+    c.restore();
+  },
+  danger(ex,s,c){
+    c.save();c.beginPath();c.rect(0,0,1280,641);c.clip();
+    for(const q of ex.hazards){
+      if(q.type==='cross'){
+        for(const d of [-1,1]){
+          c.save();c.translate(q.x,q.y);c.transform(1,.205*d,0,1,0,0);
+          this.box(c,0,0,1400,24,d===1?'#ff436b':'#66deff',q.t<0?.15:.43);c.restore();
+        }
+      }else this.box(c,q.x,q.y,q.w,q.d,q.col,q.t>=0?.4:.18);
+    }
+    if(ex.link){
+      const {k,x,y,t}=ex.link;
+      if(t<62&&k!==2)this.box(c,x,y,373,37,ex.members[0].accent,t<35?.13:.29);
+      if(t<74&&k!==1)this.target(c,x,k===2?ex.link.flank:y,126,42,1-t/74);
+    }
+    const b=ex.pattern;
+    if(b){
+      const {id,t,x,y}=b;
+      if(!b.interrupted&&id==='feral'&&t<=129){
+        const j=(t-1)%43;
+        if(j>=0&&j<=33){this.box(c,x,y,146,47,'#bcff45');this.target(c,x,y,146,47,1-j/33);}
+      }
+      if(!b.interrupted&&id==='grave'&&(t<=37||t>=45&&t<=81)){
+        this.box(c,x,y,118,43,'#b6ff51');this.target(c,x,y,118,43,1-(t<=37?t-1:t-45)/36);
+      }
+      if(id==='trinity'&&t<98){
+        this.box(c,x,y,220,58,'#ff2e58');
+        this.target(c,x,y,220,58,1-t/90);
+      }
+      if(id==='press'&&t<65)this.box(c,x,y,154,48,'#ff483a');
+      if(id==='press'&&t>59&&t<130)this.box(c,x,y,132,38,'#f351ff');
+      if(!b.interrupted&&(id==='dive'||id==='press'&&t>=113)){
+        const u=t-(id==='press'?113:0);
+        if(u<66){this.box(c,x,y,142,50,'#ff5730');this.target(c,x,y,142,50,1-u/64);}
+      }
+    }
+    for(const a of s.twins)if(a.state==='SERAPH'&&a.f<36){
+      const [x,y]=a.aim;
+      this.box(c,x,y,[245,164,184,94][a.planN],a.planN===2?59:38,a.accent,.10);
+    }
+    c.restore();
+  },
+  target(c,x,y,w,h,t){
+    c.save();c.translate(x,y);c.scale(1,h/w);c.strokeStyle='#ffdf9b';c.lineWidth=5;
+    c.beginPath();c.arc(0,0,w*(.18+.82*this.sat(t)),0,7);c.stroke();
+    c.setLineDash([25,17]);c.lineDashOffset=t*220;c.beginPath();c.arc(0,0,w,0,7);c.stroke();c.restore();
+  },
+  field(ex,s,c){
+    const t=s.tick,n=ex.phase;let name,ratio;
+    if(ex.parade){name='reactor';ratio=.65;}
+    else if(s.area===6&&n>=3){name='roof';ratio=.44;}
+    else if(s.area===6&&n>=2){name='ruin';ratio=.622;}
+    else return false;
+    this.fill(c,'#090914');
+    const im=SunriseArt.pic(name);
+    if(im){
+      const h=Math.floor(im.height/(name==='ruin'?2:1))-2,cut=Math.round(h*ratio);
+      c.drawImage(im,0,0,im.width,cut,0,0,W,411);
+      c.drawImage(im,0,cut,im.width,h-cut,0,410,W,232);
+    }
+    c.save();c.beginPath();c.rect(0,0,W,641);c.clip();
+    if(ex.parade){
+      this.pods(c,t,ex);
+      EclipseStage.halo(c,640,235,140+33*Math.sin(t*.1),'#ff6a00',.35);
+    }else if(n===2){
+      this.fill(c,'rgba(255,0,25,'+(.06+.085*Math.max(0,Math.cos(t*.12)))+')',0,0,1280,641);
+      this.spark(c,t,150,true);
+    }else{
+      for(let j=0;j<7;j++)this.boom(c,112+j*172,182+(j*61)%144,(t+71*j)%173,.34);
+      this.spark(c,t,68);
+      if(n===5){
+        this.band(c,0,0,1280,430,'#162700cb','#5c9b2609',false);
+        for(let j=0;j<9;j++)EclipseStage.halo(c,j*154,351+38*Math.sin(t*.04+j),139,'#9deb22',.22);
+      }
+      if(n===4)this.band(c,0,0,1280,300,'#ff00006a','#f8000000',false);
+    }
+    this.band(c,0,330,W,311,'#07091200','#07091276',false);
+    c.restore();return true;
+  },
+  pods(c,t,ex){
+    const pos=[153,226,309,969,1053,1129];
+    for(let j=0;j<6;j++){
+      const i=[0,2,1,3,4,5][j];
+      const x=pos[j],lit=ex.scene==='parade'&&ex.age>24+j*7;
+      const used=j<3?j<sZero(ex):5-j<sZero(ex);
+      if(!used){c.save();c.globalAlpha=lit?.97:.54;
+        RequiemArt.draw(c,i,0,x,385,99,j<3?1:-1);
+        c.restore();}
+      EclipseStage.halo(c,x,333,62,lit?'#daffff':'#00aacc',lit?.65:.16);
+    }
+    function sZero(a){return a.route-6+(a.scene==='parade'&&a.age<85?0:1);}
+  },
+  power(ex,s,c){
+    c.save();c.beginPath();c.rect(0,0,1280,641);c.clip();
+    if(ex.broken&&ex.phase===1){
+      for(let i=0;i<25;i++){
+        const x=124+i*42,y=85+(i*91)%257;
+        c.strokeStyle='#dddde351';c.lineWidth=1;c.beginPath();c.moveTo(x,y);
+        for(let k=1;k<=5;k++)c.lineTo(x+k*15,y+Math.sin(k+i)*27+k*8);
+        c.stroke();
+      }
+    }
+    if(ex.link){
+      const [a,b]=ex.members,t=ex.link.t;
+      if(t<35)this.energy(c,a.x,a.y-145,b.x,b.y-145,t%8<4?a.accent:b.accent,2.5);
+    }
+    const b=ex.pattern;
+    if(b){
+      const {t,id,x,y}=b;
+      if(id==='feral'&&!b.interrupted&&t<145){
+        for(const j of [34,77,120])if(t>=j&&t<j+9)this.fragments(c,x,y,t-j,.9,31);
+      }
+      if(id==='grave'&&!b.interrupted){
+        const e=ex.leader;
+        if(t<38||t>=45&&t<82)this.energy(c,x,26,x,y,e.accent,2+(t<38?t-1:t-45)*0.26);
+        if(b.drain&&t-b.drain<17)this.energy(c,x,y-95,e.x,e.y-222,e.accent,16-(t-b.drain)*.86);
+      }
+      if(id==='trinity'){
+        const u=this.sat((t-35)/52);
+        if(t<105){
+          c.save();c.globalCompositeOperation='lighter';
+          for(const a of s.twins){
+            const red=a.twin==='luka';
+            this.energy(c,a.x,a.y-102-a.hover,x,y-148,red?'#ff1842':'#126bff',u*20+.5);
+          }
+          EclipseStage.halo(c,x,y-148,26+u*144,'#df66ff',.75);
+          EclipseStage.halo(c,x,y-148,18+u*95,'#fff1b0',.95);
+          c.restore();
+        }
+        if(t>=88&&t<119)this.energy(c,x,-18,x,y,'#ffae26',98*(119-t)/31);
+        this.boom(c,x,y-89,t-89,1.4);
+        this.fragments(c,x,y,t-89,1.03,65);
+        for(const dx of [297,982])this.fragments(c,dx,175,t-89,1.1,67,true);
+      }
+      if(id==='press'){
+        const im=SunriseArt.pic('arm');
+        if(t<84&&im){
+          const q=this.sat((t-8)/46),v=.16+.84*q*q*q;
+          c.save();c.globalAlpha=this.sat((84-t)/20);
+          c.translate(640+(x-640)*q,144+(y-144)*q*q);c.rotate(-.15);
+          c.drawImage(im,-v*183,-v*457,v*378,v*457);c.restore();
+        }
+        this.boom(c,x,y-50,t-54,.94);if(!b.interrupted)this.boom(c,x,y-27,t-177,.85);
+      }
+      if(id==='dive')this.boom(c,x,y-30,t-64,1);
+    }
+    for(const a of s.twins){
+      if(a.state!=='SERAPH'&&a.state!=='CHOIR')continue;
+      const x=a.x,y=a.y-(a.hover||0)-95,d=a.facing;
+      const hot=a.twin==='luka';
+      EclipseStage.halo(c,x+d*53,y,63,hot?'#ff3d08':'#46acff',.58);
+      for(let j=0;j<11;j++){
+        const u=(a.f*7+14*j)%134;
+        const v=y+Math.sin(6*j+u*.045)*26;
+        this.energy(c,x-d*u,v,x-d*(u+14),v+Math.sin(j)*8,hot?'#ff6125':'#75cfff',1.8);
+      }
+    }
+    for(const q of ex.hazards)if(q.t>=0){
+      if(q.type==='cross'){
+        for(const d of [-1,1]){
+          const qx=q.x,qy=q.y-92;
+          this.energy(c,0,qy-d*.205*qx,1280,qy+d*.205*(1280-qx),d===1?'#ff104d':'#008dff',22*(1-q.t/22));
+        }
+      }else if(q.type==='fire')this.boom(c,q.x,q.y-54,q.t,.52);
+      else this.energy(c,q.x,q.y,q.x+Math.sin(q.t)*21,q.y-197,q.col,28*(1-q.t/22));
+    }
+    c.restore();
+  },
+  energy(c,x,y,u,v,col,w){
+    c.save();c.globalCompositeOperation='lighter';
+    c.beginPath();c.moveTo(x,y);c.lineTo(u,v);
+    for(const [k,a] of [[3,.2],[1,.86],[.31,.94]]){
+      c.strokeStyle=k<1?'#fffaec':col;c.lineWidth=w*k;c.globalAlpha=a;c.stroke();
+    }
+    c.restore();
+  },
+  status(ex,s,c,text){
+    const b=ex.pattern,t=s.tick;
+    for(let j=0;j<10;j++)this.fill(c,j<ex.route?'#8ee5ce':j===ex.route?ex.color:'#354355',919+j*32,96,27,6);
+    text(s.area===6?'EISENWALD   /   '+(ex.phase<3?'THE FALLEN TWINS':ex.phase===5?'DEAD PULSE':'LAST HEARTBEAT'):
+      ex.parade?'超発狂モード   /   '+s.alive().length+' LEFT    •    CROSS FIRE '+(ex.crossfire||0):'発狂モード   /   BOSS RUSH     '+(s.area+1)+' / 6',918,120,12,'#dfedf6','left');
+    const ws=ex.link?[ex.link]:ex.parade?ex.members.map(a=>a.warn).filter(Boolean):[ex.warn];
+    if(!s.finale)ws.forEach((w,j)=>{
+      if(w&&w.until>t&&(!w.move||w.owner.state==='ECLIPSE')){
+        s.hudPanel(c,905,139+j*64,345,60,w.owner?.accent||ex.color);
+        text(w.title,922,165+j*64,18,w.owner?.accent||'#ffda8c','left');
+        text(w.detail,922,186+j*64,13,'#ffeac8','left');
+      }
+    });
+    if(ex.focus>0&&s.area<6){
+      const i=ex.focusId,r=EclipseStage.roster[i],u=(27-ex.focus)/27;
+      const im=BeltArt.images.get(i<3?'eclipse-plates-a':'eclipse-plates-b');
+      const x=-360*Math.pow(1-u,4)-250*Math.pow(u,6);
+      c.save();c.globalAlpha=this.sat((1-u)*6);
+      if(im)c.drawImage(im,0,(i%3)*im.height/3+3,im.width,im.height/3-6,x,220,700,118);
+      this.band(c,x,220,700,118,'#0b0c17ed','#0b0c1700');text('発狂モード    /    LIMIT BREAK',x+44,263,16,r[5],'left');
+      text(EclipseStage.awaken[i][1],x+44,307,32,'#ffffff','left');c.restore();
+    }
+    if(b?.id==='trinity'&&b.t<38){
+      this.band(c,0,234,W,98,'#07041511','#09020c96');
+      text('TRINITY   EXTINCTION',640,298,48,'#ffedcc');
+    }
+  },
+  // Interludes are opaque so suspended actors cannot show through.
+  logo(c,cap,title,sub,accent='#ffbb73',size=57){
+    this.band(c,0,344,1280,348,'#05071100','#060710f8',false);
+    this.text(c,cap,64,474,18,accent,'left');
+    this.text(c,title,61,540,size,'#fff5e3','left');
+    this.fill(c,accent,65,562,190,3);
+    this.text(c,sub,65,611,21,'#fff3da','left');
+  },
+  flash(c,a,col='#ffecd0'){
+    c.save();c.globalAlpha=this.sat(a);this.fill(c,col);c.restore();
+  },
+  interlude(ex,s,c){
+    const scene=ex.scene,t=ex.age;
+    if(scene==='gate'||scene==='story'||scene==='intro'&&s.area!==6)return false;
+    const draw=(...p)=>this.photo(c,...p),say=(name,line,col='#ffdab6')=>{
+      this.band(c,0,468,W,225,'#07081000','#050815f5',false);
+      this.text(c,name,70,573,19,col,'left');this.text(c,line,70,625,27,'#fffae6','left');
+    };
+    c.save();this.fill(c,'#050813');
+    if(scene==='parade'||scene==='blast'){
+      const k=scene==='blast';
+      const v=k?Math.min(1,t/110)*.15:Math.max(0,1-t/153)*.19;
+      draw('reactor',0,40,1280,640,0,1,1+v);
+      c.save();c.translate(0,40);this.pods(c,t,ex);c.restore();
+      if(k){
+        for(let i=0;i<11;i++)this.boom(c,640+Math.sin(9*i)*493,229+(i*61)%256,t-7*i,1.4);
+        this.flash(c,this.sat((t-73)/24));this.flash(c,(t-100)/31,'#000');
+      }else{
+        const a=ex.members.map(m=>m.label);
+        for(let j=0;j<2;j++){
+          const u=this.sat((t-62-j*8)/35);
+          if(u>0){
+            const x=j?966:314;
+            c.save();c.globalAlpha=u;
+            RequiemArt.draw(c,ex.members[j].gateId,5,x,468-92*(1-u)**2,279,j?-1:1);c.restore();
+            this.fragments(c,x,362,t-83-7*j,.6,37,true);
+          }
+        }
+        this.logo(c,'超発狂モード     /     ROUND  0'+(s.area-6),'THE LAST PARADE',a.join('    +    ')+'     /     複製体同士の攻撃を利用しろ','#67fcf4');
+      }
+    }else if(scene==='gallery'){
+      const im=SunriseArt.pic('gallery'),u=this.sat(t/305);
+      if(im)for(let j=0;j<3;j++){
+        const x=-Math.floor(t*4.6)%2560+j*1280;
+        for(const o of [x,x-2560]){
+          c.save();c.translate(o+(j%2?1280:0),0);c.scale(j%2?-1:1,1);c.drawImage(im,0,38,W,640);c.restore();
+        }
+      }
+      this.fill(c,'rgba(243,20,12,'+(.12*Math.max(0,Math.sin(t*.076)))+')');
+      c.save();c.translate(156+672*u-s.player.x,563-s.player.displayY());s.player.render(c);c.restore();
+      this.text(c,'S E C T O R    0 0    /    謁 見 の 間 へ',69,111,18,'#ffeacc','left');
+      this.band(c,0,0,380,H,'#030310cc','#03031000');
+      this.flash(c,Math.max(1-t/38,(t-281)/43),'#020206');
+    }else if(scene==='audience'){
+      if(t<310){
+        draw('reign',0,40,W,640,0,1,1+.28*t/310);
+        this.flash(c,Math.max(.04,.92-t/211),'#000');
+        if(t===116||t===123)this.flash(c,.63);
+        if(t>40&&t<180)this.logo(c,'CHRONO SYNDICATE     /     FOUNDER','ERNST VON EISENWALD','不死の独裁者　エルンスト・フォン・アイゼンヴァルト');
+      }else if(t<768){
+        const room=BeltArt.images.get('eclipse-scene-7');
+        if(room)c.drawImage(room,0,40,1280,640);
+        this.fill(c,'#0a031974',0,40,1280,640);
+        for(let d of [-1,1]){
+          const x=640+d*400;
+          c.save();c.translate(x,0);
+          c.fillStyle='#104952bc';c.fillRect(-99,108,198,399);
+          c.strokeStyle='#9bf6f4';c.lineWidth=4;c.strokeRect(-99,108,198,399);
+          for(let j=0;j<4;j++)this.fill(c,j%2?'#485675':'#202032',-119,84+Math.floor(j/2)*421+(j%2)*15,238,18);
+          c.globalAlpha=t>722?.9:.46;SunriseArt.draw(c,d===1?'misha':'luka',8,0,450,282,-d);
+          this.band(c,-98,108,196,400,'#cafcffe1','#0bebfa13');c.restore();
+          this.fragments(c,x,312,t-726,1,78,true);this.boom(c,x,354,t-735,.9);
+        }
+        const y=586-38*this.sat((t-356)/75);
+        for(let j=0;j<8;j++){
+          const d=j%2?1:-1,u=Math.max(0,t-358-j*14);
+          if(u>90)continue;
+          const x=640+d*(83+j*7+u*6);
+          c.beginPath();c.moveTo(632+d*(270+j*29),39);
+          c.bezierCurveTo(640+d*480,470,640+d*155,32+u*9,x,y-263+u*6);
+          for(const [w,col] of [[18,'#070a10'],[9,'#3b424a'],[2,'#a79476']]){c.lineWidth=w;c.strokeStyle=col;c.stroke();}
+          this.boom(c,x,y-263,t-358-j*14,.19);
+        }
+        SunriseArt.draw(c,'unbound',t<355?0:t<391?1:t<445?2:t<493?3:5,640,y,398,-1);
+        if(t>726)this.flash(c,Math.max(0,1-Math.abs(t-746)/18));
+      }else{
+        const ice=t>=894,k=t-(ice?894:768);
+        draw('fallen',0,205,W,310,ice?1:0,2,1+.09*this.sat(k/138));
+        this.band(c,0,205,681,310,'#03071bfa','#08081000');
+        const color=ice?'#82dfff':'#ff6260';
+        this.text(c,ice?'MISHA':'LUKA',52,342,68,'#fff9f0','left');
+        this.text(c,ice?'AZURE VALKYRIE':'CRIMSON VALKYRIE',55,395,30,color,'left');
+        this.fill(c,color,0,203,W,3);this.fill(c,color,0,514,W,3);
+        this.flash(c,1-k/17);
+        say(ice?'ミーシャ':'ルカ',ice?'「あなたも……私たちも……全部よ！」':'「もう……何もかも、壊してしまいたい！」',color);
+      }
+      if(t>=188&&t<727)say('EISENWALD',t<363?'「人間とは、なんと脆弱な生き物だ」':t<552?'「だが私は……死すらも支配した」':'「さあ、最後の実験を始めよう」');
+    }else if(scene==='intro'){
+      draw('triad',0,40,W,640,0,1,1.09-.08*this.sat(t/210));this.spark(c,t,51);
+      this.logo(c,'F I N A L    B A T T L E','EISENWALD & THE FALLEN TWINS','絶望の三位一体　　双子を操る人工心臓を破壊せよ','#ffb751',52);
+      this.flash(c,1-t/20);
+    }else if(scene==='undead'){
+      if(t<66)draw('heart',0,40,W,640,0,2,1.02+.38*t/66);
+      else draw('rq-undeath',0,40,W,640,t<156?0:1,2,1.02+.1*((t-66)%90)/90);
+      if(t<66)this.fill(c,'rgba(0,0,0,'+this.sat(t/51)+')');
+      if(t>66)this.spark(c,t,123);
+      this.flash(c,1-Math.abs(t-67)/13,'#caff72');
+      this.flash(c,1-Math.abs(t-156)/8,'#abff63');
+      if(t>=68)this.logo(c,'PHASE  IV     /     不死者の復活','REVENANT','「一度死んだくらいで、この私が止まると思ったか？」','#bcff63');
+      else this.text(c,'人工心臓　／　停止',640,491,23,'#ff896a');
+    }else if(scene==='overheat'||scene==='last'){
+      const last=scene==='last';
+      if(t<59){
+        const cell=last?[1,5,8,9,13,14]:[0,1,2,3,4,5];
+        const j=cell[Math.min(5,Math.floor(t/10))],im=SunriseArt.pic('overheat');
+        if(im)c.drawImage(im,(j%4)*im.width/4+3,Math.floor(j/4)*im.height/4+5,im.width/4-6,im.height/4-10,0,0,W,H);
+      }else if(last)draw('redline',0,40,W,640,0,1,1.17-.16*this.sat((t-59)/98));
+      else draw('heart',0,40,W,640,0,2,1+.16*(t-59)/130);
+      this.spark(c,t,130);
+      this.logo(c,last?'HEART OUTPUT     /     10 %':'PHASE  II     /     暴走する人工心臓',last?'LAST HEARTBEAT':'OVERHEAT',last?'「馬鹿な……！　私は……永遠に……！！」':'「聞こえるか……永遠に止まらぬ心臓の音が！」');
+      this.flash(c,Math.max(1-t/27,1-Math.abs(t-57)/14));
+    }else if(scene==='lift'){
+      const u=this.sat((t-62)/168),fall=this.sat(t/69);
+      draw('ruin',0,35,1280,640,0,2,1+.055*fall);
+      if(t<104){
+        for(let j=0;j<24;j++){
+          const f=Math.max(0,t-j%5*4-12),x=j*54;
+          c.save();c.translate(x,429+.18*f*f);c.rotate(Math.sin(j)*.013*f);
+          this.fill(c,'#241623',-9,0,67,304);this.fill(c,'#ff7f36',-9,0,67,3);c.restore();
+        }
+        this.fragments(c,619,444,t-16,1.6,92);
+      }
+      if(t>39){
+        this.fill(c,'#090919',0,0,W,H);
+        const lift=SunriseArt.pic('lift'),deck=lift?Math.round(lift.height*.548):0;
+        const rise=Math.max(0,t-83);
+        if(lift){
+          const scroll=rise<40?rise*rise*.28:448+(rise-40)*22.4;
+          const first=Math.floor(scroll/563);
+          for(let j=0;j<3;j++){
+            const y=Math.floor(scroll-(first+1-j)*563);
+            c.save();c.translate(0,y);if((first+1-j)%2){c.translate(0,564);c.scale(1,-1);}
+            c.drawImage(lift,0,0,lift.width,deck-1,0,0,W,564);c.restore();
+          }
+          this.band(c,0,0,W,430,'#020614bb','#30020820',false);
+          this.spark(c,t,75);
+        }
+        const edge=this.sat((t-147)/68);
+        if(edge)draw('roof',0,-640+edge*680,1280,640);
+        const y=542+Math.min(1,Math.pow((1-u),3))*77;
+        if(lift)c.drawImage(lift,0,deck,lift.width,lift.height-deck,0,y-129,W,278);
+        else this.fill(c,'#293243',0,y-129,W,278);
+        if(t>=87)this.fragments(c,820,y,t-87,.55,43);
+        for(const a of [s.player,...ex.members]){
+          const x=a===s.player?241:a.twin==='luka'?460:a.twin?1142:815;
+          const h=a.twin?184:321;
+          const z=t<87?Math.max(0,401-.175*(t-39)**2):0;
+          c.save();c.fillStyle='#0704129e';c.beginPath();
+          c.ellipse(x,y,66+(a===ex.leader?64:0),14,0,0,Math.PI*2);c.fill();c.restore();
+          if(a===s.player){c.save();c.translate(x-a.x,y-z-a.displayY()+a.z);a.render(c);c.restore();}
+          else SunriseArt.draw(c,a.twin||'unbound',a.twin?8:t<218?8:2,x,y-z-(a.twin?92:0),h,-1);
+        }
+        if(t>84&&t<196)this.text(c,'EMERGENCY LIFT    ▲    '+Math.floor(216*u)+' M',640,149,26,'#ffcb7a');
+        if(t>207){
+          draw('heart',0,40,W,640,0,2,1.31-.3*this.sat((t-208)/94));
+          for(let j=0;j<4;j++){
+            const q=Math.max(0,t-219-j*8),x=460-9*q+j*49;
+            c.beginPath();c.moveTo(-50,470+j*32);
+            c.quadraticCurveTo(172,47-1.4*q,x,210+q*q*.14+j*24);
+            for(const [w,col] of [[21,'#090814'],[9,'#494856'],[3,'#ad8a7a']]){c.strokeStyle=col;c.lineWidth=w;c.stroke();}
+            this.boom(c,462+j*49,212+j*24,t-219-j*8,.26);
+          }
+          this.logo(c,'PHASE  III     /     要塞屋上','LAST HEARTBEAT','生命維持装置、切断。残された時間で決着をつけろ。');}
+      }
+      this.flash(c,1-Math.abs(t-40)/19);this.flash(c,1-Math.abs(t-208)/13);
+    }
+    this.fill(c,'#040610',0,0,W,38);this.fill(c,'#040610',0,680,W,40);
+    this.text(c,'ENTER  /  SPACE    スキップ',1221,705,13,'#dcc8ae','right');
+    c.restore();return true;
+  },
+  impact(s,c,f){
+    const t=f.frame,d=s.player.data;
+    c.save();
+    if(t<14)this.flash(c,.82*(1-t/14),'#fff');
+    if(t>=8&&t<46){
+      StreetCinema.plate(c,StreetCinema.cast[d.id],(t-7)/39,d.color,171,284,x=>{
+        this.text(c,d.name,x+24,318,56,'#ffffff','left');
+        this.text(c,'F I N A L    B R E A K',x+27,366,22,d.subColor,'left');
+      },{super:true});
+    }
+    if(t>27&&t<70){
+      const v=(t-27)/43;
+      for(let j=0;j<9;j++){
+        const y=140+j*48+Math.sin(j)*46;
+        this.energy(c,-10,y,1280,y-97,d.color,Math.max(.2,35*Math.sin(Math.PI*v)));
+      }
+      this.flash(c,.9-Math.abs(t-48)/8);
+    }
+    if(t>52&&t<130){
+      c.globalAlpha=this.sat(Math.min((t-52)/15,(130-t)/15));
+      if(f.boss.undead)this.photo(c,'rq-lastfall',0,0,1280,641,0,1,1+.11*(t-52)/76);
+      else this.photo(c,'heart',0,0,1280,641,1,2,1+.11*(t-52)/76);
+      for(let i=0;i<7;i++)this.boom(c,297+110*i,166+(i*71)%313,t-57-i*7,.7);
+    }
+    if(t>=124)this.flash(c,(t-124)/24,'#000');
+    c.restore();
+  },
+  release(c,t){
+    this.fill(c,'#030510');
+    const u=this.sat(t/60), gap=42+u*u*494;
+    c.save();c.globalAlpha=this.sat(Math.min(u*5,5-5*u));
+    this.photo(c,'fallen',0,93,W,252,0,2,1+.08*u);
+    this.photo(c,'fallen',0,364,W,252,1,2,1+.08*u);
+    for(const d of [-1,1]){
+      const x=640+d*gap;
+      this.energy(c,x,353,640+900*d,353,d<0?'#ff164e':'#3396ff',9);
+      this.fragments(c,x,353,t-12,.38,23,true);
+    }
+    this.band(c,0,269,W,176,'#02060a00','#02060aee',false);
+    this.text(c,'CONTROL LINK    /    SEVERED',640,369,29,'#ffdaa5');
+    c.restore();
+    this.flash(c,1-Math.abs(t-14)/8);
+    this.flash(c,(t-44)/17,'#000');
+  },
+  ending(s,c){
+    const t=s.resultTick,end=FirstLight.relics,d=s.player.data,n=s.character,ep=n<3?'epilogue-a':'epilogue-b';
+    const story=STREET.story[7],cue=FirstLight.cue(t);
+    c.save();this.fill(c,'#050813');
+    if(cue)FirstLight.dialogue(c,cue,t);
+    else if(t<FirstLight.hero){
+      const f=t-FirstLight.escape;
+      this.photo(c,'ruin',0,40,1280,640,1,2,1.2-.18*this.sat(f/128));
+      for(let j=0;j<11;j++)this.boom(c,252+(j*387)%847,237+(j*97)%158,(f<112?f:t-FirstLight.blast)-j*6,.91);
+      if(f<112){
+        const u=this.sat(f/100),p=s.player;
+        this.band(c,0,558,W,124,'#01030800','#010308ef',false);
+        c.save();c.translate(-132+1550*u,629);c.scale(1.2+u*.38,1.2+u*.38);
+        c.translate(-p.x,-p.displayY());c.filter='brightness(.4) sepia(.6)';p.render(c);c.restore();
+      }
+      this.flash(c,1-Math.abs(t-FirstLight.blast-18)/22);
+      this.flash(c,(t-FirstLight.blast-24)/50,'#000');
+    }else if(t<FirstLight.credits){
+      this.photo(c,ep,0,40,1280,640,n%3,3,1.04-.04*(t-FirstLight.hero)/370);
+      this.band(c,0,408,W,276,'#03061400','#030614fa',false);
+      this.text(c,'D A Y B R E A K     /     '+d.name,62,507,23,'#ffda87','left');
+      this.text(c,'「'+story.ending[d.id]+'」',60,586,27,'#fffbea','left');
+      this.flash(c,1-(t-FirstLight.hero)/38,'#000');
+    }else if(t<end){
+      this.photo(c,ep,0,40,W,640,n%3,3,1.04);this.fill(c,'#030510ba');
+      this.band(c,0,0,920,H,'#060917ff','#06081a00');
+      const roll=[
+        'NEON UPRISING','ECLIPSE CITADEL','', 'STORY  /  GAME DESIGN','CHRONO BLITZ   /   NEON UPRISING',
+        'SYSTEM  /  ANIMATION','CHRONO BLITZ  ×  Codex','CHARACTER  /  SCENERY','OpenAI  Image Generation',
+        'ORIGINAL SCORE','Siege of the Sun   •   Iron Apotheosis','Blood Meridian   •   Dead Pulse','Two Knocks   •   Daybreak Evermore',
+        'VOICE','Kokoro-82M  /  kokoro-onnx','CAST','KAGURA    VOLT    FREYA',
+        'TITAN    AYAME    CELINE','LUKA   &   MISHA','ERNST VON EISENWALD','','THANK YOU FOR PLAYING'
+      ];
+      for(let j=0;j<roll.length;j++){
+        const y=660+j*49-(t-FirstLight.credits)*2.42;
+        if(y<30||y>684)continue;
+        const big=j<2||j===roll.length-1;
+        this.text(c,roll[j],82,y,big?36:21,big||[3,5,7,9,13,15].includes(j)?'#ffbd72':'#fdf7e6','left');
+      }
+      this.band(c,0,0,W,98,'#050813','#05081300',false);
+      this.band(c,0,607,W,88,'#05081300','#050813',false);
+      this.flash(c,(t-end+34)/34,'#000');
+
+    }else{
+      const u=t-FirstLight.closing;
+      this.photo(c,'rq-alive',0,116,W,316,1,2,1.002+.015*(1-this.sat(u/180)));
+      this.band(c,0,390,W,152,'#03081100','#050813ff',false);
+      c.save();c.globalAlpha=this.sat((u+1)/36);
+      this.text(c,'要塞地下・保守通路　／　ルカ、ミーシャともに生存。二人の脱出はここから始まる。',640,511,22,'#f0e0c6');
+      this.text(c,'TO BE CONTINUED…',640,590,50,'#ffe6aa');
+      this.text(c,'ALL STAGES CLEAR     /     '+d.name+'     /     SCORE  '+s.score.toLocaleString()+'     /     K.O.  '+s.kills+'     /     BEST  '+s.bestScore.toLocaleString(),640,643,16,'#d8e5ef');
+      c.restore();
+    }
+    this.fill(c,'#060910',0,0,W,39);this.fill(c,'#060910',0,681,W,39);
+    this.text(c,'NEON UPRISING     /     '+(t<FirstLight.escape?'TWO KNOCKS':t<FirstLight.hero?'ESCAPE':t<FirstLight.credits?'EPILOGUE':t<end?'CREDITS':'FIRST LIGHT'),52,705,14,'#ffc689','left');
+    this.text(c,'ENTER  /  SPACE  /  J・Z     '+(t>=LastAct.endingReady?'ゲーム選択へ':'次へ'),1228,705,14,'#bed0e1','right');
+    c.restore();
+  },
+  beep(type,level){
+    if(!sound.ctx||sound.muted||sound.seVol<=0)return;
+    const ctx=sound.ctx,t=ctx.currentTime;
+    const tone=(wave,from,to,duration,delay,gain)=>{
+      const a=ctx.createOscillator(),b=ctx.createGain(),start=t+delay;
+      a.type=wave;a.frequency.setValueAtTime(from,start);
+      a.frequency.exponentialRampToValueAtTime(to,start+duration);
+      b.gain.setValueAtTime(.0001,start);b.gain.linearRampToValueAtTime(level*gain,start+.016);
+      b.gain.exponentialRampToValueAtTime(.0001,start+duration);
+      a.connect(b);b.connect(sound.seGain);a.start(start);a.stop(start+duration+.01);
+      a.onended=()=>{a.disconnect();b.disconnect();};
+    };
+    if(type==='knock'){
+      tone('sine',242,104,.19,0,.56);tone('triangle',1043,437,.071,0,.26);
+      tone('sine',356,197,.32,.043,.11);tone('sine',232,114,.26,.093,.083);
+    }else if(type==='alarm'){
+      for(const k of [0,.35]){tone('triangle',480,678,.48,k,.21);tone('sine',958,1352,.42,k,.062);}
+    }else if(type==='servo'){
+      tone('sawtooth',137,56,.56,0,.088);tone('sine',790,102,.24,.15,.08);tone('triangle',75,34,.6,.11,.35);
+    }else{
+      tone('sine',type==='beat'?98:167,35,.52,0,.75);tone('triangle',83,42,.41,.17,.29);
+      if(type==='impact')tone('sine',74,24,1.4,.07,.68);
+    }
+  }
+};
+
+// v4.1.0 • ECLIPSE CITADEL. LastAct owns the finale, this class owns the seven original gates.
+class EclipseStage extends LastAct {
   static roster = [
     // sheet / name / subtitle / costume height / HP / accent / move deck / intro
     ['voss','IRON VOSS','白狼の鉄拳',231,1080,'#ff804b',['rush','quake','fist','rush','core'],'白い毛皮に傷をつけるなよ。お前の最後の仕事だ。'],
     ['maw','FURNACE MAW','蒼炎の獣',271,1240,'#52dfff',['core','quake','rush','fist','quake'],'炉心温度、測定限界を突破。青い炎が床を走る！'],
     ['oswald','IRON SHOGUN','白刃の大将軍',253,1330,'#ffca52',['fist','rush','core','quake','rush'],'二度目の果たし合いだ。今度こそ、我が名を刻んでやる！'],
-    ['vesper','VESPER','翡翠の女王',263,1420,'#96fc62',['core','rush','quake','fist','core'],'脱皮した女王の猛毒が、培養槽のガラスを溶かしていく。'],
+    ['vesper','VESPER MATRIARCH','翡翠の女王',263,1420,'#96fc62',['core','rush','quake','fist','core'],'脱皮した女王の猛毒が、培養槽のガラスを溶かしていく。'],
     ['warden','WARDEN MALAKOV','獄紫の処刑人',244,1530,'#e18aff',['quake','core','fist','rush','core'],'この島では、俺の判決がすべてだ。'],
     ['drake','CAPTAIN DRAKE','嵐を駆る亡霊',226,1620,'#62eeff',['rush','fist','core','rush','quake'],'上空一万メートルで、決着をつけておくべきだったな。'],
-    ['krauss','OTTO KRAUSS','半機神クラウス',292,3150,'#ff853e',['core','fist','rush','quake','fist','core','rush'],'ルカ、ミーシャ。夜明けを待つ愚か者に、永遠の闇をくれてやれ。']
+    ['krauss','ERNST VON EISENWALD','不死の独裁者',362,3150,'#ff853e',['core','fist','rush','quake','fist','core','rush'],'さあ、最後の実験を始めよう。']
   ];
   static stage = {
-    title:'ECLIPSE CITADEL', jp:'日蝕要塞を攻略し、クラウスと双子を倒せ。',boss:'krauss',bossName:'OTTO KRAUSS',music:400,
+    title:'ECLIPSE CITADEL', jp:'日蝕要塞を攻略し、アイゼンヴァルトを倒せ。',boss:'krauss',bossName:'ERNST VON EISENWALD',music:400,
     areas:['LAST HARBOR','BLUE FOUNDRY','HALL OF BLADES','HIVE ZERO','PANOPTICON','TEMPEST DOCK','ECLIPSE THRONE'].map((name,i)=>({
       left:0,right:1280,name:'0'+(i+1)+'  /  '+name,
       jp:['メリディアン湾','灼熱の製錬炉','白刃の大広間','異形の培養槽','監視塔・最上階','空中ドック','日蝕の玉座'][i],
       waves:[i===6?['boss','bg_luka','bg_misha']:['boss']]
-    }))
+    })).concat(LastAct.pairs.map((pair,i)=>({left:0,right:1280,name:'THE LAST PARADE',jp:'中央動力炉  /  ROUND '+(i+1),waves:[['boss','boss']]})))
   };
   static arts = [
     ['鉄槌連打','地割れ三連','紅蓮の流星群','白狼二段突進'],
@@ -18541,7 +20389,7 @@ class EclipseStage {
     ['core','皆既日蝕','上下二段の光線を順にかわせ']
   ];
   constructor(s) {
-    s.intro=0;
+    super();s.intro=0;
     this.music=0; this.rounds=[]; this.scene='story'; this.age=0;
     this.enter(s,0);
     EclipseAudio.start(sound,0);
@@ -18559,25 +20407,11 @@ class EclipseStage {
     const p=s.player;
     p.settle();p.pose('IDLE');p.facing=1;p.x=206;p.y=545;p.airX=p.airY=0;
     p.queue=0;p.chain=0;p.throwLanding=false;p.brakeTicks=0;
-    const [id,name,title,h,hp,color]=EclipseStage.roster[i];
-    this.color=color;
-    const e=this.leader=s.spawnEnemy('boss',i===6?828:932,i===6?538:540);
-    Object.assign(e,{eclipseId:id,kind:'boss',label:name,scale:id==='krauss'?1:h/188,drawHeight:h,
-      hp,maxHp:hp,hudHp:hp,damage:40+2*i,value:i===6?30000:6500+950*i,speed:[3.3,2.7,3.4,3.5,3.2,4,2.65][i],
-      facing:-1,cooldown:20,moveIndex:0,recoveries:0,accent:color,role:'boss'});
-    if(i===6){
-      this.music=1;EclipseAudio.start(sound,1);e.pose('INTRO');
-      for (const [who,x,y,tint] of [['luka',548,599,'#ff526c'],['misha',1086,478,'#79b9ff']]) {
-        const a=s.spawnEnemy('bg_'+who,x,y);
-        Object.assign(a,{eclipseId:who,kind:'boss',label:'Ω '+who.toUpperCase(),accent:tint,
-          facing:-1,drawHeight:216,hp:940,maxHp:940,hudHp:940,damage:31,value:9400,
-          speed:4.05,enraged:true,cooldown:18,role:'boss'});
-      }
-    }
-    this.members=s.enemies.slice();
+    this.populate(s,i);
   }
   intro(s) {
     this.scene='intro';this.age=0;
+    if(this.parade){this.change('parade');return;}
     const id=this.leader.eclipseId;
     if (s.area===6) EclipseAudio.fx(sound,'roar');
     else if(VOICE_PROFILES[id]?.lines?.intro && ['voss','maw','vesper','warden'].includes(id))
@@ -18589,14 +20423,14 @@ class EclipseStage {
     s.tick++;this.age++;
     for(const a of [s.player,...s.enemies]) { a.animTick++; if(a.state==='INTRO')a.f++; }
     const skip=this.age>25 && STREET.press('Enter','Space');
+    if(this.interlude(s,skip))return true;
     if(this.scene==='story' && (skip||this.age>=270)) this.intro(s);
     else if(this.scene==='gate'){
-      if(this.age===33)this.enter(s,s.area+1);
+      if(this.age===33)this.enter(s,s.area===5?7:s.area+1);
       if(this.age>=68)this.intro(s);
     } else if(this.scene==='intro' && (skip||this.age>=(s.area===6?230:140))) {
       if(skip)fighterVoice.stopAll();
-      this.scene='';this.age=0;this.startTick=s.tick;s.twinNext=s.tick+54;
-      this.leader.pose('IDLE');input.just={};
+      this.startBattle(s);
     }
     return true;
   }
@@ -18607,11 +20441,14 @@ class EclipseStage {
     const p=s.player;
     if(s.alive().length){
       this.effectsTick(s);
-      if(s.area===6)this.duet(s);
+      this.extraTick(s);
+      if(this.parade)this.linkTick(s);
+      if(s.area===6)this.finalTick(s);
       return;
     }
+    if(this.parade){this.nextWave(s);return;}
     if (s.area===6) {
-      if(!s.rising&&!s.grapple) s.beginFinale(this.last || this.members.find(a=>!a.dead) || this.leader);
+      if(!s.rising&&!s.grapple) s.beginFinale(this.leader);
       return;
     }
     if(!this.firstDown){
@@ -18639,7 +20476,7 @@ class EclipseStage {
     }
   }
   clearDangers(s) {
-    this.bolts=[];this.rays=[];this.pulses=[];this.warn=null;
+    this.link=null;this.hazards=[];this.bolts=[];this.rays=[];this.pulses=[];this.warn=null;
     s.twinVolley=[];s.bossBeams=[];s.bossHazards=[];s.twinCallUntil=0;
   }
   burst(s,x,y,color,radius) {
@@ -18661,28 +20498,31 @@ class EclipseStage {
   ai(s,e) {
     const p=s.player;
     if(e.hp<=0||e.dead||p.dead||s.finale)return;
-    if(e.twin) {
-      if(e.state==='TWIN_WINDUP'||e.state==='TWIN_ATTACK')return s.twinAI(e);
-      if(!STREET.ready(e))return;
-      const flank=e.twin==='luka'?-1:1;
-      const target=STREET.clamp(p.x+flank*(e.twin==='luka'?178:265),s.backWall+34,s.gate-34);
-      return this.pursue(s,e,target,p.y+flank*41);
-    }
+    if(e.state==='CHOIR'||e.state==='CROWN'||e.state==='PACT'||this.waiting(s,e))return;
+    if(e.twin)return this.seraph(s,e);
     if(e.state==='ECLIPSE')return this.moveTick(s,e);
     e.returning=false;
-    if(this.warn?.move)this.warn=null;
+    if(this.warn?.move&&this.warn.owner===e)this.warn=null;e.warn=null;
+    if(e.state==='EVADE'){e.y=STREET.clamp(e.y+e.guardDirection*4.3,442,624);if(e.f>=15){e.pose('IDLE');e.cooldown=0;}return;}
     if(!STREET.ready(e))return;
-    const awaken=!e.enraged && e.hp<=e.maxHp*(s.area===6 ? .48 : .52);
+    const i=e.gateId;
+    const awaken=!e.enraged && i!==6 && e.hp<=e.maxHp*.70;
+    // Evade repeated long-range attacks and guard an oncoming dash once per cooldown.
+    if(!awaken&&!e.counterReady&&i<6&&!e.copy&&Math.abs(p.y-e.y)<32&&s.tick>=(e.guardUntil||0)&&
+      (p.state==='STREET_DASH'||s.heroProjectiles.some(q=>Math.abs(q.x-e.x)<220))&&Math.abs(p.x-e.x)>142){
+      e.guardUntil=s.tick+146;e.evades++;e.guardDirection=p.y>531?-1:1;
+      e.pose('EVADE');return;
+    }
     // After two trips to the floor, leave a visible, dodgeable way out of repeated launchers.
     const counter=e.counterReady && (s.area!==6 || e.enraged);
     if(awaken) {
       e.enraged=true;s.bossPhase=2;this.flash=10;s.shake=10;
       this.burst(s,e.x,e.y,e.accent,226);
       EclipseAudio.fx(sound,'phase');
-      if(s.area===6)EclipseAudio.fx(sound,'roar');
+      this.focus=26;this.focusId=i;
     }
-    const deck=EclipseStage.roster[s.area][6], gap=Math.abs(p.x-e.x);
-    const [special,title,tip]=EclipseStage.awaken[s.area];
+    const deck=EclipseStage.roster[i][6], gap=Math.abs(p.x-e.x);
+    const [special,title,tip]=EclipseStage.awaken[i];
     let move=awaken?special:deck[e.moveIndex%deck.length];
     if(gap>335&&move==='fist')move='rush';
     const close=gap<(move==='fist'?180:move==='quake'?325:850);
@@ -18692,13 +20532,17 @@ class EclipseStage {
     }
     e.counterReady=false;e.ultimate=awaken;
     e.moveIndex++;e.facing=p.x<e.x?-1:1;e.darkMove=move;e.darkTime=0;e.moveHit=false;
-    e.duration=(s.area===6?116:95)-(e.enraged?14:0)+(move==='core'?14:0);
-    if(awaken)e.duration+=26;
+    e.duration=(i===6?(e.act===4?63:e.act===3?80:96):[85,118,84,89,105,77][i])-(e.enraged&&i!==6?11:0)+(move==='core'?14:0);
+    if(i<6||e.undead){
+      const tempo=e.avenging||e.undead?.52:e.copy?.62:e.enraged?.72:.8;
+      e.duration=Math.max(48,Math.round(e.duration*tempo));
+      if(awaken)e.duration+=13;
+    }
     if(awaken||counter)e.invuln=Math.max(e.invuln,Math.ceil(.4*e.duration)+2);
     e.darkLane=STREET.clamp(p.y,STREET.top,STREET.bottom);e.darkX=p.x;e.pose('ECLIPSE');
     const idx=['fist','quake','core','rush'].indexOf(move);
     const advice=['背後へ回れ','赤い予兆から離れろ','光の帯をかわせ','突進の軸を外せ'];
-    this.warn={move:true,title:awaken?'覚醒  /  '+title:(counter?'反撃  /  ':'')+EclipseStage.arts[s.area][idx],
+    this.warn=e.warn={move:true,owner:e,title:awaken?'覚醒  /  '+title:(counter?'反撃  /  ':'')+EclipseStage.arts[i][idx],
       detail:awaken?tip:advice[idx],until:s.tick+Math.ceil(e.duration*.68)};
     sound.playSwing(true);
   }
@@ -18708,31 +20552,12 @@ class EclipseStage {
     const dx=STREET.clamp(x-e.x,-v,v),dy=STREET.clamp(y-e.y,-v*.63,v*.63);
     e.walkTo(s.enemyStep(e,dx,25),STREET.clamp(e.y+dy,STREET.top,STREET.bottom),Math.abs(x-e.x)>240);
   }
-  duet(s) {
-    if(s.player.dead||s.tick<s.twinNext)return;
-    const live=s.twins.filter(a=>a.hp>0&&!a.dead);
-    if(!live.length)return;
-    const free=live.filter(a=>STREET.ready(a)&&!a.cooldown);
-    if(!free.length||(free.length!==live.length&&s.tick-s.twinNext<42))return;
-    const turn=this.pairIndex++%4;
-    const names=['紅蒼挟撃','流星輪舞','双極十字閃','零距離挟撃'];
-    s.twinCall=names[turn];s.twinCallUntil=s.tick+70;
-    const two=free.length===2;
-    for(const a of free){
-      const mode=a.twin==='luka'?(turn%2?'tonfa':'spear'):(turn%2?'parasol':'rings');
-      a.eclipseTurn=turn;
-      s.beginTwinAttack(a,mode,(two?42:32)+(a.twin==='misha'?8:0),turn%2);
-    }
-    if(two&&turn===2)s.spawnTwinEclipseCross(s.player.x,s.player.y);
-    if(turn===1&&this.leader.hp<=0)s.spawnBossLightningPillars(3,s.player.x,'#e98dff',31);
-    s.twinNext=s.tick+(two?157:130)-(this.leader.hp<=0?12:0);
-    fighterVoice.play(free[turn%free.length].twin,'combo',1,84);
-  }
   moveTick(s,e) {
     const p=s.player,move=e.darkMove;
     const impact=Math.ceil(.4*e.duration),end=Math.floor(.68*e.duration);
-    const f=e.f-impact, dir=e.facing, i=s.area;
+    const f=e.f-impact, dir=e.facing, i=e.gateId;
     e.darkTime=Math.min(1,e.f/e.duration);
+    this.follow(s,e,i,f);
     if(f<0) {
       if(f<-17) e.y=STREET.clamp(e.y+STREET.clamp(e.darkLane-e.y,-3.3,3.3),STREET.top,STREET.bottom);
       if(f===-12)s.effects(e.x,e.y-112,e.accent,6);
@@ -18740,12 +20565,14 @@ class EclipseStage {
     }
     if(!f) {
       s.shake=Math.max(s.shake,move==='quake'?14:7);
-      EclipseAudio.fx(sound,move);this.attack(s,e,i);
+      EclipseAudio.fx(sound,move);
+      const n=s.bossHazards.length;this.attack(s,e,i);
+      for(let j=n;j<s.bossHazards.length;j++)s.bossHazards[j].owner=e;
     }
     if(e.f<=end){
       if(move==='rush') {
         const phase=f/(end-impact);
-        const v=(i===5?27:i===6?22:23)*(0.48+Math.sin(Math.PI*phase)*.79);
+        const v=(i===6&&!e.undead?22:i===5?39:35)*(0.48+Math.sin(Math.PI*phase)*.79);
         e.x=s.enemyStep(e,dir*v,32);
         if(f%3===0)s.effects(e.x-dir*52,e.y-12,e.accent,5);
       }
@@ -18753,6 +20580,7 @@ class EclipseStage {
       const dx=(p.x-e.x)*dir,dy=Math.abs(p.y-e.y);
       const strike=move==='fist'&&f<=10&&dx>-40&&dx<(i===6?217:193)&&dy<42;
       const dash=move==='rush'&&dx>-45&&dx<(i===6?158:118)&&dy<34;
+      if(e.copy){const zone=e.copyZone||(e.copyZone={owner:e,damage:e.damage});this.collateral(s,zone,a=>{const x=(a.x-e.x)*dir;return a.z<106&&((move==='rush'&&x>-45&&x<118&&Math.abs(a.y-e.y)<34)||(move==='fist'&&x>-40&&x<193&&f<=10&&Math.abs(a.y-e.y)<42));});}
       if((strike||dash)&&!e.moveHit&&p.z<106)
         this.connect(s,e,dir,e.damage+(i===6?12:0),dash?'charge':'boss');
     }
@@ -18760,9 +20588,11 @@ class EclipseStage {
     if(e.f>=e.duration) {
       if(move==='rush' && !e.returning && (i===5||e.enraged&&[0,2,6].includes(i))) {
         e.returning=true;e.facing=p.x>e.x?1:-1;e.darkLane=p.y;e.moveHit=false;
-        e.darkTime=0;e.duration=76;e.pose('ECLIPSE');return;
+        e.darkTime=0;e.duration=e.act===4?76:e.undead||e.copy?47:57;e.copyZone=null;
+        this.warn=e.warn={move:true,owner:e,title:'折り返し  /  '+EclipseStage.arts[i][3],detail:'赤い帯をもう一度かわせ',until:s.tick+52};
+        e.pose('ECLIPSE');return;
       }
-      e.returning=false;e.cooldown=e.ultimate?32:e.enraged?14:25;e.ultimate=false;e.pose('IDLE');
+      e.returning=false;e.copyZone=null;e.cooldown=e.undead||e.copy?2:i<6?(e.enraged?5:9):e.act===4?3:e.enraged?14:25;e.ultimate=false;e.pose('IDLE');
     }
   }
   connect(s,source,dir,damage,type='boss'){
@@ -18783,10 +20613,10 @@ class EclipseStage {
       if(i===5)s.spawnBossTsunami(ty,-d,33);
       if(i===6&&s.twins.some(a=>a.hp>0))s.twinNext=Math.min(s.twinNext,s.tick+5);
     }
-    const bolt=(off,vy,v=11,delay=0,kind='spark')=>this.bolts.push({
+    const bolt=(off,vy,v=11,delay=0,kind='spark')=>this.bolts.push({owner:e,
       x:x+d*65,y:STREET.clamp(y+off,STREET.top+6,STREET.bottom-6),dir:d,vx:v*d,vy,
       age:-delay,col,damage:dmg,kind});
-    const beam=(off,color,delay,len)=>this.rays.push({x:x+d*(i===6?69:61),
+    const beam=(off,color,delay,len)=>this.rays.push({owner:e,x:x+d*(i===6?69:61),
       y:STREET.clamp(y+off,STREET.top+10,STREET.bottom-10),dir:d,height:i===6?171:i===1?170:125,
       age:-delay,life:len,col:color,damage:i===6?64:46});
     if(m==='core'){
@@ -18814,7 +20644,7 @@ class EclipseStage {
     } else if(m==='quake'){
       const cx=STREET.clamp(x+d*84,50,W-50);
       this.burst(s,cx,y,col,268);s.addBossCrater(cx,y,.86);
-      this.pulses.push({x:cx,y,col,age:0,damage:dmg+6});
+      this.pulses.push({owner:e,x:cx,y,col,age:0,damage:dmg+6});
       if(i===0||i===6) s.spawnBossQuakeTriple(cx,y,d,34);
       if(i===1)s.spawnBossGeysers(cx,y,d,6,dmg);
       if(i===2||i===5)s.spawnBossLightningPillars(strong?6:4,tx,col,dmg);
@@ -18839,20 +20669,23 @@ class EclipseStage {
   effectsTick(s){
     const p=s.player;
     for(const b of this.bolts){
-      if(++b.age<0)continue;
+      if(++b.age<=0)continue;
       b.x+=b.vx;b.y+=b.vy;
       if(b.y<STREET.top||b.y>STREET.bottom)b.vy*=-1;
-      if(!b.moveHit&&Math.abs(b.x-p.x)<39&&Math.abs(b.y-p.y)<22&&p.z<76)
+      if(b.age>1)this.collateral(s,b,a=>Math.abs(b.x-a.x)<39&&Math.abs(b.y-a.y)<22&&a.z<76);
+      if(!b.moveHit&&b.age>1&&Math.abs(b.x-p.x)<39&&Math.abs(b.y-p.y)<22&&p.z<76)
         this.connect(s,b,b.dir,b.damage,b.kind==='acid'?'alienAcid':'twinRing');
     }
     for(const b of this.rays){
       if(++b.age<0)continue;
       if(b.age===1)sound.playHit('heavy');
-      if(!b.moveHit&&(p.x-b.x)*b.dir>=-16&&Math.abs(b.y-p.y)<32&&p.z<118)
+      if(b.age>1)this.collateral(s,b,a=>(a.x-b.x)*b.dir>=-16&&Math.abs(a.y-b.y)<32&&a.z<118);
+      if(!b.moveHit&&b.age>1&&(p.x-b.x)*b.dir>=-16&&Math.abs(b.y-p.y)<32&&p.z<118)
         this.connect(s,b,b.dir,b.damage);
     }
     for(const h of this.pulses){
       h.age++;
+      this.collateral(s,h,a=>a.z<32&&Math.abs(Math.hypot(a.x-h.x,(a.y-h.y)*2.55)-h.age*14)<33);
       const dist=Math.hypot(p.x-h.x,(p.y-h.y)*2.55);
       if(!h.moveHit&&Math.abs(dist-h.age*14)<33&&p.z<32)this.connect(s,h,p.x>h.x?1:-1,h.damage);
     }
@@ -18923,6 +20756,7 @@ class EclipseStage {
     }
   }
   static body(a,c) {
+    if(SunriseArt.body(a,c))return true;
     if(a.twin)return EclipseTwins.draw(a,c);
     if(a.eclipseId==='krauss')return Krauss.draw(a,c);
     const cells=this.cels[a.eclipseId],img=BeltArt.images.get('eclipse-'+a.eclipseId);
@@ -18963,6 +20797,7 @@ class EclipseStage {
     c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.restore();
   }
   background(s,c){
+    if(SunriseFilm.field(this,s,c))return;
     const t=s.tick,i=s.area,scene=BeltArt.images.get('eclipse-scene-'+(i+1));
     c.save();c.fillStyle='#0c0f17';c.fillRect(0,0,W,720);
     // Calibrate the rear lip of every slab to y=410. Only the empty floor is foreshortened.
@@ -19018,7 +20853,8 @@ class EclipseStage {
   }
   floor(s,c) {
     c.save();
-    const e=this.leader,t=s.tick;
+    const t=s.tick;SunriseFilm.danger(this,s,c);
+    for(const e of this.members){
     if(e.state==='ECLIPSE'&&e.darkTime<.4&&e.hp>0) {
       if(e.invuln>0) {
         c.strokeStyle='#ffd080';c.lineWidth=3;c.beginPath();
@@ -19026,22 +20862,23 @@ class EclipseStage {
         c.setLineDash([16,11]);c.lineDashOffset=-t*3;c.beginPath();c.ellipse(e.x,e.y,97,24,0,0,Math.PI*2);c.stroke();c.setLineDash([]);
       }
       const m=e.darkMove,d=e.facing;
-      const w=m==='fist'?228:m==='rush'?820:1240;
+      const w=m==='fist'?(e.gateId===6?260:236):m==='rush'?910:1240;
       const h=m==='rush'?34:m==='fist'?42:32;
       c.fillStyle='#ff3c522d';c.lineWidth=2;c.strokeStyle='#ff686b';
       if(m==='quake'){
         for(let k=0;k<2;k++){
-          c.beginPath();const r=k?242:32+e.darkTime*512;
-          c.ellipse(e.x+d*84,e.y,r,r/2.55,0,0,Math.PI*2);if(k)c.fill();c.stroke();
+          c.beginPath();const r=k?285:32+e.darkTime*622;
+          c.ellipse(STREET.clamp(e.x+d*84,50,W-50),e.y,r,r/2.55,0,0,Math.PI*2);if(k)c.fill();c.stroke();
         }
       }else{
-        c.fillRect(e.x,e.y-h,w*d,h*2);c.strokeRect(e.x,e.y-h,w*d,h*2);
+        c.fillRect(e.x-45*d,e.y-h,(w+45)*d,h*2);c.strokeRect(e.x-45*d,e.y-h,(w+45)*d,h*2);
         c.beginPath();
         for(let j=0;j<w-42;j+=64){
           const x=e.x+d*(j+t%16*4);
           c.moveTo(x,e.y-12);c.lineTo(x+d*14,e.y);c.lineTo(x,e.y+12);
         }c.stroke();
       }
+    }
     }
     for(const b of this.rays)if(b.age<0){
       c.fillStyle='#ff524335';c.strokeStyle=b.col;
@@ -19054,6 +20891,7 @@ class EclipseStage {
     c.restore();
   }
   foreground(s,c){
+    SunriseFilm.power(this,s,c);
     const e=this.leader;
     c.save();c.globalCompositeOperation='lighter';
     if (e.state==='ECLIPSE'&&e.darkTime<.4&&e.hp>0) {
@@ -19095,15 +20933,7 @@ class EclipseStage {
       c.save();c.globalAlpha=this.flash*.032;c.fillStyle=this.color;c.fillRect(0,0,W,641);c.restore();
     }
     c.save();
-    for(let j=0;j<7;j++){
-      c.fillStyle=j<s.area?'#8ee5ce':j===s.area?this.color:'#354355';
-      c.fillRect(919+j*46,96,40,6);
-    }
-    text(s.area===6?'FINAL BATTLE   /   残り '+s.alive().length+' 人':'BOSS RUSH     '+(s.area+1)+' / 7',918,120,12,'#dfedf6','left');
-    if(!s.finale&&this.warn&&this.warn.until>t&&(!this.warn.move||this.leader.state==='ECLIPSE')){
-      s.hudPanel(c,905,139,345,61,this.color);
-      text(this.warn.title,922,165,18,this.color,'left');text(this.warn.detail,922,186,13,'#ffeac8','left');
-    }
+    SunriseFilm.status(this,s,c,text);
     if(!s.locked&&!this.scene){
       s.hudPanel(c,470,212,340,75,'#8de8c6');
       text('BREAK   /   '+this.leader.label+'   K.O.',640,243,18,'#9bf7e4');
@@ -19124,18 +20954,20 @@ class EclipseStage {
     STREET.text(c,String(Math.max(0,Math.ceil(s.timer/60))).padStart(3,'0'),0,21,34,ink,'center','900');
     c.restore();
     s.hudPanel(c,900,20,356,108,this.color);
-    STREET.text(c,s.areaData().name,918,49,18,'#ffe0af','left','800');
-    STREET.text(c,s.areaData().jp+'  /  '+(s.locked?'敵を一掃せよ':'先へ進め →'),918,76,14,'#c6d2da');
+    STREET.text(c,final?['','I   /   TRINITY','II   /   OVERHEAT','III   /   LAST HEARTBEAT','III   /   REDLINE','IV   /   REVENANT'][this.phase]:s.areaData().name,918,49,18,'#ffe0af','left','800');
+    STREET.text(c,final?(this.phase===5?'不死者の復活  /  吸収をかわせ':this.phase>2?'要塞屋上  /  心臓を破壊せよ':'日蝕の玉座  /  不死の独裁者を倒せ'):s.areaData().jp+(this.parade?'':'  /  '+(s.locked?'敵を一掃せよ':'先へ進め →')),918,76,14,'#c6d2da');
   }
   bars(s,c){
     this.members.forEach((a,i)=>{
-      const x=i===2?252:44, y=i?173:136, w=i?192:400;
+      if(a.twin&&this.phase>=3)return;
+      const x=i===2?252:44, y=i?173:136, w=a.twin?192:400;
       STREET.text(c,a.label,x,y,13,a.accent,'left','900');
-      STREET.text(c,a.hp<=0?'K.O.':(a.enraged?'RAGE   ':'')+Math.ceil(a.hp)+' / '+a.maxHp,x+w,y,11,'#fce6c6','right','800');
+      STREET.text(c,a.hp<=0?(a.twin?'LINK OFF':'K.O.'):(a.enraged?'RAGE   ':'')+Math.ceil(a.hp)+' / '+a.maxHp,x+w,y,11,'#fce6c6','right','800');
       s.drawHealth(c,a,x,y+5,w,12,a.accent);
     });
   }
   card(s,c,text){
+    if(SunriseFilm.interlude(this,s,c))return;
     const age=this.age, i=s.area, row=EclipseStage.roster[i], tr=i===6;
     c.save();
     if(this.scene==='gate'){
@@ -19147,7 +20979,7 @@ class EclipseStage {
         c.strokeStyle=this.color;c.lineWidth=4;c.beginPath();c.moveTo(d*69,-12);c.lineTo(-d*79,730);c.stroke();
         c.restore();
       }
-      if(u>.88)text('E C L I P S E     /     0'+(age<33?i+2:i+1),640,363,24,'#ffe6ba');
+      if(u>.88)text((this.parade||i===5&&age<33)?'THE LAST PARADE':'E C L I P S E     /     0'+(age<33?i+2:i+1),640,363,24,'#ffe6ba');
     }else if(this.scene==='story'){
       const ch=STREET.story[7];
       // v4.0.1 [FIX-425] A picture that failed to load must not stop the frame loop.
@@ -19162,7 +20994,7 @@ class EclipseStage {
       c.fillStyle='#de7145';c.fillRect(x,337,435*Math.min(1,age/32),3);
       ch.briefing.split('。').filter(Boolean).forEach((line,j)=>text(line+'。',x,385+34*j,19,'#f1ece7','left'));
       text(s.player.data.name+'    「'+ch.quotes[s.player.data.id]+'」',x,538,20,s.player.data.color,'left');
-      text('日蝕要塞に突入し、歴代の首領と最後の3人を倒せ。',640,633,17,'#e5c18c');
+      text('六つの門を突破し、双子を操る不死の独裁者を倒せ。',640,633,17,'#e5c18c');
     } else {
       const life=tr?230:140, u=age/life;
       const slide=1100*(Math.max(0,1-age/17)**3-Math.max(0,1-(life-age)/17)**3);
@@ -19179,11 +21011,7 @@ class EclipseStage {
       c.restore();
       c.fillStyle=row[5];c.fillRect(0,y-4,Math.min(1,age/18)*W,3);
       const x=56-slide*.32;
-      if(tr){
-        text('FINAL BOSS    /    日蝕の玉座',x,85,20,'#ffca91','left');
-        text('OTTO KRAUSS',640,508,54,'#fff4d4');
-        text('Ω LUKA    +    Ω MISHA',640,546,24,'#fcbe90');
-      }else{
+      {
         text('GATE  0'+(i+1)+'    /    '+row[2],x,242,21,row[5],'left');
         text(row[1],x,311,i===4?44:51,'#ffefdf','left');
         text('OVERDRIVE     '+String(i+1).padStart(2,'0'),x,361,17,row[5],'left');
@@ -19194,43 +21022,14 @@ class EclipseStage {
     if(this.scene!=='gate')text('ENTER  /  SPACE   スキップ',1215,686,13,'#b0c1d4','right');
     c.restore();
   }
-  ending(s,c){
-    const t=s.resultTick;
-    c.save();
-    c.fillStyle='#080f1c';c.fillRect(0,0,W,H);
-    const image=BeltArt.images.get('eclipse-scene-8');
-    const z=1+.095*Math.max(0,1-t/420)**2;
-    c.save();c.beginPath();c.rect(0,32,W,641);c.clip();
-    if(image)c.drawImage(image,-(z-1)*640,32-(z-1)*300,W*z,641*z);c.restore();
-    const shade=c.createLinearGradient(0,0,930,0);
-    shade.addColorStop(0,'#070b16fa');shade.addColorStop(.45,'#060c1ae3');shade.addColorStop(1,'#05102000');
-    c.fillStyle=shade;c.fillRect(0,32,W,641);
-    for(let j=0;j<42;j++){
-      c.fillStyle='rgba(255,242,189,.7)';
-      c.fillRect((j*259+t*.62)%1280,665-(j*123+t*(.3+j%7*.08))%615,2+j%3,2);
-    }
-    c.save();c.translate(956-s.player.x,586-s.player.displayY());s.player.render(c);c.restore();
-    const text=(v,x,y,size,col)=>STREET.text(c,v,x,y,size,col,'left','900',true);
-    text('08    /    DAYBREAK     •     '+s.player.data.name,74,124,20,'#ffd397');
-    text('ALL STAGES',70,211,74,'#f5eedc');text('CLEAR',70,286,78,'#ffbb61');
-    c.fillStyle='#ec995f';c.fillRect(74,311,Math.min(475,t*7),3);
-    text('クラウスの炉心が砕け、要塞は沈黙した。',75,360,21,'#ffe8c6');
-    text('メリディアン湾に、街の灯りがひとつずつ戻っていく。',75,397,20,'#fff4e5');
-    text('「'+STREET.story[7].ending[s.player.data.id]+'」',75,452,21,'#96f4ec');
-    text('SCORE    '+s.score.toLocaleString(),74,542,29,'#ffffff');
-    text('K.O.   '+s.kills+'        LIFE   × '+s.lives+'        BEST    '+s.bestScore.toLocaleString(),75,580,17,'#e4d4be');
-    if(t>45)text('ENTER  /  SPACE    ゲーム選択へ',74,704,15,'#dce8ec');
-    text('NEON UPRISING   /   END',995,704,15,'#f7d596');
-    if(t<47){c.globalAlpha=(1-t/47)**2;c.fillStyle='#fff2ce';c.fillRect(0,0,W,H);}
-    c.restore();
-  }
+  ending(s,c){SunriseFilm.ending(s,c);}
 }
 
 // CHRONO BLITZ: NEON UPRISING — v2.0. Shared Fighter/Sprite/Stage/Voice/Sound assets.
 // Coordinates: x = street distance, y = floor depth, z = height above that floor.
 // Fixed 60 Hz simulation. Draw methods must not change simulation or consume random values.
 const STREET = {
-  version: '4.0.1',
+  version: '4.2.1',
   risingInput: { window: 14, buffer: 6 },
   // v3.31.0 presentation constants.
   introFrames: 360, // story briefing before a stage (was 150: too short to read); Enter / Space skips it after 25 frames
@@ -19393,9 +21192,9 @@ const STREET = {
     },
     {
       chapter:'FINAL CHAPTER  /  ECLIPSE CITADEL',
-      briefing:'脱獄犯の引き渡し先は、沖に浮かぶ日蝕要塞。ナチス残党のクラウスは自らの半身を機械に換えた。奴の炉心が、倒したはずの敵を再び戦場へ送り込む。',
+      briefing:'クロノ・シンジケート創設者、アイゼンヴァルト。大戦後、人体実験と機械化で生き延びたナチス残党だ。奴は日蝕要塞で倒したはずの敵を複製している。',
       quotes:{kagura:'因縁ごと、ここで断つ。',volt:'あの光、俺が消してやるよ。',freya:'何度立ち上がろうと、私が相手だ。',titan:'六つの門か。まとめてぶち抜くぞ。',ayame:'夜が明けるまでに片付ける。',celine:'最後の舞台は、私がもらうわ。'},
-      ending:{kagura:'夜が明けたな。帰ろう。',volt:'街の灯りって、こんなに眩しかったっけ。',freya:'あの船、もう港に戻れるわね。',titan:'さあ、みんなで朝飯だ！',ayame:'今度こそ、静かな朝ね。',celine:'幕が下りたわ。拍手は波の音で十分よ。'},
+      ending:{kagura:'悪夢は終わった。ようやく、夜が明ける。',volt:'世界を救ったんだ。最高の朝飯くらい、おごってくれよ！',freya:'凍りついた時代にも、いつか春は訪れるわ。',titan:'守るべきものがある限り、ワシの拳は砕けん。',ayame:'散った花は戻らない。だからこそ、今を生きるのよ。',celine:'これで終幕ね。悪趣味な舞台だったわ。'},
       radio:[]
     }
   ],
@@ -20474,6 +22273,8 @@ class NeonUprising {
     this.stageIndex = this.bonus ? -1 : Number.isInteger(stage) && STREET_STAGES[stage] ? stage : 0;
     this.stage = this.bonus ? BreakerYard.stage : STREET_STAGES[this.stageIndex];
     this.owner = owner;
+    // v4.1.1 [DEBUG-435] Run-local. Never make this a global fighter flag or a saved preference.
+    this.debugMode = carry?.debugMode ?? (owner.streetDebug === true);
     this.character = index;
     if(this.stageIndex===3){this.metroPaletteOffset=((owner.metroRuns||0)*4)%16;owner.metroRuns=(owner.metroRuns||0)+1;}
     this.tick = 0;
@@ -21322,6 +23123,23 @@ class NeonUprising {
     if (slam) this.drawPrisonScars(c);
     for (const sw of this.shockwaves) {
       const t = sw.age / sw.maxAge;
+      if (sw.debugBurst) {
+        c.save();
+        c.translate(sw.x,sw.y-65);
+        c.globalCompositeOperation='lighter';
+        c.globalAlpha=.78*(1-t);
+        const beam=c.createLinearGradient(0,-105,0,105);
+        beam.addColorStop(0,'transparent');beam.addColorStop(.42,sw.color);
+        beam.addColorStop(.5,'#fff9d7');beam.addColorStop(.58,sw.color);beam.addColorStop(1,'transparent');
+        c.scale(1,1-t*.9);c.fillStyle=beam;c.fillRect(-W,-105,2*W,210);
+        c.strokeStyle='#fff6cf';c.lineWidth=3;c.beginPath();
+        for(let i=0;i<32;i++){
+          const a=i*Math.PI/16,dx=Math.cos(a),dy=Math.sin(a)*.48;
+          const tail=sw.r*(.23+.1*(i%5));
+          c.moveTo(dx*tail,dy*tail);c.lineTo(dx*sw.r,dy*sw.r);
+        }
+        c.stroke();c.restore();
+      }
       if (slam && sw.fx) {
         const n = Math.min(3, Math.floor(t * 4)), k = sw.r * 2 / [78, 179, 279, 359][n];
         c.save(); c.globalAlpha = Math.min(1, (1 - t) * 2.2);
@@ -21459,7 +23277,7 @@ class NeonUprising {
   addScore(n) {
     this.score += n;
     // v3.34.0 Kept in memory here; written by saveBest() (it used to be written on every single point).
-    if (this.score > this.bestScore) { this.bestScore = this.score; this.bestDirty = true; }
+    if (!this.debugMode && this.score > this.bestScore) { this.bestScore = this.score; this.bestDirty = true; }
     const tiers = [20000, 80000, 160000, 250000];
     if (this.extended && this.extendTier === 0) this.extendTier = 1;
     while (this.extendTier < tiers.length && this.score >= tiers[this.extendTier]) {
@@ -21473,7 +23291,7 @@ class NeonUprising {
   // v3.34.0 Writes the best score when it changed: at stage clear, game over, perfect bonus, pause, leaving the
   // stage and when the window loses focus.
   saveBest() {
-    if (!this.bestDirty) return false;
+    if (this.debugMode || !this.bestDirty) return false;
     this.bestDirty = false;
     try { localStorage.setItem('neon_uprising_best', String(this.bestScore)); } catch (_) {}
     return true;
@@ -21493,6 +23311,7 @@ class NeonUprising {
     MetroAmbience.update(this);
     if (this.result) {
       this.resultTick++;
+      if(this.eclipse&&this.result==='clear'&&this.eclipse.endingTick(this))return;
       // v3.33.0 The pictures of the next stage are made while this screen is up (one per task, see StreetPrep).
       const isFinalStage = this.stageIndex === STREET_STAGES.length - 1;
       const next = this.result === 'clear' ? (this.stageIndex === 3 ? 'bonus' : this.stageIndex + 1) : this.stageIndex;
@@ -21580,8 +23399,8 @@ class NeonUprising {
     if (this.heroProjectiles.length) this.updateHeroProjectiles();
     if (this.comboTime > 0) this.comboTime--;
     else this.combo = 0;
-    if (!this.eclipse || this.alive().length) this.timer--;
-    if (this.timer <= 0 && !this.player.dead) {
+    if (!this.debugMode && (!this.eclipse || this.alive().length)) this.timer--;
+    if (!this.debugMode && this.timer <= 0 && !this.player.dead) {
       this.breakGrab();
       this.player.hp = 0;
       this.kill(this.player);
@@ -21732,6 +23551,7 @@ class NeonUprising {
       else a.brakeTicks = 0;
     }
     if (a.dead) return;
+    if (a.eclipseId&&['ECLIPSE','SERAPH','PACT','CROWN','CHOIR','EVADE'].includes(a.state))return;
     if (a.entering) {
       // Walking in: no wall, no AI. Any hit or grab ends it and the normal rules (and walls) apply again.
       const en = a.entering;
@@ -21796,7 +23616,10 @@ class NeonUprising {
         a.throwLanding = false;
         // v3.30.0 A boss is ready 12 frames after getting up (was 32): it can answer a player who stands on top of it.
         a.cooldown = a.flightBoss === 'drake' ? 0 : a.kind === 'boss' ? 12 : 32;
-        if(a.eclipseId&&!a.twin)a.counterReady=++a.recoveries%2===0;
+        if(a.eclipseId&&!a.twin){
+          a.recoveries++;
+          a.counterReady=a.copy||a.undead||a.gateId<6&&a.enraged||a.recoveries%2===0;
+        }
       }
       return;
     }
@@ -22415,11 +24238,11 @@ class NeonUprising {
     if ([6, 12, 18].includes(p.f)) {
       if(this.bonus)this.bonus.strike(this,p,{damage:Math.round((p.f===18?52:24)*p.power),reach:p.reach+24,depth:60});
       if (p.f === 6) r.targets = this.alive().filter(e => e === r.held ||
-        (!e.invuln && !['GRABBED','HIT_AIR','KNOCKDOWN','WAKEUP','THROWING','DROP'].includes(e.state) &&
+        ((!e.invuln || (this.debugMode && !(e.podHide>0))) && !['GRABBED','HIT_AIR','KNOCKDOWN','WAKEUP','THROWING','DROP'].includes(e.state) &&
         (e.x-p.x)*p.facing > -18 && (e.x-p.x)*p.facing < p.reach+24 && Math.abs(e.y-p.y)<STREET.hit.playerDepth && e.z<80));
       for (const e of r.targets) {
-        if (e.dead) continue;
-        const final = p.f === 18;
+        if (e.dead || (this.debugMode && e.hp <= 0)) continue;
+        const final = this.debugMode || p.f === 18;
         e.pose('IDLE'); e.invuln = 0; e.throwFrame = null;
         this.hurt(e, (final ? 52 : 24) * p.power, p.facing, final, 'rising');
         if (!final) { e.pose('GRABBED'); e.throwFrame = 62; e.z = p.z + 15; e.vz = e.vy = e.knockX = 0; }
@@ -22544,9 +24367,24 @@ class NeonUprising {
       }
     }
   }
-  hurt(a, damage, dir, knock = false, source = 'strike') {
-    if (a.dead || a.invuln > 0 || ['GRABBED', 'THROWING', 'KNOCKDOWN', 'WAKEUP', 'HIT_AIR', 'DROP'].includes(a.state))
-      return false;
+  // A throw and a knee have their own animation timelines, but share hit-point rules
+  // with direct blows. Damage from a clone to its partner retains its usual strength.
+  applyDamage(a, damage, attacker = null) {
+    if (this.debugMode && a.team === 1 && !attacker && damage > 0) {
+      a.hp = 0;
+      return;
+    }
+    a.hp = Math.max(0, a.hp - Math.round(damage));
+    if (a.eclipseId) a.hp = this.eclipse.remaining(a, a.hp);
+  }
+  hurt(a, damage, dir, knock = false, source = 'strike', attacker = null) {
+    // Reject damage before hit stun, weapon loss, displacement or cancelling a grab.
+    if (this.debugMode && a.team === 0) return false;
+    const pierce = this.debugMode && !attacker && a.team === 1 && !(a.podHide > 0);
+    const falling = pierce && source === 'burst' && a.state === 'DROP' && !(a.dropDelay > 0);
+    if (a.copy && a.state==='PACT' && a.arcLift>110 && !pierce && source!=='rising') return false;
+    if (a.dead || (!pierce && a.invuln > 0) || (a.state === 'DROP' && !falling) ||
+        ['GRABBED', 'THROWING', 'KNOCKDOWN', 'WAKEUP', 'HIT_AIR'].includes(a.state)) return false;
     // v3.30.0 The dash slide is low: charges and projectiles pass over it.
     if (a.team === 0 && a.attack?.slide && a.f <= STREET.slideLow.until && STREET.slideLow.sources.includes(source)) return false;
     // v3.30.0 IRON SHOGUN's armor: while he winds up, charges or slams, ordinary blows lose 30 %. The crowbar
@@ -22557,7 +24395,8 @@ class NeonUprising {
     }
     if (a.team === 0 && a.state === 'HOLD') this.breakGrab();
     this.trackHudHit(a);
-    a.hp = Math.max(0, a.hp - Math.round(damage));
+    this.applyDamage(a, damage, attacker);
+    if(a.eclipseId){a.hover=0;a.arcLift=0;}
     a.flashTimer = 8;
     if (a.monster) { a.monsterHit=source; a.monsterHitHeavy=knock || damage>=40; }
     if ((source === 'dash' && a.team === 1) || source === 'mawFire') { a.burnTicks = 72; a.burnDirection = dir; }
@@ -22678,7 +24517,7 @@ class NeonUprising {
     const g = this.grapple;
     if (!g) return;
     this.trackHudHit(g.victim);
-    g.victim.hp = Math.max(0, g.victim.hp - Math.round(n));
+    this.applyDamage(g.victim, n);
     g.victim.flashTimer = 8;
     if(g.victim.monster) g.victim.monsterHit='held';
     this.effects(g.victim.x, g.victim.y - 85, '#ffe9af', 8);
@@ -22741,7 +24580,7 @@ class NeonUprising {
       this.grapple = null;
       p.pose('THROW_RECOVER');
       this.trackHudHit(e);
-      e.hp = Math.max(0, e.hp - Math.round(92 * p.power * (p.grappleBonus || 1)));
+      this.applyDamage(e, 92 * p.power * (p.grappleBonus || 1));
       if (e.kind === 'boss') e.bossGrabImmune = STREET.bossGrabImmune;
       e.pose('HIT_AIR');
       e.throwFlight = true;
@@ -22772,7 +24611,7 @@ class NeonUprising {
     if (victim.kind === 'boss') victim.bossGrabImmune = STREET.bossGrabImmune;
     this.grapple = null;
   }
-  burstCost() { return Math.ceil(this.player.maxHp * 0.075); }
+  burstCost() { return this.debugMode ? 0 : Math.ceil(this.player.maxHp * 0.075); }
   burst() {
     const p = this.player;
     this.breakGrab(false);
@@ -22781,15 +24620,29 @@ class NeonUprising {
     p.cooldown = 80;
     p.queue = 0;
     let hits = 0;
-    if(this.bonus)this.bonus.strike(this,p,{damage:90*p.power,reach:160,depth:75,radial:true});
-    for (const e of this.alive())
-      if (Math.abs(e.x - p.x) < 160 && Math.abs(e.y - p.y) < 75 && e.z < 115)
-        if (this.hurt(e, 90 * p.power, e.x >= p.x ? 1 : -1, true, 'burst')) hits++;
-    if (hits) p.hp = Math.max(1, p.hp - this.burstCost());
+    const attack = this.debugMode
+      ? {damage:99999,reach:W+240,depth:H,radial:true}
+      : {damage:90*p.power,reach:160,depth:75,radial:true};
+    if(this.bonus)this.bonus.strike(this,p,attack);
+    for (const e of this.alive()) {
+      if (Math.abs(e.x - p.x) >= attack.reach || Math.abs(e.y - p.y) >= attack.depth || (!this.debugMode && e.z >= 115)) continue;
+      const dir = e.x >= p.x ? 1 : -1;
+      if (!this.hurt(e, attack.damage, dir, true, 'burst')) continue;
+      hits++;
+      if(this.debugMode) {
+        this.spawnHitSpark(e.x,e.y-e.z-85,p.data.color,'star',dir);
+        if(e.state==='HIT_AIR' && !this.finale){ e.vz=12; e.vy=-12; e.knockX=dir*15; }
+      }
+    }
+    if (hits && !this.debugMode) p.hp = Math.max(1, p.hp - this.burstCost());
     p.speak('burst', 90);
     sound.playSuper();
     this.effects(p.x, p.y - 65, p.data.color, 32);
     this.shockwaves.push({ x: p.x, y: p.y, r: 22, maxR: 175, age: 0, maxAge: 18, color: p.data.color });
+    if (this.debugMode) {
+      this.shockwaves.push({x:p.x,y:p.y,r:65,maxR:W,age:0,maxAge:25,color:p.data.color,debugBurst:true});
+      this.shockwaves.push({x:p.x,y:p.y,r:36,maxR:W*.71,age:0,maxAge:30,color:'#fff1af'});
+    }
     this.shake = 12;
     this.hitstop = 7;
   }
@@ -23587,7 +25440,7 @@ class NeonUprising {
     a.pose('DEAD');
     a.throwLanding = true;
     if (a.team === 1) {
-      this.kills++;
+      if(!(this.eclipse && a.twin)) this.kills++;
       this.addScore(a.value);
       if (a.role === 'brute') this.items.push({ x: a.x, y: a.y, type: 'cash', age: 0 });
     } else {
@@ -23650,7 +25503,7 @@ class NeonUprising {
     fighterVoice.play(id, event, 1, 150);
   }
   currentTrack() {
-    if(this.eclipse&&this.result!=='over')return 400+this.eclipse.music;
+    if(this.eclipse&&this.result!=='over')return this.eclipse.music<0?-1:400+this.eclipse.music;
     if (this.result === 'clear' || this.result === 'perfect') return 7;
     if (this.result === 'over') return 0;
     if (this.flight) {
@@ -23689,11 +25542,11 @@ class NeonUprising {
       const f = this.finale;
       if (f.phase === 'slow' && f.voiceId==='krauss') {} // v4.0.1 [FIX-425] the roar is an effect the pause never cut; do not play it twice
       else if (f.phase === 'slow') this.bossVoice(f.voiceId || this.stage.boss, 'defeat');
-      else this.player.speak('finish', 150);
+      else if(!this.eclipse)this.player.speak('finish', 150);
     }
   }
   bossLine(kind, voiceId) {
-    if(this.eclipse&&voiceId==='krauss')return '「馬鹿な……この身体が……崩れていく……！」';
+    if(this.eclipse&&voiceId==='krauss')return this.eclipse.leader.undead?'「まさか……！　また、死ぬのか……！」':'「この私が……消えるというのか……！」';
     if (this.flight && kind === 'intro' && voiceId === 'luka') return '「ご搭乗ありがとうございます。ブラックゲートで会ったの、覚えてる？」';
     if (this.flight && kind === 'intro' && voiceId === 'misha') return '「シートベルトをお締めください。少々、揺れますわよ！」';
     if (voiceId === 'drake') return kind === 'intro'
@@ -24133,7 +25986,10 @@ class NeonUprising {
     if (this.finale || this.result) return;
     if(this.eclipse) {
       this.eclipse.onDefeat(this,boss);
-      if(this.area!==6 || this.alive().length || this.rising) return;
+      // A debug hit on the commander cuts the control link immediately. Keep the
+      // real finale (including rescue and credits), even when both sisters are up.
+      const debugFinish = this.debugMode && boss === this.eclipse.leader && boss.hp <= 0;
+      if(this.area!==6 || (!debugFinish && (this.alive().length || this.rising))) return;
       this.eclipse.clearDangers(this);
     }
     this.lift?.motor(false);
@@ -24168,7 +26024,13 @@ class NeonUprising {
     this.popups = [];
     this.resetDashTap(); input.keys = {}; input.just = {};
     fighterVoice.stopAll();
-    if(this.eclipse&&voiceId==='krauss')EclipseAudio.fx(sound,'death');
+    if(this.eclipse&&voiceId==='krauss'){
+      this.eclipse.musicAt(-1);
+      this.eclipse.pattern=null; this.eclipse.warn=null;
+      if(!boss.dead){
+        boss.pose('HIT_AIR');boss.z=Math.max(3,boss.z);boss.vz=13;boss.knockX=(boss.x<this.player.x?-1:1)*12;
+      }
+    }
     if(voiceId!=='krauss')this.bossVoice(voiceId, 'defeat');
     sound.playHit('heavy'); sound.playGrapple('impact'); this.shake = 18;
     this.shockwaves.push({ x: boss.x, y: boss.y, r: 24, maxR: 340, age: 0, maxAge: 28, color: '#ffe3ad' });
@@ -24216,6 +26078,10 @@ class NeonUprising {
   }
   updateFinale() {
     const f = this.finale; f.frame++;
+    if(this.eclipse&&f.phase==='slow'){
+      if(f.frame===29){if(f.boss.undead)Requiem.say('husk');else LastAct.speak('fall');EclipseAudio.fx(sound,'death');}
+      if(f.frame===54)SunriseFilm.beep('impact',1);
+    }
     // 1/4-speed world motion; voice playback stays at its original pitch and duration.
     if (f.phase === 'slow') {
       // v3.37.0 Dramatic chain-reaction boss defeat explosions during slow-motion climax!
@@ -24237,7 +26103,9 @@ class NeonUprising {
         f.phase = 'victory'; f.frame = 0;
         this.reviveForClear();
         this.player.settle(); this.player.pose('VICTORY'); this.shake = 0;
-        fighterVoice.stopAll(); this.player.speak('finish', 150);
+        fighterVoice.stopAll();
+        if(this.eclipse){f.duration=62;SunriseFilm.beep('servo',.8);return;}
+        this.player.speak('finish', 150);
         f.duration = this.voiceFrames(this.player.data.id, 'finish', 4);
       }
     } else {
@@ -24275,9 +26143,8 @@ class NeonUprising {
       this.addScore(this.lives * 1000 + Math.ceil(this.timer / 60) * 10);
       this.player.pose('VICTORY');
       if (!cinematicWin) this.player.speak('win', 100);
-      if(this.eclipse){this.eclipse.music=2;EclipseAudio.start(sound,2);}
-      else sound.playBGM(7);
-      sound.playCue('clear');
+      if(this.eclipse)this.eclipse.musicAt(-1);
+      else {sound.playBGM(7);sound.playCue('clear');}
     } else {
       sound.playBGM(0);
       sound.playCue('over');
@@ -24462,6 +26329,13 @@ class NeonUprising {
     }
     c.save();const arrival=this.metroEvent?.kind==='arrival'&&!this.metroEvent.swapped;
     StreetCinema.camera(c,this);
+    const finalShot=this.eclipse&&this.finale?.phase==='slow'?this.finale:null;
+    if(finalShot){
+      const {frame,impact}=finalShot;
+      const z=1+.31*StreetCinema.ramp(frame/7)*(1-StreetCinema.smooth((frame-10)/40));
+      c.translate(impact.x,impact.y);c.scale(z,z);c.translate(-impact.x,-impact.y);
+      if(frame<12)c.filter='grayscale(1)';
+    }
     if (this.eclipse) this.eclipse.background(this,c);
     else if (this.flight) { c.save(); this.flight.draw(this,c); c.restore(); }
     else this.drawStreet(c);
@@ -24528,7 +26402,7 @@ class NeonUprising {
           c.stroke();
         }
       }
-    if (this.twins.length) this.drawTwinCombat(c);
+    if (this.twins.length&&!this.eclipse) this.drawTwinCombat(c);
     if (this.eclipse) this.eclipse.floor(this,c);
     if(this.stageIndex===5)this.drawPrisonCombat(c);
     if(this.lift)this.lift.drawHazards(this,c);
@@ -24587,7 +26461,7 @@ class NeonUprising {
     }
     c.restore();
     c.restore();
-    if(this.eclipse?.scene) { c.fillStyle='#050910';c.fillRect(0,641,W,H-641); }
+    if(this.eclipse?.scene||this.eclipse&&this.finale) { c.fillStyle='#050910';c.fillRect(0,641,W,H-641); }
     else if (!this.metroEvent) this.drawHUD(c);
     else {
       // When hints fade, the resort's sky colour must not show through below the cinema bars.
@@ -24596,7 +26470,7 @@ class NeonUprising {
       if (bar < 0.99) { c.save(); c.globalAlpha = 1 - bar; this.drawHUD(c); c.restore(); }
     }
     this.drawMetroEvent(c);
-    if(this.eclipse)this.eclipse.hud(this,c);
+    if(this.eclipse&&!this.finale)this.eclipse.hud(this,c);
     if (!this.metroEvent && !this.bossIntro && !this.finale && !this.result && this.intro <= 0) this.drawStoryBanner(c);
     if (this.intro > 0 && !this.lift) this.drawStoryIntro(c);
     if(this.intro>0 && this.lift && !StreetCinema.lift(c,this,null))STREET.text(c,'CHAPTER 05   /   SKYHOOK ASCENT',W/2,287,32,'#fff2c7','center','900',true);
@@ -24631,9 +26505,11 @@ class NeonUprising {
       const f = this.finale;
       if (f.phase === 'slow') {
         StreetCinema.finish(c,f);
+        if(this.eclipse)SunriseFilm.impact(this,c,f);
         const line = this.bossLine('defeat', f.voiceId);
-        if (line) this.drawDialogue(c, f.boss.label || this.stage.bossName, line, '#ff9876');
-      } else if (!StreetCinema.victory(c,this)) this.drawDialogue(c, this.player.data.name, VOICE_PROFILES[this.player.data.id].lines.finish, '#9debd4');
+        if (line&&(!this.eclipse||f.frame>48&&f.frame<127)) this.drawDialogue(c, f.boss.label || this.stage.bossName, line, '#ff9876');
+      } else if(this.eclipse)SunriseFilm.release(c,f.frame);
+      else if (!StreetCinema.victory(c,this)) this.drawDialogue(c, this.player.data.name, VOICE_PROFILES[this.player.data.id].lines.finish, '#9debd4');
     }
     if (this.result) this.drawResult(c);
     if (this.flightTransition) {
@@ -24717,7 +26593,7 @@ class NeonUprising {
       STREET.text(c,g.label,x+w/2,109,9.5,ready?'#06121c':'#d7e4ee','center','900');
     });
     c.fillStyle='#304454';c.fillRect(42,119,404,1);
-    if(twinHUD&&this.eclipse)this.eclipse.bars(this,c);
+    if(this.eclipse&&(this.eclipse.parade||this.area===6))this.eclipse.bars(this,c);
     else if(twinHUD) {
       this.twins.forEach((e,i)=>{const y=140+i*40;
         STREET.text(c,e.label,44,y,14,e.twin==='luka'?'#ffa0ad':'#9dd4ff','left','900');
@@ -24773,7 +26649,7 @@ class NeonUprising {
       '#8fa9ba',
       'center'
     );
-    STREET.text(c, 'v' + STREET.version, W - 22, 700, 11, '#6f8796', 'right', '700');
+    STREET.text(c, (this.debugMode ? 'DEBUG   /   ' : '') + 'v' + STREET.version, W - 22, 700, 11, this.debugMode ? '#ffcf74' : '#6f8796', 'right', '700');
     if(this.eclipse) STREET.text(c, '金色の予兆中は反撃態勢。赤い帯は上下に避け、地を走る衝撃波はジャンプでかわせ。', W/2, 699, 13, '#f4cb92', 'center','800');
   }
   hudGauges() {
@@ -25172,6 +27048,7 @@ Game.prototype.openHub = function () {
   MetroAmbience.stop();
   MetroSound.stopAll();
   this.scene = 'HUB';
+  this.streetDebug = false;
   this.streetStageMenu = false;
   this.paused = false;
   this.hubChoice = this.hubChoice || 0;
@@ -25187,6 +27064,8 @@ Game.prototype.streetCard = function (i) {
     pitch = Math.min(200, Math.floor((W - 80) / n));
   return { x: 42 + i * pitch, y: 200, w: pitch - 12, h: 260 };
 };
+// The existing version number doubles as a discreet switch on the belt roster only.
+Game.prototype.streetDebugButton = function () { return {x:W-197,y:39,w:164,h:41}; };
 // Small HUB-only shortcut; starts a fresh run at the selected stage after choosing a hero.
 Game.prototype.streetStageButton = function () { return {x:1000,y:658,w:218,h:30}; };
 Game.prototype.streetStageOption = function (i) { return {x:1000,y:652-STREET_STARTS.length*36+i*36,w:218,h:36}; };
@@ -25308,6 +27187,12 @@ Game.prototype.update = function () {
     }
   } else {
     if (this.streetPreparing) { input.clear(); return; }
+    if (STREET.press('F2') || (input.clicked && STREET.inside(this.streetDebugButton()))) {
+      this.streetDebug = !this.streetDebug;
+      sound.playUI('cursor');
+      input.clear();
+      return;
+    }
     if (STREET.press('ArrowLeft', 'KeyA')) { this.p1Char = (this.p1Char + CHARACTERS.length - 1) % CHARACTERS.length; sound.playUI('cursor'); }
     if (STREET.press('ArrowRight', 'KeyD')) { this.p1Char = (this.p1Char + 1) % CHARACTERS.length; sound.playUI('cursor'); }
     let enter = STREET.press('Enter', 'Space', 'KeyJ', 'KeyZ');
@@ -25410,7 +27295,10 @@ Game.prototype.draw = function () {
     }
   } else {
     STREET.text(ctx, 'NEON UPRISING', 44, 65, 18, '#efb980', 'left', '900');
-    STREET.text(ctx, 'VERSION ' + STREET.version, W - 44, 65, 13, '#7c93a3', 'right', '800');
+    const hoverDebug = !this.streetPreparing && STREET.inside(this.streetDebugButton());
+    const versionLabel = this.streetDebug ? 'DEBUG  ON   /   F2' : hoverDebug ? 'DEBUG  OFF   /   F2' : 'VERSION ' + STREET.version;
+    STREET.text(ctx, versionLabel, W - 44, 65, 13, this.streetDebug ? '#ffd181' : hoverDebug ? '#b2c6d3' : '#7c93a3', 'right', '800');
+    if(this.streetDebug) STREET.text(ctx,'無敵  /  一撃撃破  /  全画面バースト  /  記録対象外',W-44,99,13,'#dfbe87','right');
     STREET.text(ctx, this.streetPreparing?'PREPARING…  準備中':'CHOOSE YOUR REBEL', 44, 120, 44, '#efeee8', 'left', '900');
     const start=STREET_STARTS.find(option=>option.id===(this.streetStartStage??0));
     STREET.text(ctx, 'START '+start.label+' / '+start.title, 44, 163, 17, '#9bb7c7');

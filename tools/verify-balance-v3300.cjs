@@ -6,7 +6,7 @@ try{
 const out=path.resolve('verification/balance-v3300');fs.mkdirSync(out,{recursive:true});
 const p=await b.newPage({viewport:{width:1280,height:720}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
 await p.addInitScript(()=>window.requestAnimationFrame=()=>0);
-await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href);
+await p.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
 const report=await p.evaluate(async()=>{
   await Promise.all([FighterSprites.ready,StageArt.ready,BeltArt.ready]);
   sound.init=()=>{};sound.playBGM=()=>{};sound.announce=()=>{};fighterVoice.play=()=>false;game.awaitStart=false;

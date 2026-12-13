@@ -12,7 +12,7 @@ const root = path.resolve(__dirname, '..'), out = path.join(root, 'verification'
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [], checks = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => window.requestAnimationFrame = () => 0);
-    await page.goto(pathToFileURL(path.join(root, 'ai_studio_code.html')).href);
+    await page.goto(pathToFileURL(path.join(root, 'ai_studio_code.html')).href,{timeout:180000});
     await page.evaluate(async () => { await Promise.all([FighterSprites.ready, StageArt.ready, BeltArt.ready]); sound.playBGM = () => {}; });
     const box = await page.locator('#gameCanvas').boundingBox(), sx = box.width / 1280, sy = box.height / 720;
     await page.evaluate(()=>BeltArt.ready);
@@ -67,7 +67,7 @@ const root = path.resolve(__dirname, '..'), out = path.join(root, 'verification'
       street.resultTick=46;input.just={Enter:true};game.update();
       const eclipse=game.street;
       if(!eclipse.eclipse||eclipse.stageIndex!==7||eclipse.lives!==street.lives||eclipse.score!==street.score)throw Error('stage 7 carry');
-      eclipse.finish(true);eclipse.resultTick=46;input.just={Enter:true};game.update();return game.scene;
+      eclipse.finish(true);eclipse.resultTick=LastAct.endingReady;input.just={Enter:true};game.update();return game.scene;
     });
     check(flow==='HUB','clearing final stage returns to HUB');
     // The classic game is unaffected, and drawing the HUB never changes state.

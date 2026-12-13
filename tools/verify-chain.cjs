@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'..');let browser;
  const context=await browser.newContext({viewport:{width:1280,height:800}});
  await context.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href);
+ await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href,{timeout:180000});
  await page.evaluate(async()=>{await FighterSprites.ready;await StageArt.ready;game.draw();});
  const report=await page.evaluate(()=>{
   sound.playBGM=()=>{};sound.announce=()=>{};fighterVoice.play=()=>false;

@@ -4,7 +4,7 @@ const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('n
   try{
     const page=await browser.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));
     await page.addInitScript(()=>window.requestAnimationFrame=()=>0);
-    await page.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href);
+    await page.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
     const frames=await page.evaluate(async()=>{
       await Promise.all([BeltArt.ready,FighterSprites.ready]);sound.playBGM=()=>{};fighterVoice.play=()=>false;
       const check=(ok,label)=>{if(!ok)throw Error(label);},shots={};

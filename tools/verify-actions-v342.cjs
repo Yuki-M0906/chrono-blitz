@@ -14,7 +14,7 @@ for(const [id,asset] of Object.entries(manifest.assets).filter(([id])=>['rise-fx
  try {
   const page=await browser.newPage({viewport:{width:1440,height:960}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>window.requestAnimationFrame=()=>0);
-  await page.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href);
+  await page.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
   await page.evaluate(async()=>{await Promise.all([FighterSprites.ready,BeltArt.ready]);});
   const result=await page.evaluate(async()=>{
    const checks=[],check=(v,n)=>{if(!v)throw Error(n);checks.push(n);};

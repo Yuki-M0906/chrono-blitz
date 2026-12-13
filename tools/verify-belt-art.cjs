@@ -17,7 +17,7 @@ const manifest = JSON.parse(read('assets/belt/art/manifest.json'));
 assert.equal(block(current, 'AUDIO_ENGINE').trim(), read('assets/audio/engine.js').trim(), 'AUDIO_ENGINE out of sync with assets/audio/engine.js');
 for (const f of ['assets/sprites/throws.js', 'assets/sprites/renderer.js', 'assets/stages/renderer.js', 'assets/voices/engine.js'])
   assert(block(current, 'SPRITE_ASSETS').includes(read(f).trim()), 'SPRITE_ASSETS out of sync with ' + f);
-for (const f of ['art','breaker-yard','skyhook','flight-crew','flight-bosses','flight','cinema','../audio/eclipse','krauss','eclipse-twins','eclipse','engine'].map(name=>'assets/belt/'+name+'.js'))
+for (const f of ['art','breaker-yard','skyhook','flight-crew','flight-bosses','flight','cinema','../audio/eclipse','krauss','eclipse-twins','requiem','last-act','sunrise-art','sunrise-film','eclipse','engine'].map(name=>'assets/belt/'+name+'.js'))
   assert(block(current, 'BELT_ENGINE').includes(read(f).trim()), 'BELT_ENGINE out of sync with ' + f);
 let browser;
 (async () => {
@@ -26,7 +26,7 @@ let browser;
   await context.addInitScript(() => { window.requestAnimationFrame = () => 0; });
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href);
+  await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href,{timeout:180000});
   const loaded = await page.evaluate(async () => {
     await Promise.all([FighterSprites.ready, StageArt.ready, BeltArt.ready]);
     return {images:BeltArt.images.size, districts:BeltArt.boards.size, factory:BeltArt.factoryBoards.size, monsterCells:BeltArt.monsterCells.length, props:BeltArt.props.length, bossPoses:[...BeltArt.bossCells.values()].flat().length, errors:BeltArt.errors,

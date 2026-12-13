@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({headless:true,executablePath:'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe',args:['--mute-audio']});try{
- const p=await b.newPage();await p.addInitScript(()=>window.requestAnimationFrame=()=>0);await p.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href);
+ const p=await b.newPage();await p.addInitScript(()=>window.requestAnimationFrame=()=>0);await p.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
  const result=await p.evaluate(async()=>{
   const rate=24000,ctx=new OfflineAudioContext(2,rate*6,rate),e=new SoundEngine();e.attach(ctx,false);
   ['punch0','punch0','heavy0','heavy0'].forEach((key,i)=>{e.sample(key,.1+i*1.4,1,1,0,null,e.seGain,'effect');if(i%2)e.sample(i===1?'impactBody':'impactCrush',.1+i*1.4,.85,1,0,null,e.seGain,'effect');});

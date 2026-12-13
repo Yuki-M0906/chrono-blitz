@@ -8,7 +8,7 @@ const {pathToFileURL}=require('node:url');
     const page=await browser.newPage(), errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.addInitScript(()=>window.requestAnimationFrame=()=>0);
-    await page.goto(pathToFileURL(path.resolve(__dirname,'../ai_studio_code.html')).href);
+    await page.goto(pathToFileURL(path.resolve(__dirname,'../ai_studio_code.html')).href,{timeout:180000});
     const checks=await page.evaluate(async()=>{
       await Promise.all([BeltArt.ready,FighterSprites.ready]);
       const checks=[];

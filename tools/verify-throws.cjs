@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..');let browser;
  const context=await browser.newContext({viewport:{width:1280,height:800}});
  await context.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href);
+ await page.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href,{timeout:180000});
  const result=await page.evaluate(async()=>{
   await FighterSprites.ready;await StageArt.ready;
   const check=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -72,7 +72,7 @@ const root=path.resolve(__dirname,'..');let browser;
  });
  fs.writeFileSync(path.join(root,'verification/throw-sequence.png'),Buffer.from((await page.evaluate(()=>window.throwAudit)).split(',')[1],'base64'));
  const audioPage=await context.newPage();audioPage.on('pageerror',e=>errors.push(e.message));
- await audioPage.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href);
+ await audioPage.goto(pathToFileURL(path.join(root,'ai_studio_code.html')).href,{timeout:180000});
  await audioPage.locator('#gameCanvas').click({position:{x:50,y:50}});
  result.actualAudio=await audioPage.evaluate(async()=>{
   await fighterVoice.ready;fighterVoice.debug=true;sound.announce=()=>{};sound.playBGM=()=>{};

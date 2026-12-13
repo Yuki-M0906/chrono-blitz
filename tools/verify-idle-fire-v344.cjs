@@ -4,7 +4,7 @@ let clear=0;for(let i=3;i<png.data.length;i+=4)if(png.data[i]<24)clear++;assert(
 (async()=>{const b=await chromium.launch({headless:true,executablePath:'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe'});try{
  const out=path.resolve('verification/idle-fire-v344');fs.mkdirSync(out,{recursive:true});
  const page=await b.newPage({viewport:{width:1440,height:960}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>window.requestAnimationFrame=()=>0);
- await page.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href);
+ await page.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
  const oldSource=fs.readFileSync('backups/v3.4.3/assets/sprites/renderer.js','utf8').replace('FighterSprites.load(SPRITE_SOURCES);','');
  const report=await page.evaluate(async oldSource=>{
   await Promise.all([FighterSprites.ready,BeltArt.ready]);sound.init=()=>{};sound.playBGM=()=>{};sound.announce=()=>{};fighterVoice.play=()=>false;

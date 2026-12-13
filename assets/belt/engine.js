@@ -2,7 +2,7 @@
 // Coordinates: x = street distance, y = floor depth, z = height above that floor.
 // Fixed 60 Hz simulation. Draw methods must not change simulation or consume random values.
 const STREET = {
-  version: '4.0.1',
+  version: '4.2.1',
   risingInput: { window: 14, buffer: 6 },
   // v3.31.0 presentation constants.
   introFrames: 360, // story briefing before a stage (was 150: too short to read); Enter / Space skips it after 25 frames
@@ -165,9 +165,9 @@ const STREET = {
     },
     {
       chapter:'FINAL CHAPTER  /  ECLIPSE CITADEL',
-      briefing:'脱獄犯の引き渡し先は、沖に浮かぶ日蝕要塞。ナチス残党のクラウスは自らの半身を機械に換えた。奴の炉心が、倒したはずの敵を再び戦場へ送り込む。',
+      briefing:'クロノ・シンジケート創設者、アイゼンヴァルト。大戦後、人体実験と機械化で生き延びたナチス残党だ。奴は日蝕要塞で倒したはずの敵を複製している。',
       quotes:{kagura:'因縁ごと、ここで断つ。',volt:'あの光、俺が消してやるよ。',freya:'何度立ち上がろうと、私が相手だ。',titan:'六つの門か。まとめてぶち抜くぞ。',ayame:'夜が明けるまでに片付ける。',celine:'最後の舞台は、私がもらうわ。'},
-      ending:{kagura:'夜が明けたな。帰ろう。',volt:'街の灯りって、こんなに眩しかったっけ。',freya:'あの船、もう港に戻れるわね。',titan:'さあ、みんなで朝飯だ！',ayame:'今度こそ、静かな朝ね。',celine:'幕が下りたわ。拍手は波の音で十分よ。'},
+      ending:{kagura:'悪夢は終わった。ようやく、夜が明ける。',volt:'世界を救ったんだ。最高の朝飯くらい、おごってくれよ！',freya:'凍りついた時代にも、いつか春は訪れるわ。',titan:'守るべきものがある限り、ワシの拳は砕けん。',ayame:'散った花は戻らない。だからこそ、今を生きるのよ。',celine:'これで終幕ね。悪趣味な舞台だったわ。'},
       radio:[]
     }
   ],
@@ -1246,6 +1246,8 @@ class NeonUprising {
     this.stageIndex = this.bonus ? -1 : Number.isInteger(stage) && STREET_STAGES[stage] ? stage : 0;
     this.stage = this.bonus ? BreakerYard.stage : STREET_STAGES[this.stageIndex];
     this.owner = owner;
+    // v4.1.1 [DEBUG-435] Run-local. Never make this a global fighter flag or a saved preference.
+    this.debugMode = carry?.debugMode ?? (owner.streetDebug === true);
     this.character = index;
     if(this.stageIndex===3){this.metroPaletteOffset=((owner.metroRuns||0)*4)%16;owner.metroRuns=(owner.metroRuns||0)+1;}
     this.tick = 0;
@@ -2094,6 +2096,23 @@ class NeonUprising {
     if (slam) this.drawPrisonScars(c);
     for (const sw of this.shockwaves) {
       const t = sw.age / sw.maxAge;
+      if (sw.debugBurst) {
+        c.save();
+        c.translate(sw.x,sw.y-65);
+        c.globalCompositeOperation='lighter';
+        c.globalAlpha=.78*(1-t);
+        const beam=c.createLinearGradient(0,-105,0,105);
+        beam.addColorStop(0,'transparent');beam.addColorStop(.42,sw.color);
+        beam.addColorStop(.5,'#fff9d7');beam.addColorStop(.58,sw.color);beam.addColorStop(1,'transparent');
+        c.scale(1,1-t*.9);c.fillStyle=beam;c.fillRect(-W,-105,2*W,210);
+        c.strokeStyle='#fff6cf';c.lineWidth=3;c.beginPath();
+        for(let i=0;i<32;i++){
+          const a=i*Math.PI/16,dx=Math.cos(a),dy=Math.sin(a)*.48;
+          const tail=sw.r*(.23+.1*(i%5));
+          c.moveTo(dx*tail,dy*tail);c.lineTo(dx*sw.r,dy*sw.r);
+        }
+        c.stroke();c.restore();
+      }
       if (slam && sw.fx) {
         const n = Math.min(3, Math.floor(t * 4)), k = sw.r * 2 / [78, 179, 279, 359][n];
         c.save(); c.globalAlpha = Math.min(1, (1 - t) * 2.2);
@@ -2231,7 +2250,7 @@ class NeonUprising {
   addScore(n) {
     this.score += n;
     // v3.34.0 Kept in memory here; written by saveBest() (it used to be written on every single point).
-    if (this.score > this.bestScore) { this.bestScore = this.score; this.bestDirty = true; }
+    if (!this.debugMode && this.score > this.bestScore) { this.bestScore = this.score; this.bestDirty = true; }
     const tiers = [20000, 80000, 160000, 250000];
     if (this.extended && this.extendTier === 0) this.extendTier = 1;
     while (this.extendTier < tiers.length && this.score >= tiers[this.extendTier]) {
@@ -2245,7 +2264,7 @@ class NeonUprising {
   // v3.34.0 Writes the best score when it changed: at stage clear, game over, perfect bonus, pause, leaving the
   // stage and when the window loses focus.
   saveBest() {
-    if (!this.bestDirty) return false;
+    if (this.debugMode || !this.bestDirty) return false;
     this.bestDirty = false;
     try { localStorage.setItem('neon_uprising_best', String(this.bestScore)); } catch (_) {}
     return true;
@@ -2265,6 +2284,7 @@ class NeonUprising {
     MetroAmbience.update(this);
     if (this.result) {
       this.resultTick++;
+      if(this.eclipse&&this.result==='clear'&&this.eclipse.endingTick(this))return;
       // v3.33.0 The pictures of the next stage are made while this screen is up (one per task, see StreetPrep).
       const isFinalStage = this.stageIndex === STREET_STAGES.length - 1;
       const next = this.result === 'clear' ? (this.stageIndex === 3 ? 'bonus' : this.stageIndex + 1) : this.stageIndex;
@@ -2352,8 +2372,8 @@ class NeonUprising {
     if (this.heroProjectiles.length) this.updateHeroProjectiles();
     if (this.comboTime > 0) this.comboTime--;
     else this.combo = 0;
-    if (!this.eclipse || this.alive().length) this.timer--;
-    if (this.timer <= 0 && !this.player.dead) {
+    if (!this.debugMode && (!this.eclipse || this.alive().length)) this.timer--;
+    if (!this.debugMode && this.timer <= 0 && !this.player.dead) {
       this.breakGrab();
       this.player.hp = 0;
       this.kill(this.player);
@@ -2504,6 +2524,7 @@ class NeonUprising {
       else a.brakeTicks = 0;
     }
     if (a.dead) return;
+    if (a.eclipseId&&['ECLIPSE','SERAPH','PACT','CROWN','CHOIR','EVADE'].includes(a.state))return;
     if (a.entering) {
       // Walking in: no wall, no AI. Any hit or grab ends it and the normal rules (and walls) apply again.
       const en = a.entering;
@@ -2568,7 +2589,10 @@ class NeonUprising {
         a.throwLanding = false;
         // v3.30.0 A boss is ready 12 frames after getting up (was 32): it can answer a player who stands on top of it.
         a.cooldown = a.flightBoss === 'drake' ? 0 : a.kind === 'boss' ? 12 : 32;
-        if(a.eclipseId&&!a.twin)a.counterReady=++a.recoveries%2===0;
+        if(a.eclipseId&&!a.twin){
+          a.recoveries++;
+          a.counterReady=a.copy||a.undead||a.gateId<6&&a.enraged||a.recoveries%2===0;
+        }
       }
       return;
     }
@@ -3187,11 +3211,11 @@ class NeonUprising {
     if ([6, 12, 18].includes(p.f)) {
       if(this.bonus)this.bonus.strike(this,p,{damage:Math.round((p.f===18?52:24)*p.power),reach:p.reach+24,depth:60});
       if (p.f === 6) r.targets = this.alive().filter(e => e === r.held ||
-        (!e.invuln && !['GRABBED','HIT_AIR','KNOCKDOWN','WAKEUP','THROWING','DROP'].includes(e.state) &&
+        ((!e.invuln || (this.debugMode && !(e.podHide>0))) && !['GRABBED','HIT_AIR','KNOCKDOWN','WAKEUP','THROWING','DROP'].includes(e.state) &&
         (e.x-p.x)*p.facing > -18 && (e.x-p.x)*p.facing < p.reach+24 && Math.abs(e.y-p.y)<STREET.hit.playerDepth && e.z<80));
       for (const e of r.targets) {
-        if (e.dead) continue;
-        const final = p.f === 18;
+        if (e.dead || (this.debugMode && e.hp <= 0)) continue;
+        const final = this.debugMode || p.f === 18;
         e.pose('IDLE'); e.invuln = 0; e.throwFrame = null;
         this.hurt(e, (final ? 52 : 24) * p.power, p.facing, final, 'rising');
         if (!final) { e.pose('GRABBED'); e.throwFrame = 62; e.z = p.z + 15; e.vz = e.vy = e.knockX = 0; }
@@ -3316,9 +3340,24 @@ class NeonUprising {
       }
     }
   }
-  hurt(a, damage, dir, knock = false, source = 'strike') {
-    if (a.dead || a.invuln > 0 || ['GRABBED', 'THROWING', 'KNOCKDOWN', 'WAKEUP', 'HIT_AIR', 'DROP'].includes(a.state))
-      return false;
+  // A throw and a knee have their own animation timelines, but share hit-point rules
+  // with direct blows. Damage from a clone to its partner retains its usual strength.
+  applyDamage(a, damage, attacker = null) {
+    if (this.debugMode && a.team === 1 && !attacker && damage > 0) {
+      a.hp = 0;
+      return;
+    }
+    a.hp = Math.max(0, a.hp - Math.round(damage));
+    if (a.eclipseId) a.hp = this.eclipse.remaining(a, a.hp);
+  }
+  hurt(a, damage, dir, knock = false, source = 'strike', attacker = null) {
+    // Reject damage before hit stun, weapon loss, displacement or cancelling a grab.
+    if (this.debugMode && a.team === 0) return false;
+    const pierce = this.debugMode && !attacker && a.team === 1 && !(a.podHide > 0);
+    const falling = pierce && source === 'burst' && a.state === 'DROP' && !(a.dropDelay > 0);
+    if (a.copy && a.state==='PACT' && a.arcLift>110 && !pierce && source!=='rising') return false;
+    if (a.dead || (!pierce && a.invuln > 0) || (a.state === 'DROP' && !falling) ||
+        ['GRABBED', 'THROWING', 'KNOCKDOWN', 'WAKEUP', 'HIT_AIR'].includes(a.state)) return false;
     // v3.30.0 The dash slide is low: charges and projectiles pass over it.
     if (a.team === 0 && a.attack?.slide && a.f <= STREET.slideLow.until && STREET.slideLow.sources.includes(source)) return false;
     // v3.30.0 IRON SHOGUN's armor: while he winds up, charges or slams, ordinary blows lose 30 %. The crowbar
@@ -3329,7 +3368,8 @@ class NeonUprising {
     }
     if (a.team === 0 && a.state === 'HOLD') this.breakGrab();
     this.trackHudHit(a);
-    a.hp = Math.max(0, a.hp - Math.round(damage));
+    this.applyDamage(a, damage, attacker);
+    if(a.eclipseId){a.hover=0;a.arcLift=0;}
     a.flashTimer = 8;
     if (a.monster) { a.monsterHit=source; a.monsterHitHeavy=knock || damage>=40; }
     if ((source === 'dash' && a.team === 1) || source === 'mawFire') { a.burnTicks = 72; a.burnDirection = dir; }
@@ -3450,7 +3490,7 @@ class NeonUprising {
     const g = this.grapple;
     if (!g) return;
     this.trackHudHit(g.victim);
-    g.victim.hp = Math.max(0, g.victim.hp - Math.round(n));
+    this.applyDamage(g.victim, n);
     g.victim.flashTimer = 8;
     if(g.victim.monster) g.victim.monsterHit='held';
     this.effects(g.victim.x, g.victim.y - 85, '#ffe9af', 8);
@@ -3513,7 +3553,7 @@ class NeonUprising {
       this.grapple = null;
       p.pose('THROW_RECOVER');
       this.trackHudHit(e);
-      e.hp = Math.max(0, e.hp - Math.round(92 * p.power * (p.grappleBonus || 1)));
+      this.applyDamage(e, 92 * p.power * (p.grappleBonus || 1));
       if (e.kind === 'boss') e.bossGrabImmune = STREET.bossGrabImmune;
       e.pose('HIT_AIR');
       e.throwFlight = true;
@@ -3544,7 +3584,7 @@ class NeonUprising {
     if (victim.kind === 'boss') victim.bossGrabImmune = STREET.bossGrabImmune;
     this.grapple = null;
   }
-  burstCost() { return Math.ceil(this.player.maxHp * 0.075); }
+  burstCost() { return this.debugMode ? 0 : Math.ceil(this.player.maxHp * 0.075); }
   burst() {
     const p = this.player;
     this.breakGrab(false);
@@ -3553,15 +3593,29 @@ class NeonUprising {
     p.cooldown = 80;
     p.queue = 0;
     let hits = 0;
-    if(this.bonus)this.bonus.strike(this,p,{damage:90*p.power,reach:160,depth:75,radial:true});
-    for (const e of this.alive())
-      if (Math.abs(e.x - p.x) < 160 && Math.abs(e.y - p.y) < 75 && e.z < 115)
-        if (this.hurt(e, 90 * p.power, e.x >= p.x ? 1 : -1, true, 'burst')) hits++;
-    if (hits) p.hp = Math.max(1, p.hp - this.burstCost());
+    const attack = this.debugMode
+      ? {damage:99999,reach:W+240,depth:H,radial:true}
+      : {damage:90*p.power,reach:160,depth:75,radial:true};
+    if(this.bonus)this.bonus.strike(this,p,attack);
+    for (const e of this.alive()) {
+      if (Math.abs(e.x - p.x) >= attack.reach || Math.abs(e.y - p.y) >= attack.depth || (!this.debugMode && e.z >= 115)) continue;
+      const dir = e.x >= p.x ? 1 : -1;
+      if (!this.hurt(e, attack.damage, dir, true, 'burst')) continue;
+      hits++;
+      if(this.debugMode) {
+        this.spawnHitSpark(e.x,e.y-e.z-85,p.data.color,'star',dir);
+        if(e.state==='HIT_AIR' && !this.finale){ e.vz=12; e.vy=-12; e.knockX=dir*15; }
+      }
+    }
+    if (hits && !this.debugMode) p.hp = Math.max(1, p.hp - this.burstCost());
     p.speak('burst', 90);
     sound.playSuper();
     this.effects(p.x, p.y - 65, p.data.color, 32);
     this.shockwaves.push({ x: p.x, y: p.y, r: 22, maxR: 175, age: 0, maxAge: 18, color: p.data.color });
+    if (this.debugMode) {
+      this.shockwaves.push({x:p.x,y:p.y,r:65,maxR:W,age:0,maxAge:25,color:p.data.color,debugBurst:true});
+      this.shockwaves.push({x:p.x,y:p.y,r:36,maxR:W*.71,age:0,maxAge:30,color:'#fff1af'});
+    }
     this.shake = 12;
     this.hitstop = 7;
   }
@@ -4359,7 +4413,7 @@ class NeonUprising {
     a.pose('DEAD');
     a.throwLanding = true;
     if (a.team === 1) {
-      this.kills++;
+      if(!(this.eclipse && a.twin)) this.kills++;
       this.addScore(a.value);
       if (a.role === 'brute') this.items.push({ x: a.x, y: a.y, type: 'cash', age: 0 });
     } else {
@@ -4422,7 +4476,7 @@ class NeonUprising {
     fighterVoice.play(id, event, 1, 150);
   }
   currentTrack() {
-    if(this.eclipse&&this.result!=='over')return 400+this.eclipse.music;
+    if(this.eclipse&&this.result!=='over')return this.eclipse.music<0?-1:400+this.eclipse.music;
     if (this.result === 'clear' || this.result === 'perfect') return 7;
     if (this.result === 'over') return 0;
     if (this.flight) {
@@ -4461,11 +4515,11 @@ class NeonUprising {
       const f = this.finale;
       if (f.phase === 'slow' && f.voiceId==='krauss') {} // v4.0.1 [FIX-425] the roar is an effect the pause never cut; do not play it twice
       else if (f.phase === 'slow') this.bossVoice(f.voiceId || this.stage.boss, 'defeat');
-      else this.player.speak('finish', 150);
+      else if(!this.eclipse)this.player.speak('finish', 150);
     }
   }
   bossLine(kind, voiceId) {
-    if(this.eclipse&&voiceId==='krauss')return '「馬鹿な……この身体が……崩れていく……！」';
+    if(this.eclipse&&voiceId==='krauss')return this.eclipse.leader.undead?'「まさか……！　また、死ぬのか……！」':'「この私が……消えるというのか……！」';
     if (this.flight && kind === 'intro' && voiceId === 'luka') return '「ご搭乗ありがとうございます。ブラックゲートで会ったの、覚えてる？」';
     if (this.flight && kind === 'intro' && voiceId === 'misha') return '「シートベルトをお締めください。少々、揺れますわよ！」';
     if (voiceId === 'drake') return kind === 'intro'
@@ -4905,7 +4959,10 @@ class NeonUprising {
     if (this.finale || this.result) return;
     if(this.eclipse) {
       this.eclipse.onDefeat(this,boss);
-      if(this.area!==6 || this.alive().length || this.rising) return;
+      // A debug hit on the commander cuts the control link immediately. Keep the
+      // real finale (including rescue and credits), even when both sisters are up.
+      const debugFinish = this.debugMode && boss === this.eclipse.leader && boss.hp <= 0;
+      if(this.area!==6 || (!debugFinish && (this.alive().length || this.rising))) return;
       this.eclipse.clearDangers(this);
     }
     this.lift?.motor(false);
@@ -4940,7 +4997,13 @@ class NeonUprising {
     this.popups = [];
     this.resetDashTap(); input.keys = {}; input.just = {};
     fighterVoice.stopAll();
-    if(this.eclipse&&voiceId==='krauss')EclipseAudio.fx(sound,'death');
+    if(this.eclipse&&voiceId==='krauss'){
+      this.eclipse.musicAt(-1);
+      this.eclipse.pattern=null; this.eclipse.warn=null;
+      if(!boss.dead){
+        boss.pose('HIT_AIR');boss.z=Math.max(3,boss.z);boss.vz=13;boss.knockX=(boss.x<this.player.x?-1:1)*12;
+      }
+    }
     if(voiceId!=='krauss')this.bossVoice(voiceId, 'defeat');
     sound.playHit('heavy'); sound.playGrapple('impact'); this.shake = 18;
     this.shockwaves.push({ x: boss.x, y: boss.y, r: 24, maxR: 340, age: 0, maxAge: 28, color: '#ffe3ad' });
@@ -4988,6 +5051,10 @@ class NeonUprising {
   }
   updateFinale() {
     const f = this.finale; f.frame++;
+    if(this.eclipse&&f.phase==='slow'){
+      if(f.frame===29){if(f.boss.undead)Requiem.say('husk');else LastAct.speak('fall');EclipseAudio.fx(sound,'death');}
+      if(f.frame===54)SunriseFilm.beep('impact',1);
+    }
     // 1/4-speed world motion; voice playback stays at its original pitch and duration.
     if (f.phase === 'slow') {
       // v3.37.0 Dramatic chain-reaction boss defeat explosions during slow-motion climax!
@@ -5009,7 +5076,9 @@ class NeonUprising {
         f.phase = 'victory'; f.frame = 0;
         this.reviveForClear();
         this.player.settle(); this.player.pose('VICTORY'); this.shake = 0;
-        fighterVoice.stopAll(); this.player.speak('finish', 150);
+        fighterVoice.stopAll();
+        if(this.eclipse){f.duration=62;SunriseFilm.beep('servo',.8);return;}
+        this.player.speak('finish', 150);
         f.duration = this.voiceFrames(this.player.data.id, 'finish', 4);
       }
     } else {
@@ -5047,9 +5116,8 @@ class NeonUprising {
       this.addScore(this.lives * 1000 + Math.ceil(this.timer / 60) * 10);
       this.player.pose('VICTORY');
       if (!cinematicWin) this.player.speak('win', 100);
-      if(this.eclipse){this.eclipse.music=2;EclipseAudio.start(sound,2);}
-      else sound.playBGM(7);
-      sound.playCue('clear');
+      if(this.eclipse)this.eclipse.musicAt(-1);
+      else {sound.playBGM(7);sound.playCue('clear');}
     } else {
       sound.playBGM(0);
       sound.playCue('over');
@@ -5234,6 +5302,13 @@ class NeonUprising {
     }
     c.save();const arrival=this.metroEvent?.kind==='arrival'&&!this.metroEvent.swapped;
     StreetCinema.camera(c,this);
+    const finalShot=this.eclipse&&this.finale?.phase==='slow'?this.finale:null;
+    if(finalShot){
+      const {frame,impact}=finalShot;
+      const z=1+.31*StreetCinema.ramp(frame/7)*(1-StreetCinema.smooth((frame-10)/40));
+      c.translate(impact.x,impact.y);c.scale(z,z);c.translate(-impact.x,-impact.y);
+      if(frame<12)c.filter='grayscale(1)';
+    }
     if (this.eclipse) this.eclipse.background(this,c);
     else if (this.flight) { c.save(); this.flight.draw(this,c); c.restore(); }
     else this.drawStreet(c);
@@ -5300,7 +5375,7 @@ class NeonUprising {
           c.stroke();
         }
       }
-    if (this.twins.length) this.drawTwinCombat(c);
+    if (this.twins.length&&!this.eclipse) this.drawTwinCombat(c);
     if (this.eclipse) this.eclipse.floor(this,c);
     if(this.stageIndex===5)this.drawPrisonCombat(c);
     if(this.lift)this.lift.drawHazards(this,c);
@@ -5359,7 +5434,7 @@ class NeonUprising {
     }
     c.restore();
     c.restore();
-    if(this.eclipse?.scene) { c.fillStyle='#050910';c.fillRect(0,641,W,H-641); }
+    if(this.eclipse?.scene||this.eclipse&&this.finale) { c.fillStyle='#050910';c.fillRect(0,641,W,H-641); }
     else if (!this.metroEvent) this.drawHUD(c);
     else {
       // When hints fade, the resort's sky colour must not show through below the cinema bars.
@@ -5368,7 +5443,7 @@ class NeonUprising {
       if (bar < 0.99) { c.save(); c.globalAlpha = 1 - bar; this.drawHUD(c); c.restore(); }
     }
     this.drawMetroEvent(c);
-    if(this.eclipse)this.eclipse.hud(this,c);
+    if(this.eclipse&&!this.finale)this.eclipse.hud(this,c);
     if (!this.metroEvent && !this.bossIntro && !this.finale && !this.result && this.intro <= 0) this.drawStoryBanner(c);
     if (this.intro > 0 && !this.lift) this.drawStoryIntro(c);
     if(this.intro>0 && this.lift && !StreetCinema.lift(c,this,null))STREET.text(c,'CHAPTER 05   /   SKYHOOK ASCENT',W/2,287,32,'#fff2c7','center','900',true);
@@ -5403,9 +5478,11 @@ class NeonUprising {
       const f = this.finale;
       if (f.phase === 'slow') {
         StreetCinema.finish(c,f);
+        if(this.eclipse)SunriseFilm.impact(this,c,f);
         const line = this.bossLine('defeat', f.voiceId);
-        if (line) this.drawDialogue(c, f.boss.label || this.stage.bossName, line, '#ff9876');
-      } else if (!StreetCinema.victory(c,this)) this.drawDialogue(c, this.player.data.name, VOICE_PROFILES[this.player.data.id].lines.finish, '#9debd4');
+        if (line&&(!this.eclipse||f.frame>48&&f.frame<127)) this.drawDialogue(c, f.boss.label || this.stage.bossName, line, '#ff9876');
+      } else if(this.eclipse)SunriseFilm.release(c,f.frame);
+      else if (!StreetCinema.victory(c,this)) this.drawDialogue(c, this.player.data.name, VOICE_PROFILES[this.player.data.id].lines.finish, '#9debd4');
     }
     if (this.result) this.drawResult(c);
     if (this.flightTransition) {
@@ -5489,7 +5566,7 @@ class NeonUprising {
       STREET.text(c,g.label,x+w/2,109,9.5,ready?'#06121c':'#d7e4ee','center','900');
     });
     c.fillStyle='#304454';c.fillRect(42,119,404,1);
-    if(twinHUD&&this.eclipse)this.eclipse.bars(this,c);
+    if(this.eclipse&&(this.eclipse.parade||this.area===6))this.eclipse.bars(this,c);
     else if(twinHUD) {
       this.twins.forEach((e,i)=>{const y=140+i*40;
         STREET.text(c,e.label,44,y,14,e.twin==='luka'?'#ffa0ad':'#9dd4ff','left','900');
@@ -5545,7 +5622,7 @@ class NeonUprising {
       '#8fa9ba',
       'center'
     );
-    STREET.text(c, 'v' + STREET.version, W - 22, 700, 11, '#6f8796', 'right', '700');
+    STREET.text(c, (this.debugMode ? 'DEBUG   /   ' : '') + 'v' + STREET.version, W - 22, 700, 11, this.debugMode ? '#ffcf74' : '#6f8796', 'right', '700');
     if(this.eclipse) STREET.text(c, '金色の予兆中は反撃態勢。赤い帯は上下に避け、地を走る衝撃波はジャンプでかわせ。', W/2, 699, 13, '#f4cb92', 'center','800');
   }
   hudGauges() {
@@ -5944,6 +6021,7 @@ Game.prototype.openHub = function () {
   MetroAmbience.stop();
   MetroSound.stopAll();
   this.scene = 'HUB';
+  this.streetDebug = false;
   this.streetStageMenu = false;
   this.paused = false;
   this.hubChoice = this.hubChoice || 0;
@@ -5959,6 +6037,8 @@ Game.prototype.streetCard = function (i) {
     pitch = Math.min(200, Math.floor((W - 80) / n));
   return { x: 42 + i * pitch, y: 200, w: pitch - 12, h: 260 };
 };
+// The existing version number doubles as a discreet switch on the belt roster only.
+Game.prototype.streetDebugButton = function () { return {x:W-197,y:39,w:164,h:41}; };
 // Small HUB-only shortcut; starts a fresh run at the selected stage after choosing a hero.
 Game.prototype.streetStageButton = function () { return {x:1000,y:658,w:218,h:30}; };
 Game.prototype.streetStageOption = function (i) { return {x:1000,y:652-STREET_STARTS.length*36+i*36,w:218,h:36}; };
@@ -6080,6 +6160,12 @@ Game.prototype.update = function () {
     }
   } else {
     if (this.streetPreparing) { input.clear(); return; }
+    if (STREET.press('F2') || (input.clicked && STREET.inside(this.streetDebugButton()))) {
+      this.streetDebug = !this.streetDebug;
+      sound.playUI('cursor');
+      input.clear();
+      return;
+    }
     if (STREET.press('ArrowLeft', 'KeyA')) { this.p1Char = (this.p1Char + CHARACTERS.length - 1) % CHARACTERS.length; sound.playUI('cursor'); }
     if (STREET.press('ArrowRight', 'KeyD')) { this.p1Char = (this.p1Char + 1) % CHARACTERS.length; sound.playUI('cursor'); }
     let enter = STREET.press('Enter', 'Space', 'KeyJ', 'KeyZ');
@@ -6182,7 +6268,10 @@ Game.prototype.draw = function () {
     }
   } else {
     STREET.text(ctx, 'NEON UPRISING', 44, 65, 18, '#efb980', 'left', '900');
-    STREET.text(ctx, 'VERSION ' + STREET.version, W - 44, 65, 13, '#7c93a3', 'right', '800');
+    const hoverDebug = !this.streetPreparing && STREET.inside(this.streetDebugButton());
+    const versionLabel = this.streetDebug ? 'DEBUG  ON   /   F2' : hoverDebug ? 'DEBUG  OFF   /   F2' : 'VERSION ' + STREET.version;
+    STREET.text(ctx, versionLabel, W - 44, 65, 13, this.streetDebug ? '#ffd181' : hoverDebug ? '#b2c6d3' : '#7c93a3', 'right', '800');
+    if(this.streetDebug) STREET.text(ctx,'無敵  /  一撃撃破  /  全画面バースト  /  記録対象外',W-44,99,13,'#dfbe87','right');
     STREET.text(ctx, this.streetPreparing?'PREPARING…  準備中':'CHOOSE YOUR REBEL', 44, 120, 44, '#efeee8', 'left', '900');
     const start=STREET_STARTS.find(option=>option.id===(this.streetStartStage??0));
     STREET.text(ctx, 'START '+start.label+' / '+start.title, 44, 163, 17, '#9bb7c7');

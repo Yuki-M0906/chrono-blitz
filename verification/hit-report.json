@@ -1,7 +1,7 @@
 {
-  "version": "4.0.1",
+  "version": "4.2.1",
   "distribution": {
-    "htmlBytes": 1676313,
+    "htmlBytes": 1796507,
     "packs": [
       {
         "name": "sprites-kagura",
@@ -174,6 +174,41 @@
         "size": 26687383
       },
       {
+        "name": "sunrise-cast",
+        "kind": "beltArt",
+        "size": 29258729
+      },
+      {
+        "name": "sunrise-citadel",
+        "kind": "beltArt",
+        "size": 32580297
+      },
+      {
+        "name": "sunrise-story",
+        "kind": "beltArt",
+        "size": 33463681
+      },
+      {
+        "name": "requiem-cast",
+        "kind": "beltArt",
+        "size": 33341544
+      },
+      {
+        "name": "requiem-story",
+        "kind": "beltArt",
+        "size": 24591334
+      },
+      {
+        "name": "requiem-dialogue",
+        "kind": "voices",
+        "size": 2433713
+      },
+      {
+        "name": "sunrise-dialogue",
+        "kind": "voices",
+        "size": 2758601
+      },
+      {
         "name": "sprites-transitions",
         "kind": "sprites",
         "size": 4082653
@@ -182,13 +217,13 @@
   },
   "boot": {
     "overlayGone": true,
-    "loaded": 625741405,
-    "total": 625741405,
+    "loaded": 784169056,
+    "total": 784169056,
     "failed": [],
     "sprites": null,
-    "belt": 335,
+    "belt": 370,
     "beltErrors": [],
-    "inline": 989488
+    "inline": 1067491
   },
   "checks": {
     "Punch connects near the edge of the wider lane": true,

@@ -1,4 +1,41 @@
-# NEON UPRISING — Stage 1〜8 ＋ Bonus / v4.0.1
+# NEON UPRISING — Stage 1〜8 ＋ Bonus / v4.2.1
+
+## v4.2.1 GRAVE TIDE の猶予と検査の修正
+
+- 最終形態の吸収は、緑の刻印が出てから 36 フレーム後に判定する（v4.2.0 は 20）。刻印 1 / 45、判定 37 / 81、技の長さは 93 のまま。時刻は `requiem.js` の `revenantTick`、予告は `sunrise-film.js`、無敵の終わりは `last-act.js`。変えるときは 3 か所と検査 2 本（`verify-eclipse-art-v400`、`verify-eclipse-v400`）をそろえる。
+- `verify-eclipse-v400.cjs` の自動操作は、最終戦の第 1〜4 段階で「危険地図」を使う（予告された攻撃の時刻・場所・高さを計算し、歩くか跳ぶかを決める）。第 5 段階とほかの区画は旧方式。経緯は HTML 冒頭の [BOT-447]。
+- 音声の検査 3 本は `assets/voices/sunrise/` と `requiem/` の 36 本も数える。`verify-fixes-v401.cjs` は sun- / rq- の絵をすべて外して、結末の全区間、戦闘、変身、幕間 8 場面を描く。
+
+## v4.2.0 REQUIEM / TWO KNOCKS
+
+- 08 ECLIPSE CITADEL の通常プレイで自動発動。歴代6人の発狂モードは開幕から追撃があり、残り体力70％以下で覚醒する。超発狂モードは中央動力炉で3組の専用連携。2人の予告線を見て攻撃を誘い、同士討ちを狙える。片方が倒れると相方が加速する。
+- 首領の残り10％の猛攻をしのぎ、HPを1まで削るとゾンビ化する。屋上での最終形態は1260 HP。三連跳躍の照準は毎回更新される。吸収は命中時のみ92 HP回復する。通常の最終面クリアは13 K.O.のまま。
+- ルカとミーシャの回想、非常扉、点検口、主人公別の結末、スタッフロール、二人の再会へ続く。Enter、Space、J、Z で台詞や場面を一つずつ送れる。二人が生きて要塞地下に残るところまで。エクストラステージは未収録。
+- 主な追加は `requiem.js` の連携・変身技・画像準備・台詞進行。最終章の物語は `FirstLight.timeline()` で管理。最終形態は画面上の第IV段階、内部 phase=5（4は第III段階の残り10％）。デバッグでは一撃決着のため変身を省略。
+- 絵12枚と生成指示は `art/requiem/`、音声17本は `../voices/requiem/`。配布時は HTML と `data/` 全42本が必要。追加は requiem-cast.js、requiem-story.js、requiem-dialogue.js。ビルドと検査は下の保守用メモを参照。
+
+## v4.1.1 開発用の動作確認
+
+- ベルト側のキャラクター選択画面で右上の版番号をクリック、または F2。再度同じ操作で解除。ゲーム選択へ戻ると自動でOFF。スコアは通常の最高記録に保存されない。
+- 無敵、時間切れなし、主人公の攻撃で敵を一撃撃破。緊急技（L / C）は消費ゼロの全画面攻撃。車の両側を壊すルールは維持。
+- 最終ボスの段階変化は省略し、撃破から決着演出に入る。過熱、屋上、残り10％、ゾンビ化の検査はOFFで行う。
+- `node tools/verify-debug-v411.cjs` でデバッグの通しと通常モードへの復帰を確認。詳細は HTML 冒頭の [DEBUG-435] 以降。
+
+## v4.1.0 THE LAST PARADE / LAST HEARTBEAT
+
+ゲーム選択の右下で 08 ECLIPSE CITADEL を選択し、NEON UPRISING で出撃。通常進行ではステージ7着陸後に引き継ぐ。敗北時の再挑戦は最終面の最初から。
+
+- 歴代ボス6戦のあと、中央動力炉で VOSS＋DRAKE、SHOGUN＋MALAKOV、MAW＋VESPER の複製体を迎え撃つ。最大体力は再戦相手の30％。複製体の攻撃が相方に命中すると CROSS FIRE で500点。動力炉を抜けた先に最終決戦がある。
+- ルカとミーシャは支配装置で操られている。各940 HPを削り切ると一時的に戦闘不能。過熱時に再起動し、屋上で切り離される。クリア条件はアイゼンヴァルトの撃破。最終面単独での加算は13 K.O.。
+- 最終ボスは3150 HP。三位一体 → 1574で過熱 → 850で崩落・屋上 → 315で最終猛攻。大ダメージでも節目は飛ばさない。中央の光柱や機械腕には奥行き移動、地上の衝撃波にはジャンプが有効。
+- 戦闘前の演出は Enter または Space で短縮。決着後の救出、脱出、主人公別の夜明け、スタッフロール、髪飾りの各場面は Enter、Space、J、Z で次へ。最後にもう一度押すとゲーム選択へ。
+
+### 保守用メモ
+
+- ベルト側は `engine.js`、`eclipse.js`、`last-act.js`、`sunrise-art.js`、`sunrise-film.js`。BGM は `../audio/eclipse.js`。演出、戦闘、入力は60 Hz。進行順は `eclipse.route` で判別する。旧ID `krauss` はアイゼンヴァルトの内部キーとして残した。
+- 追加絵23枚は `art/sunrise/`、画像生成時の指示は同じ場所の `prompts.json`。音声19本は `../voices/sunrise/`。詳細な作業履歴と検査方法は `ai_studio_code.html` 冒頭の [LAST-427] 以降。
+- プロジェクト直下で `node tools/build-sprites.mjs`。新規パックは `data/sunrise-{cast,citadel,story,dialogue}.js`。他の35本も引き続き必要。
+- 確認は `node tools/verify-eclipse-v400.cjs`（6人通し）、`node tools/verify-eclipse-art-v400.cjs`（戦闘・絵・分岐）、`node tools/verify-sunrise-audio-v410.cjs`（音声・楽曲）。過去版の節は当時の仕様。
 
 ## v4.0.1 ECLIPSE CITADEL の小修正
 
@@ -92,7 +129,7 @@ ChromeとPlaywrightがある環境で下記を実行する。検査中はゲー�
 - エリアに入ると `areaPan` までカメラが自動で進み、着いてから敵が出る（ステージ 6 だけ）。
 - ステージ 7 の着陸後は `STREET.epilogue` で日蝕要塞へつなぎ、ステージ 8 の `EclipseStage.ending()` で物語を締めくくる。ステージ 5 のクリアは `STREET.interlude`、ステージ 6 は `STREET.manifestLead`。
 - ボーナス（`assets/belt/breaker-yard.js`）: 車の体力 2160。CRITICAL は弱点に合う攻撃だけ（▲ はジャンプ攻撃、◆ は地上のダッシュ攻撃か必殺技）。SS は CRITICAL 12 回以上、S は 5 回以上。結末は Enter / Space でいつでも、J / Z は持ち主の叫びの後で飛ばせる。
-- 検査は `tools/verify-*.cjs` 51 本と `tools/verify-*.mjs` 3 本の計 54 本。双子の身長と接地は `tools/verify-twins-v3511.cjs`、カットインは `tools/verify-cinema-v3500.cjs`。ステージ 6 の通しは `tools/verify-stage6-run-v3470.cjs`、人物の動きは `tools/verify-motion-v3480.cjs`、ステージ 7 の通しは `tools/verify-flight-v3490.cjs`。1 本ずつ流す（全部で約 25〜30 分。読み込みに 13〜23 秒かかり、並列だと各検査の制限 30 秒を超える）。
+- 検査は `tools/verify-*.cjs` 53 本と `tools/verify-*.mjs` 3 本の計 56 本（v4.1.1）。双子の身長と接地は `tools/verify-twins-v3511.cjs`、カットインは `tools/verify-cinema-v3500.cjs`。ステージ 6 の通しは `tools/verify-stage6-run-v3470.cjs`、人物の動きは `tools/verify-motion-v3480.cjs`、ステージ 7 の通しは `tools/verify-flight-v3490.cjs`。1 本ずつ流す（全部で約 25〜30 分。読み込みに 13〜23 秒かかり、並列だと各検査の制限 30 秒を超える）。
 
 ## v3.39.0〜v3.39.1 効果音と声の作り直し、検査の整合
 

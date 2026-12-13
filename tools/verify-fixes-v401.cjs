@@ -17,7 +17,7 @@ const {pathToFileURL}=require('node:url');
     const page=await browser.newPage();page.setDefaultTimeout(180000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(()=>window.requestAnimationFrame=()=>0);
-    await page.goto(pathToFileURL(path.resolve(file)).href);
+    await page.goto(pathToFileURL(path.resolve(file)).href,{timeout:180000});
     const report=await page.evaluate(async header=>{
       await Promise.all([BeltArt.ready,StageArt.ready,FighterSprites.ready]);
       const checks=[],fails=[];
@@ -37,8 +37,11 @@ const {pathToFileURL}=require('node:url');
 
       // 1. Missing pictures.
       {
-        const lost=['eclipse-scene-1','eclipse-plates-a','eclipse-plates-b','eclipse-trinity','eclipse-scene-8'],kept=lost.map(k=>[k,BeltArt.images.get(k)]);
-        check(kept.every(([,v])=>v),'the five pictures exist before the test');
+        const lost=['eclipse-scene-1','eclipse-plates-a','eclipse-plates-b','eclipse-trinity','eclipse-scene-8'];
+        // v4.2.1 [TEST-444] Every picture the cards, the interludes and the ending film use, and every frame that shows them.
+        lost.push(...[...BeltArt.images.keys()].filter(k=>/^(sun|rq)-/.test(k)&&!lost.includes(k)));
+        const kept=lost.map(k=>[k,BeltArt.images.get(k)]);
+        check(kept.every(([,v])=>v),'all test pictures exist before the test');
         for(const k of lost)BeltArt.images.delete(k);
         try{
           const s=fresh(),ex=s.eclipse;
@@ -46,6 +49,14 @@ const {pathToFileURL}=require('node:url');
           for(const i of [0,4,6]){ex.enter(s,i);ex.intro(s);play(s,24);check(ex.scene==='intro'&&draws('boss card '+i+' without its picture'),'boss card '+i+' draws without its picture');}
           s.finish(true);s.resultTick=60;
           check(s.result==='clear'&&draws('ending without its picture'),'ending draws without its picture');
+          let filmOk=true,frames=0;for(let t=0;t<=LastAct.endingReady+60;t+=12){s.resultTick=t;frames++;if(!draws('ending film without pictures, frame '+t)){filmOk=false;break;}}
+          check(filmOk&&frames>300,'the whole ending film draws without its pictures',frames);
+          for(const i of [0,3,7,8,9,6]){const r=fresh(i%6),rx=r.eclipse;rx.enter(r,i);rx.startBattle(r);play(r,40);check(draws('fight '+i+' without pictures'),'fight in area '+i+' draws without its pictures');}
+          for(const [area,scenes] of [[6,['gallery','audience','overheat','lift','last','undead','blast']],[7,['parade']],[9,['parade']]]){
+            const r=fresh(),rx=r.eclipse;rx.enter(r,area);
+            for(const scene of scenes){let ok=true;rx.scene=scene;for(rx.age=0;rx.age<=780&&ok;rx.age+=6)ok=draws('interlude '+scene+' without pictures, frame '+rx.age);check(ok,'interlude '+scene+' in area '+area+' draws without its pictures');}
+          }
+          {const r=fresh(),rx=r.eclipse;rx.enter(r,6);rx.startBattle(r);rx.beginAct(r,5);let ok=true;for(let k=0;k<260&&ok;k+=6){play(r,6);ok=draws('transformation without pictures, step '+k);}check(ok,'the transformation draws without its pictures');}
         }finally{for(const [k,v] of kept)BeltArt.images.set(k,v);}
         const s=fresh();check(draws('briefing with its picture'),'briefing still draws with its picture');
         s.finish(true);s.resultTick=60;check(draws('ending with its picture'),'ending still draws with its picture');
@@ -111,7 +122,7 @@ const {pathToFileURL}=require('node:url');
 
       // 7. Ending prompt.
       {
-        const s=fresh(2);s.finish(true);s.resultTick=60;const seen=texts();
+        const s=fresh(2);s.finish(true);s.resultTick=typeof LastAct==='undefined'?60:LastAct.endingReady;const seen=texts();
         check(seen.some(v=>/ENTER\s+\/\s+SPACE/.test(v)&&/ゲーム選択へ/.test(v)),'ending names ENTER and SPACE',seen.filter(v=>/ENTER/.test(v)));
         input.just={Space:true};game.update();check(game.scene==='HUB','SPACE returns to the hub from the ending',game.scene);
       }

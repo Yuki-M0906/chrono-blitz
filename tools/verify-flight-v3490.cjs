@@ -10,7 +10,7 @@ const {pathToFileURL}=require('node:url');
     if(out)fs.mkdirSync(out,{recursive:true});
     page.setDefaultTimeout(180000);page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(()=>window.requestAnimationFrame=()=>0);
-    await page.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href);
+    await page.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
     const init=await page.evaluate(async shots=>{
       await Promise.all([BeltArt.ready,FighterSprites.ready,StageArt.ready]);
       if(BeltArt.errors.length||FighterSprites.errors.length||CB_ASSETS.failed.length)throw Error('asset decode failed');

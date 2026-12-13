@@ -14,7 +14,7 @@ const { pathToFileURL } = require('node:url');
     page.on('pageerror',e => errors.push(e.message));
     if (out) await page.exposeFunction('saveTwin',(name,uri) =>
       fs.writeFileSync(path.join(out,name+'.png'), Buffer.from(uri.split(',')[1],'base64')));
-    await page.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href);
+    await page.goto(pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
     const report = await page.evaluate(async shots => {
       const B = BeltArt;
       await Promise.all([B.ready, FighterSprites.ready, StageArt.ready]);

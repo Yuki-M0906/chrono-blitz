@@ -1,4 +1,24 @@
-# 音声クレジットと生成環境 / v3.51.0
+# 音声クレジットと生成環境 / v4.2.0
+
+## ステージ8 REQUIEM / TWO KNOCKS（v4.2.0）
+
+`requiem/rq-*.wav` は英語17本。Kokoro-82M と kokoro-onnx を使用し、既存190本を維持して合計207本になりました。
+`tools/generate-requiem-voices.py` に台本、速度、話者、残響の設定があります。
+
+- 変身後の ERNST VON EISENWALD は am_michael と bm_george を混合した声で変身、吸収、最期の3本。
+- LUKA は af_sarah で6本、MISHA は bf_isabella で8本。非常扉で主人公を送り出す声と再会後の笑い声は旧版の録音を再使用。
+- 劇中で二人が壁を叩く音は `assets/belt/sunrise-film.js` で合成。BGM は `assets/audio/eclipse.js` に Dead Pulse と Two Knocks を追加。
+
+## ステージ8 ECLIPSE CITADEL（v4.1.0）
+
+`sunrise/sun-*.wav` に最終章の英語音声を19本追加。音声パック全体で190本。既存171本の音源は変更していません。
+`tools/generate-sunrise-voices.py` に英語台本、話者、速度、機械声と残響の設定を記載。Kokoro-82M と kokoro-onnx を使用し、ローカルで生成しました。
+
+- ERNST VON EISENWALD は am_michael と bm_george を混合した声（0.6 : 0.4）。登場3本、連携技、過熱、残り10％、最期の計7本。
+- LUKA は af_sarah、MISHA は bf_isabella。各3本で登場、救出、笑い声。
+- 6人の主人公は KAGURA が am_fenrir、VOLT が am_puck、FREYA が af_bella、TITAN が bm_george、AYAME が af_heart、CELINE が bf_emma。エンディング各1本。
+
+## 旧版の音声（v3.51.0）
 
 v3.51.0 で全 171 本の音声（主人公 6 名・各面ボス・双子・雑魚敵 KO 悲鳴・車持ち主・監獄所長・CB-707 機長／CA／空港放送・VESPER 生物声）について、声道フォルマント伸縮や人工ビブラート・過大歪みを排除した「自然な人間発声＆透明なスタジオ整音」へ全面再合成しました（使用モデル・話者クレジットは従来どおり維持）。
 

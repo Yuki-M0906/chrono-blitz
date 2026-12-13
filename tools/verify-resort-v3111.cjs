@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({headless:true,executablePath:'C:/Users/User/AppData/Local/Google/Chrome/Application/chrome.exe'});try{
-const p=await b.newPage({viewport:{width:1440,height:960}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(()=>window.requestAnimationFrame=()=>0);await p.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href);
+const p=await b.newPage({viewport:{width:1440,height:960}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(()=>window.requestAnimationFrame=()=>0);await p.goto(require('url').pathToFileURL(path.resolve('ai_studio_code.html')).href,{timeout:180000});
 const report=await p.evaluate(async()=>{await Promise.all([FighterSprites.ready,BeltArt.ready]);sound.init=()=>{};sound.playBGM=()=>{};fighterVoice.play=()=>false;const checks=[],check=(v,n)=>{if(!v)throw Error(n);checks.push(n);};const setup=()=>{input.keys={};input.clear();game.startStreet(0,2);let s=game.street;s.intro=0;s.enemies=[];s.props=[];return s;};check(!BeltArt.errors.length,'images decoded');let s=setup();
 const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=641;const c=canvas.getContext('2d');
 for(let a=0;a<5;a++){s.area=a;s.player.x=a*1432+450;s.camera=a*1432;s.tick=0;const board=BeltArt.resortBoards.get(a);check(board.width===1432&&s.areaData().right-s.areaData().left===1432,'room matches art '+a);
